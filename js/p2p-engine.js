@@ -2335,17 +2335,160 @@ function renderMultiplayerLobbyRoster() {
   });
 }
 
+let _roomQrExpanded = false;
+let _roomQrMode = "player"; // "player" | "spectate"
+let _lastRoomQrCode = "";
+let _lastRenderedQrUrl = "";
+
+function buildRoomQrSvgElement(text) {
+  if (typeof qrcode !== "function" || !text) return null;
+  try {
+    if (qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs["UTF-8"]) {
+      qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];
+    }
+    const qr = qrcode(0, "M");
+    qr.addData(text);
+    qr.make();
+    const count = qr.getModuleCount();
+    const quiet = 4;
+    const total = count + quiet * 2;
+    let d = "";
+    for (let r = 0; r < count; r++) {
+      for (let c = 0; c < count; c++) {
+        if (qr.isDark(r, c)) {
+          d += `M${c + quiet},${r + quiet}h1v1h-1z`;
+        }
+      }
+    }
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", `0 0 ${total} ${total}`);
+    svg.setAttribute("class", "w-full h-full block");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "加入房間 QR Code");
+    svg.setAttribute("shape-rendering", "crispEdges");
+
+    const bg = document.createElementNS(ns, "rect");
+    bg.setAttribute("width", String(total));
+    bg.setAttribute("height", String(total));
+    bg.setAttribute("fill", "#ffffff");
+    svg.appendChild(bg);
+
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("fill", "#000000");
+    svg.appendChild(path);
+
+    return svg;
+  } catch (err) {
+    console.warn("QR code render failed:", err);
+    return null;
+  }
+}
+
+function syncRoomQrDrawerUI(explicitExpanded = null, explicitMode = null) {
+  if (typeof explicitExpanded === "boolean") _roomQrExpanded = explicitExpanded;
+  if (explicitMode === "player" || explicitMode === "spectate") _roomQrMode = explicitMode;
+
+  const toggleBtn = document.getElementById("btn-toggle-p2p-qr");
+  const chev = document.getElementById("p2p-qr-chevron");
+  const panel = document.getElementById("p2p-qr-panel");
+  const wrap = document.getElementById("p2p-qr-canvas-wrap");
+  const playTab = document.getElementById("btn-p2p-qr-mode-play");
+  const specTab = document.getElementById("btn-p2p-qr-mode-spectate");
+  const codeBadge = document.getElementById("p2p-qr-room-code-badge");
+  const caption = document.getElementById("p2p-qr-mode-caption");
+  const pwdNote = document.getElementById("p2p-qr-password-note");
+  const localWarn = document.getElementById("p2p-qr-local-warning");
+
+  const hasRoom = Boolean(state.roomCode);
+  if (!hasRoom) {
+    _roomQrExpanded = false;
+    _lastRenderedQrUrl = "";
+    if (toggleBtn) {
+      toggleBtn.classList.add("hidden");
+      toggleBtn.setAttribute("aria-expanded", "false");
+    }
+    if (panel) panel.classList.add("hidden");
+    if (wrap) wrap.replaceChildren();
+    return;
+  }
+
+  if (toggleBtn) {
+    toggleBtn.classList.remove("hidden");
+    toggleBtn.setAttribute("aria-expanded", _roomQrExpanded ? "true" : "false");
+    toggleBtn.classList.toggle("bg-indigo-500/35", _roomQrExpanded);
+    toggleBtn.classList.toggle("border-indigo-300/60", _roomQrExpanded);
+  }
+  if (chev) chev.textContent = _roomQrExpanded ? "收合 ▴" : "展開 ▾";
+  if (panel) panel.classList.toggle("hidden", !_roomQrExpanded);
+
+  const isPlay = _roomQrMode !== "spectate";
+  if (playTab) {
+    playTab.setAttribute("aria-selected", isPlay ? "true" : "false");
+    playTab.className = isPlay
+      ? "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-500/25 text-sky-200 border border-sky-400/40 transition"
+      : "px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-slate-200 border border-transparent transition";
+  }
+  if (specTab) {
+    specTab.setAttribute("aria-selected", !isPlay ? "true" : "false");
+    specTab.className = !isPlay
+      ? "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/25 text-amber-200 border border-amber-400/40 transition"
+      : "px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-slate-200 border border-transparent transition";
+  }
+  if (codeBadge) codeBadge.textContent = `房號：${state.roomCode}`;
+  if (caption) {
+    caption.textContent = isPlay ? "📱 手機掃碼直接參賽加入" : "📱 手機掃碼直接觀戰加入";
+    caption.className = isPlay ? "text-xs font-extrabold text-sky-300" : "text-xs font-extrabold text-amber-300";
+  }
+  if (pwdNote) pwdNote.classList.toggle("hidden", !(state.roomPassword || state.roomHasPassword));
+
+  if (!_roomQrExpanded || !wrap) return;
+
+  const targetUrl = isPlay
+    ? (document.getElementById("p2p-share-url-play")?.value || "")
+    : (document.getElementById("p2p-share-url-spectate")?.value || "");
+  if (localWarn) localWarn.classList.toggle("hidden", !targetUrl.startsWith("file:"));
+
+  if (!targetUrl || targetUrl.includes("尚未建立")) {
+    wrap.replaceChildren();
+    _lastRenderedQrUrl = "";
+    return;
+  }
+  if (_lastRenderedQrUrl === targetUrl && wrap.childElementCount > 0) return;
+
+  const svg = buildRoomQrSvgElement(targetUrl);
+  if (svg) {
+    wrap.replaceChildren(svg);
+    _lastRenderedQrUrl = targetUrl;
+  } else {
+    const fallback = document.createElement("div");
+    fallback.className = "text-[11px] text-slate-600 text-center px-2 font-semibold leading-snug";
+    fallback.textContent = "無法產生 QR Code，請改用上方複製連結";
+    wrap.replaceChildren(fallback);
+    _lastRenderedQrUrl = "";
+  }
+}
+
 function updateRoomShareLinksUI() {
   const specInput = document.getElementById("p2p-share-url-spectate");
   const playInput = document.getElementById("p2p-share-url-play");
   const legacyInput = document.getElementById("p2p-share-url");
   const lockHint = document.getElementById("p2p-password-lock-hint");
 
+  if (state.roomCode !== _lastRoomQrCode) {
+    _lastRoomQrCode = state.roomCode || "";
+    _roomQrExpanded = false;
+    _roomQrMode = "player";
+    _lastRenderedQrUrl = "";
+  }
+
   if (!state.roomCode) {
     if (specInput) specInput.value = "尚未建立或加入房間";
     if (playInput) playInput.value = "尚未建立或加入房間";
     if (legacyInput) legacyInput.value = "尚未建立房間";
     if (lockHint) lockHint.classList.add("hidden");
+    syncRoomQrDrawerUI(false);
     return;
   }
 
@@ -2357,7 +2500,8 @@ function updateRoomShareLinksUI() {
   if (specInput) specInput.value = specUrl;
   if (playInput) playInput.value = playUrl;
   if (legacyInput) legacyInput.value = specUrl;
-  if (lockHint) lockHint.classList.toggle("hidden", !state.roomPassword);
+  if (lockHint) lockHint.classList.toggle("hidden", !(state.roomPassword || state.roomHasPassword));
+  syncRoomQrDrawerUI();
 }
 
 function updateP2PLobbyUI() {

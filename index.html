@@ -23,6 +23,8 @@
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
   <!-- PeerJS 1.5.4 for WebRTC P2P -->
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- QR Code Generator 1.4.4 (Local SVG rendering for Room Invite QR) -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <!-- Google Fonts: Inter & Noto Sans TC -->
@@ -728,13 +730,49 @@
                 <span class="font-bold text-slate-200">🔗 邀請連結</span>
                 <span id="p2p-password-lock-hint" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold">🔒 密碼房</span>
               </div>
-              <div class="flex items-center gap-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <button id="btn-copy-p2p-url-play" type="button" class="px-2.5 py-1 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-[11px] font-bold text-sky-300 border border-sky-500/40 transition" data-tip="複製參賽連結給好友，點擊即可輸入暱稱加入">
                   📋 複製參賽連結
                 </button>
                 <button id="btn-copy-p2p-url-spectate" type="button" class="px-2.5 py-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-[11px] font-bold text-amber-300 border border-amber-500/40 transition" data-tip="複製觀戰連結給好友">
                   👁️ 複製觀戰連結
                 </button>
+                <button id="btn-toggle-p2p-qr" type="button" aria-expanded="false" aria-controls="p2p-qr-panel" class="px-2.5 py-1 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/35 text-[11px] font-bold text-indigo-200 border border-indigo-400/40 transition flex items-center gap-1" data-tip="展開或收合房間加入 QR Code，方便手機掃碼直接加入">
+                  <span>📱</span>
+                  <span>QR Code</span>
+                  <span id="p2p-qr-chevron" class="text-[10px]">展開 ▾</span>
+                </button>
+              </div>
+            </div>
+            <!-- Expandable Room Join QR Code Panel -->
+            <div id="p2p-qr-panel" class="hidden pt-2.5 border-t border-slate-800/90 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="inline-flex items-center p-0.5 rounded-xl bg-slate-950 border border-slate-800" role="tablist" aria-label="QR Code 加入模式">
+                  <button id="btn-p2p-qr-mode-play" type="button" role="tab" aria-selected="true" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-500/25 text-sky-200 border border-sky-400/40 transition">
+                    🎮 參賽加入
+                  </button>
+                  <button id="btn-p2p-qr-mode-spectate" type="button" role="tab" aria-selected="false" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-400 hover:text-slate-200 border border-transparent transition">
+                    👁️ 觀戰加入
+                  </button>
+                </div>
+                <span id="p2p-qr-room-code-badge" class="font-mono-num text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-slate-950 text-amber-300 border border-slate-700/80">
+                  房號：------
+                </span>
+              </div>
+              <div class="flex flex-col sm:flex-row items-center gap-3 p-3 rounded-2xl bg-slate-950/80 border border-slate-800/90">
+                <div id="p2p-qr-canvas-wrap" class="w-44 h-44 sm:w-48 sm:h-48 shrink-0 rounded-2xl bg-white p-2 shadow-lg flex items-center justify-center overflow-hidden" aria-label="加入房間 QR Code"></div>
+                <div class="flex-1 min-w-0 text-center sm:text-left space-y-1.5">
+                  <div id="p2p-qr-mode-caption" class="text-xs font-extrabold text-sky-300">📱 手機掃碼直接參賽加入</div>
+                  <p class="text-[11px] text-slate-400 leading-relaxed">
+                    使用手機相機掃描左側 QR Code，即可免輸入房號直接開啟加入視窗。
+                  </p>
+                  <p id="p2p-qr-password-note" class="hidden text-[11px] text-amber-300 font-semibold">
+                    🔒 此房間設有密碼，好友掃碼後需輸入密碼
+                  </p>
+                  <p id="p2p-qr-local-warning" class="hidden text-[10px] text-rose-300/90 leading-snug">
+                    ⚠️ 目前為本機檔案網址 (file://)，需部署至網頁伺服器後才能供手機掃描開啟。
+                  </p>
+                </div>
               </div>
             </div>
             <!-- Hidden inputs for clipboard copy compatibility -->

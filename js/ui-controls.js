@@ -3739,6 +3739,20 @@ function bindAllUIEvents() {
   bindShareCopyButton("btn-copy-p2p-url-play", "p2p-share-url-play", "🎮 參賽邀請連結");
   bindShareCopyButton("btn-copy-p2p-url", "p2p-share-url", "房間邀請連結");
 
+  document.getElementById("btn-toggle-p2p-qr")?.addEventListener("click", () => {
+    if (typeof syncRoomQrDrawerUI === "function") {
+      const btn = document.getElementById("btn-toggle-p2p-qr");
+      const expanded = btn?.getAttribute("aria-expanded") === "true";
+      syncRoomQrDrawerUI(!expanded);
+    }
+  });
+  document.getElementById("btn-p2p-qr-mode-play")?.addEventListener("click", () => {
+    if (typeof syncRoomQrDrawerUI === "function") syncRoomQrDrawerUI(true, "player");
+  });
+  document.getElementById("btn-p2p-qr-mode-spectate")?.addEventListener("click", () => {
+    if (typeof syncRoomQrDrawerUI === "function") syncRoomQrDrawerUI(true, "spectate");
+  });
+
   document.getElementById("btn-p2p-toggle-ready").addEventListener("click", () => {
     toggleP2PReady();
   });
