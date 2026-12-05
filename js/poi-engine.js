@@ -760,10 +760,11 @@ function handlePoiMarkerClick(poi) {
   const catLabel = getPoiCategoryLabel(displayCat);
   const locText = formatPoiLocationText(poi);
 
-  if (state.role === "spectator" || state.isGameOver) {
+  if (state.role === "spectator" || state.isGameOver || state.playMode === "study") {
     const isLimitedRound = typeof isLimitedQuestionRoundActive === "function" && isLimitedQuestionRoundActive();
     const missedSet = viewState.missedPois || state.missedPois;
     const canRevealName =
+      state.playMode === "study" ||
       !isLimitedRound ||
       state.role === "spectator" ||
       (unlockedSet && unlockedSet.has(poi.id)) ||

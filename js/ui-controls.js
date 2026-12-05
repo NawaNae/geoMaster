@@ -209,8 +209,15 @@ function syncPackOptionsUI() {
   if (rocMngWrap) rocMngWrap.classList.toggle("hidden", !isRoc);
   if (rocMuniWrap) rocMuniWrap.classList.toggle("hidden", !isRoc);
   if (rocDispWrap) rocDispWrap.classList.toggle("hidden", !isRoc);
-  if (histLayerBtn) {
-    const hasHist = Boolean(pack && pack.features && pack.features.supportsHistoricalBasemap);
+  if (typeof syncHistoricalBasemapControlUI === "function") {
+    syncHistoricalBasemapControlUI();
+  } else if (histLayerBtn) {
+    const hasHist = Boolean(
+      pack &&
+        pack.features &&
+        pack.features.supportsHistoricalBasemap &&
+        (state.isGameOver || state.playMode === "study")
+    );
     histLayerBtn.classList.toggle("hidden", !hasHist);
   }
 
@@ -1186,6 +1193,12 @@ function setPlayMode(pm) {
     syncConfigButtonsUI();
     return;
   }
+  if (pm === "study" && (state.roomCode || state.roomId || state.role === "spectator")) {
+    setFeedback("📖 背題模式僅支援單人練習使用！", "warn");
+    playTone("error");
+    syncConfigButtonsUI();
+    return;
+  }
   if (!canLocalModifyGameConfig()) {
     setFeedback("🔒 僅房主可調整出題方式！", "error");
     playTone("error");
@@ -1198,6 +1211,9 @@ function setPlayMode(pm) {
     return;
   }
   const prevPlayMode = state.playMode;
+  if (pm === "study" && prevPlayMode && prevPlayMode !== "study") {
+    state.preStudyPlayMode = prevPlayMode;
+  }
   state.playMode = pm;
   state.targetId = null;
   state.targetStationKey = null;
@@ -1215,7 +1231,13 @@ function setPlayMode(pm) {
   }
   syncConfigButtonsUI();
   updateModeBadgeText();
-  if (pm === "pin_drop" && typeof startPinDropGame === "function") {
+  if (pm === "study") {
+    if (typeof applyStudyModeReveals === "function") {
+      applyStudyModeReveals();
+    }
+  } else if (prevPlayMode === "study") {
+    resetGame();
+  } else if (pm === "pin_drop" && typeof startPinDropGame === "function") {
     startPinDropGame();
   } else if (pm === "target_random" || pm === "satellite_quiz") {
     pickNextTargetRegion();
@@ -1227,6 +1249,21 @@ function setPlayMode(pm) {
   if (typeof renderRoomConciseSettingsSummary === "function") renderRoomConciseSettingsSummary();
   if (state.isHost && state.roomCode) {
     onHostSettingChange("出題方式");
+  }
+}
+
+function toggleStudyMode() {
+  if (state.role === "spectator" || state.roomCode || state.roomId) {
+    setFeedback("📖 背題模式僅支援單人練習使用！", "warn");
+    playTone("error");
+    return;
+  }
+  if (state.playMode === "study") {
+    const returnMode =
+      state.preStudyPlayMode && state.preStudyPlayMode !== "study" ? state.preStudyPlayMode : "free";
+    setPlayMode(returnMode);
+  } else {
+    setPlayMode("study");
   }
 }
 
@@ -1454,7 +1491,7 @@ function updateModeBadgeText() {
   };
   const pill = document.getElementById("current-mode-pill");
   if (pill) {
-    pill.textContent = diffNames[state.difficulty] || "休閒";
+    pill.textContent = state.playMode === "study" ? "📖 背題" : (diffNames[state.difficulty] || "休閒");
   }
 }
 
@@ -3017,6 +3054,16 @@ function bindAllUIEvents() {
   document.getElementById("btn-give-up")?.addEventListener("click", triggerGiveUp);
   document.getElementById("btn-top-give-up")?.addEventListener("click", triggerGiveUp);
 
+  // Study Mode (背題模式: Top Bar, Footer, and Study Dock buttons)
+  document.getElementById("btn-top-study")?.addEventListener("click", () => toggleStudyMode());
+  document.getElementById("btn-study-mode")?.addEventListener("click", () => toggleStudyMode());
+  document.getElementById("btn-study-start-quiz")?.addEventListener("click", () => {
+    if (state.playMode === "study") toggleStudyMode();
+  });
+  document.getElementById("btn-study-open-scope")?.addEventListener("click", () => {
+    openModeSettingsModal("simple");
+  });
+
   document.getElementById("btn-restart").addEventListener("click", () => {
     if (state.role === "spectator") return;
     resetGame();
@@ -3658,7 +3705,7 @@ function bindAllUIEvents() {
     }
 
     if (typeof syncModalBodyScrollLock === "function") syncModalBodyScrollLock();
-    if (state.playMode !== "pin_drop" && state.role !== "spectator") {
+    if (state.playMode !== "pin_drop" && state.playMode !== "study" && state.role !== "spectator") {
       const inp = document.getElementById("answer-input");
       if (inp && typeof inp.focus === "function") inp.focus({ preventScroll: true });
     }
@@ -4167,7 +4214,11 @@ const URL_PLAY_MODE_ALIASES = {
   pindrop: "pin_drop",
   pin: "pin_drop",
   pin_drop: "pin_drop",
-  drop: "pin_drop"
+  drop: "pin_drop",
+  study: "study",
+  memorize: "study",
+  review: "study",
+  "背題": "study"
 };
 
 const URL_DIFFICULTY_ALIASES = {
@@ -4589,7 +4640,8 @@ async function applyUrlGameOptions(parsed) {
       target_random: "隨機點名",
       target_click: "點選猜名",
       satellite_quiz: "衛星視角",
-      pin_drop: "標點模式"
+      pin_drop: "標點模式",
+      study: "背題模式"
     };
     const msgParts = [(pack && (pack.shortLabel || pack.displayName)) || state.activeMapPackId];
     msgParts.push(modeNames[state.playMode] || state.playMode);

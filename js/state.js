@@ -100,7 +100,8 @@ const state = {
     showDisputedBorders: true
   },
   difficulty: "casual",       // 'casual' | 'county_only' | 'hard_suffix' | 'hard_full' | 'master_hierarchy'
-  playMode: "free",           // 'free' | 'target_random' | 'target_click' | 'satellite_quiz'
+  playMode: "free",           // 'free' | 'target_random' | 'target_click' | 'satellite_quiz' | 'pin_drop' | 'study'
+  preStudyPlayMode: "free",   // Remembered quiz playMode to restore when exiting study mode
   targetQuestionLimit: 0,     // 0 = all/unlimited; >0 = N questions per round (target_random / satellite_quiz)
   allowPass: true,            // Allow Pass/Skip in target_random / satellite_quiz
   hideGuessedOthers: false,   // Hide already-guessed other regions/stations/POIs (defaults to true when N-question limit > 0)
@@ -434,4 +435,16 @@ function isLimitedQuestionRoundActive() {
       Array.isArray(state.targetQueue) &&
       state.targetQueue.length > 0
   );
+}
+
+function isStudyModeActive() {
+  return state.playMode === "study";
+}
+
+function canUseHistoricalBasemap() {
+  const pack = typeof getActiveMapPack === "function" ? getActiveMapPack() : null;
+  const supportsHist = Boolean(pack && pack.features && pack.features.supportsHistoricalBasemap);
+  if (!supportsHist) return false;
+  const vState = typeof getActiveViewState === "function" ? getActiveViewState() : state;
+  return Boolean(state.isGameOver || state.playMode === "study" || (vState && vState.isGameOver));
 }

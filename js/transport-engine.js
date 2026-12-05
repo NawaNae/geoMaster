@@ -1144,8 +1144,8 @@ function updateRoadAndRailwayTileOverlays() {
         return;
       }
 
-      // 一般自由模式 (playMode === "free") 或未啟用車站猜謎：點擊車站僅顯示所屬路線資訊，絕不鎖定目標或彈出指定視窗！
-      if (!isStationQuizActive || state.playMode === "free") {
+      // 一般自由模式 (playMode === "free")、背題模式 (playMode === "study") 或未啟用車站猜謎：點擊車站僅顯示所屬路線資訊，絕不鎖定目標或彈出指定視窗！
+      if (!isStationQuizActive || state.playMode === "free" || state.playMode === "study") {
         state.targetStationKey = null;
         state.highlightedLineId = state.highlightedLineId === st.lineId ? null : st.lineId;
         updateRoadAndRailwayTileOverlays();

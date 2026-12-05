@@ -356,7 +356,7 @@ function getHostSyncConfig(isSettingChange = false, changeLabel = "", changeDeta
       : [],
     quizStationLines: state.stationQuizEnabled ? Array.from(state.quizStationLines) : [],
     difficulty: state.difficulty,
-    playMode: state.playMode === "pin_drop" ? "free" : state.playMode,
+    playMode: state.playMode === "pin_drop" || state.playMode === "study" ? "free" : state.playMode,
     targetQuestionLimit: Math.max(0, parseInt(state.targetQuestionLimit, 10) || 0),
     allowPass: state.allowPass !== false,
     hideGuessedOthers: Boolean(state.hideGuessedOthers),
@@ -1112,6 +1112,7 @@ function setSpectatingTarget(playerId) {
   refreshAllPolygonStyles();
   updateRoadAndRailwayTileOverlays();
   renderSmartLabelsAndLeaderLines();
+  if (typeof syncHistoricalBasemapControlUI === "function") syncHistoricalBasemapControlUI();
   updateScoreAndProgressUI();
   updateTargetBannerUI();
   updateOpponentUI();
@@ -1187,11 +1188,12 @@ function applySpectatorInputLock() {
   }
 
   if (answerForm) {
-    answerForm.classList.toggle("hidden", isSpectator);
+    answerForm.classList.toggle("hidden", isSpectator || state.playMode === "study" || state.playMode === "pin_drop");
   }
   if (footerActions) {
     footerActions.classList.toggle("hidden", isSpectator);
   }
+  if (typeof syncStudyModeUI === "function") syncStudyModeUI();
   if (answerInput) {
     answerInput.disabled = isSpectator;
     if (isSpectator) {
@@ -1730,8 +1732,11 @@ function buildProposedConfigFromPatch(patch) {
 }
 
 function requestOrApplyConfigChange(patch, changeLabel = "比賽設定") {
-  if (patch && patch.playMode === "pin_drop" && (state.roomCode || state.roomId)) {
-    setFeedback("📍 標座標模式目前僅支援單人遊玩！", "warn");
+  if (patch && (patch.playMode === "pin_drop" || patch.playMode === "study") && (state.roomCode || state.roomId)) {
+    setFeedback(
+      patch.playMode === "study" ? "📖 背題模式僅支援單人練習使用！" : "📍 標座標模式目前僅支援單人遊玩！",
+      "warn"
+    );
     return false;
   }
   // Security Guard: Non-host in a multiplayer room CANNOT change difficulty or rules or broadcast!
@@ -3145,6 +3150,11 @@ function hostP2PRoom(existingCode = "", existingPassword = null, restoredPlayers
     syncAllNicknameInputs(nickInput.value.trim());
   }
 
+  if (state.playMode === "study") {
+    state.playMode = "free";
+    if (typeof resetGame === "function") resetGame();
+  }
+
   state.roomCode = code;
   state.roomPassword = pwd;
   state.isHost = true;
@@ -3217,6 +3227,11 @@ function joinP2PRoom(codeInput, opts = {}) {
   const nickInput = document.getElementById("p2p-nickname-input");
   if (nickInput && nickInput.value.trim()) {
     syncAllNicknameInputs(nickInput.value.trim());
+  }
+
+  if (state.playMode === "study") {
+    state.playMode = "free";
+    if (typeof resetGame === "function") resetGame();
   }
 
   state.roomCode = code;

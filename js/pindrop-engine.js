@@ -1162,6 +1162,8 @@ function startPinDropGame() {
   if (typeof state === "undefined") return false;
   state.playMode = "pin_drop";
   document.getElementById("modal-pindrop-summary")?.classList.add("hidden");
+  if (typeof syncHistoricalBasemapControlUI === "function") syncHistoricalBasemapControlUI();
+  if (typeof syncStudyModeUI === "function") syncStudyModeUI();
 
   const pool = buildPinDropCandidatePool();
   if (pool.length === 0) {
@@ -1562,6 +1564,7 @@ function finishPinDropGame(reason = "complete") {
   state.pinDrop.phase = "finished";
   state.isGameOver = true;
   state.finished = true;
+  if (typeof syncHistoricalBasemapControlUI === "function") syncHistoricalBasemapControlUI();
   if (wasPlacing) {
     clearPinDropLayers();
     state.pinDrop.guessLatLng = null;
@@ -1792,8 +1795,10 @@ function updatePinDropBannerAndDockUI() {
 
   if (!isPin) {
     if (pinBar) pinBar.classList.add("hidden");
-    if (ansForm) ansForm.classList.remove("hidden");
-    if (footerEl) footerEl.classList.remove("hidden");
+    if (state.playMode !== "study") {
+      if (ansForm) ansForm.classList.remove("hidden");
+      if (footerEl) footerEl.classList.remove("hidden");
+    }
     renderPinDropTargetOutlinePreview(null);
     return;
   }

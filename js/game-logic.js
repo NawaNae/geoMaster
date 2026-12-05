@@ -751,7 +751,7 @@ function clearCoreInput() {
 function evaluateGuess(rawInput, isAutoCheck = false) {
   // CRITICAL WINDOWS IME FIX: Never auto-evaluate or clear input while IME composition (dotted underline) is active!
   if (isAutoCheck && state.isImeComposing) return false;
-  if (state.isGameOver) return false;
+  if (state.isGameOver || state.playMode === "study") return false;
 
   const features = _activeFeatures();
   const isSingleLayer = _isSingleLayer();
@@ -2647,6 +2647,12 @@ function handlePolygonClick(townObj, ev) {
     return;
   }
 
+  if (state.playMode === "study") {
+    const label = !isSingleLayer && state.difficulty === "county_only" ? townObj.countyName : displayFull;
+    setFeedback(`📖 背題檢視：${label}`, "info");
+    return;
+  }
+
   if (state.playMode === "satellite_quiz") {
     if (state.unlockedTowns.has(townObj.id)) {
       setFeedback(`📍 已解鎖：${displayFull}`, "info");
@@ -2742,13 +2748,15 @@ function updateTargetBannerUI() {
   if (!banner) return;
   const vState = typeof getActiveViewState === "function" ? getActiveViewState() : state;
 
-  // 一般自由模式 (playMode === "free") 不顯示提示/隨機橫幅，並確保清除殘留目標鎖定
-  if (state.playMode === "free") {
+  // 一般自由模式 (playMode === "free") 或背題模式 (playMode === "study") 不顯示提示/隨機橫幅，並確保清除殘留目標鎖定
+  if (state.playMode === "free" || state.playMode === "study") {
     state.targetId = null;
     state.targetStationKey = null;
     banner.classList.add("hidden");
+    if (typeof syncStudyModeUI === "function") syncStudyModeUI();
     return;
   }
+  if (typeof syncStudyModeUI === "function") syncStudyModeUI();
   banner.classList.remove("hidden");
 
   const isSatellite = state.playMode === "satellite_quiz";
@@ -2888,6 +2896,12 @@ function giveTargetHint() {
   const unitLabels = _activeUnitLabels();
   const groupLabel = unitLabels.group || "縣市";
   const itemLabel = unitLabels.item || "行政區";
+
+  if (state.playMode === "study") {
+    const label = !isSingleLayer && state.difficulty === "county_only" ? townObj.countyName : displayFull;
+    setFeedback(`📖 背題檢視：${label}`, "info");
+    return;
+  }
 
   if (state.playMode === "satellite_quiz") {
     if (!state.targetId && !state.targetStationKey && !state.targetPoiId) return;

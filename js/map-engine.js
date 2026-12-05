@@ -1516,7 +1516,36 @@ function unlockMapViewportToTaiwan(options = {}) {
 // =========================================================================
 // 4A-2. BASE LAYERS, TOPOJSON LOADER & POLYGON RENDERING
 // =========================================================================
+function syncHistoricalBasemapControlUI() {
+  const allowed = typeof canUseHistoricalBasemap === "function" ? canUseHistoricalBasemap() : false;
+  const histBtn = typeof document !== "undefined" ? document.getElementById("btn-layer-historical") : null;
+  if (histBtn) {
+    histBtn.classList.toggle("hidden", !allowed);
+    if (allowed) {
+      const isCurrent = state.mapLayer === "historical";
+      histBtn.className = isCurrent
+        ? "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition bg-amber-500 text-slate-950 shadow whitespace-nowrap"
+        : "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-amber-200 hover:text-white whitespace-nowrap";
+    }
+  }
+  if (!allowed && state.mapLayer === "historical" && typeof setMapBaseLayer === "function") {
+    setMapBaseLayer("vector", true);
+  }
+  return allowed;
+}
+
 function setMapBaseLayer(layerKey, forceBypassLock = false) {
+  if (
+    !forceBypassLock &&
+    layerKey === "historical" &&
+    typeof canUseHistoricalBasemap === "function" &&
+    !canUseHistoricalBasemap()
+  ) {
+    if (typeof setFeedback === "function") {
+      setFeedback("📜 中華民國1945歷史掛圖彩蛋需於「結束看答案」或「背題模式」才可查看！", "warn");
+    }
+    return;
+  }
   if (
     !forceBypassLock &&
     state.playMode === "pin_drop" &&
@@ -1628,7 +1657,7 @@ function setMapBaseLayer(layerKey, forceBypassLock = false) {
         maxZoom: 18,
         minNativeZoom: Number.isFinite(histCfg.minNativeZoom) ? histCfg.minNativeZoom : 3,
         maxNativeZoom: Number.isFinite(histCfg.maxNativeZoom) ? histCfg.maxNativeZoom : 10,
-        opacity: 0.9,
+        opacity: 0.94,
         crossOrigin: false,
         attribution: histCfg.attribution || "中央研究院人社中心 CCTS WMTS"
       };
@@ -1665,9 +1694,15 @@ function setMapBaseLayer(layerKey, forceBypassLock = false) {
     const isCurrent =
       btnLayer === layerKey ||
       (btnLayer === "satellite" && (layerKey === "satellite_night" || layerKey === "satellite_hybrid"));
-    btn.className = isCurrent
-      ? "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition bg-sky-500 text-white shadow whitespace-nowrap"
-      : "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-slate-300 hover:text-white whitespace-nowrap";
+    if (btnLayer === "historical") {
+      btn.className = isCurrent
+        ? "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition bg-amber-500 text-slate-950 shadow whitespace-nowrap"
+        : "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-amber-200 hover:text-white whitespace-nowrap";
+    } else {
+      btn.className = isCurrent
+        ? "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition bg-sky-500 text-white shadow whitespace-nowrap"
+        : "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-slate-300 hover:text-white whitespace-nowrap";
+    }
   });
 
   refreshAllPolygonStyles();
@@ -2285,13 +2320,15 @@ function computePolygonStyle(townObj) {
     };
   }
 
+  const isHistoricalLayer = state.mapLayer === "historical";
+
   if (isUnlocked) {
     return {
       stroke: true,
       color: "#ffffff",
       weight: 1.15,
       fillColor: baseCountyColor,
-      fillOpacity: state.mapLayer === "vector" ? 0.78 : 0.65
+      fillOpacity: isHistoricalLayer ? 0.22 : (state.mapLayer === "vector" ? 0.78 : 0.65)
     };
   }
 
@@ -2301,7 +2338,7 @@ function computePolygonStyle(townObj) {
       color: "#fda4af",
       weight: 1.1,
       fillColor: "#e11d48",
-      fillOpacity: 0.62
+      fillOpacity: isHistoricalLayer ? 0.22 : 0.62
     };
   }
 
@@ -2524,6 +2561,8 @@ function computeHotspotStyle(item) {
     };
   }
 
+  const isHistoricalLayer = state.mapLayer === "historical";
+
   if (isUnlocked) {
     return {
       stroke: true,
@@ -2531,7 +2570,7 @@ function computeHotspotStyle(item) {
       weight: 1.8,
       opacity: 1,
       fillColor: baseCountyColor,
-      fillOpacity: 0.92,
+      fillOpacity: isHistoricalLayer ? 0.42 : 0.92,
       radius: baseRadius
     };
   }
@@ -2543,7 +2582,7 @@ function computeHotspotStyle(item) {
       weight: 1.6,
       opacity: 1,
       fillColor: "#e11d48",
-      fillOpacity: 0.88,
+      fillOpacity: isHistoricalLayer ? 0.42 : 0.88,
       radius: baseRadius
     };
   }

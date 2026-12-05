@@ -1426,7 +1426,11 @@ async function switchActiveMapPack(packIdInput, options = {}) {
     if (!supportedDiffs.includes(state.difficulty)) {
       state.difficulty = supportedDiffs[0];
     }
-    if (state.mapLayer === "historical" && !features.supportsHistoricalBasemap && typeof setMapBaseLayer === "function") {
+    if (
+      state.mapLayer === "historical" &&
+      !(features.supportsHistoricalBasemap && (state.isGameOver || state.playMode === "study")) &&
+      typeof setMapBaseLayer === "function"
+    ) {
       setMapBaseLayer("vector", true);
     }
 
@@ -1578,9 +1582,11 @@ async function switchActiveMapPack(packIdInput, options = {}) {
       renderMapPackSwitcherUI();
     }
 
-    // 12. Pick target or restart Pin-Drop if currently in an active guided/pin-drop mode
+    // 12. Pick target, apply Study Mode reveals, or restart Pin-Drop if currently in an active guided/pin-drop mode
     if (!options.skipReset && typeof state !== "undefined" && state) {
-      if (state.playMode === "pin_drop") {
+      if (state.playMode === "study") {
+        if (typeof applyStudyModeReveals === "function") applyStudyModeReveals();
+      } else if (state.playMode === "pin_drop") {
         if (typeof clearPinDropLayers === "function") clearPinDropLayers();
         if (typeof startPinDropGame === "function") startPinDropGame();
       } else if (state.playMode === "target_random" || state.playMode === "satellite_quiz") {
@@ -1589,6 +1595,9 @@ async function switchActiveMapPack(packIdInput, options = {}) {
         }
       } else if (typeof updateTargetBannerUI === "function") {
         updateTargetBannerUI();
+      }
+      if (typeof syncHistoricalBasemapControlUI === "function") {
+        syncHistoricalBasemapControlUI();
       }
     }
 

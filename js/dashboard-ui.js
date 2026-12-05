@@ -187,6 +187,8 @@ function updateScoreAndProgressUI() {
   if (titleEl) {
     if (vState.spectatingPlayer) {
       titleEl.textContent = `👁️ 觀戰視角：【${vState.spectatingPlayer.name}】的總進度`;
+    } else if (state.playMode === "study") {
+      titleEl.textContent = "📖 背題模式 · 所選範圍答案總覽";
     } else {
       titleEl.textContent = "挑戰總進度與快速定位";
     }
@@ -366,7 +368,11 @@ function updateScoreAndProgressUI() {
   }
 
   // Top Header Main Metric
-  if (limitedStats) {
+  if (state.playMode === "study") {
+    document.getElementById("top-metric-label").textContent = "背題範圍";
+    document.getElementById("top-score-display").textContent = `共 ${grandTotal} 項`;
+    document.getElementById("top-percent-display").textContent = "背題";
+  } else if (limitedStats) {
     document.getElementById("top-metric-label").textContent =
       state.playMode === "satellite_quiz" ? "衛星限題" : "本輪進度";
     document.getElementById("top-score-display").textContent = `${limitedStats.grandCurrent} / ${limitedStats.grandTotal} 題`;
@@ -861,7 +867,7 @@ function renderCountyProgressSidebar() {
 }
 
 function checkVictoryCondition() {
-  if (state.isGameOver || state.finished || state.role === "spectator") return;
+  if (state.isGameOver || state.finished || state.role === "spectator" || state.playMode === "study") return;
   if (
     (state.playMode === "target_random" || state.playMode === "satellite_quiz") &&
     Math.max(0, parseInt(state.targetQuestionLimit, 10) || 0) > 0 &&
@@ -900,6 +906,7 @@ function checkVictoryCondition() {
 }
 
 function giveUpAndReveal() {
+  if (state.playMode === "study") return;
   if (state.playMode === "pin_drop" && typeof finishPinDropGame === "function") {
     finishPinDropGame("giveup");
     return;
@@ -995,6 +1002,7 @@ function finishGame(reason = "victory") {
   updateRoadAndRailwayTileOverlays();
   refreshAllPolygonStyles();
   if (typeof refreshPoiMapLayer === "function") refreshPoiMapLayer();
+  if (typeof syncHistoricalBasemapControlUI === "function") syncHistoricalBasemapControlUI();
   if (typeof updateTargetBannerUI === "function") updateTargetBannerUI();
   updateScoreAndProgressUI();
 
@@ -2731,6 +2739,143 @@ function fallbackCopy(text) {
   setFeedback("📋 已成功複製挑戰成績單至剪貼簿！", "success");
 }
 
+function syncStudyModeUI() {
+  if (typeof document === "undefined") return;
+  const isStudy = state.playMode === "study";
+  const inRoomOrSpec = Boolean(state.roomCode || state.roomId || state.role === "spectator");
+  const isPin = state.playMode === "pin_drop";
+
+  const topStudyBtn = document.getElementById("btn-top-study");
+  if (topStudyBtn) {
+    topStudyBtn.classList.toggle("hidden", inRoomOrSpec);
+    topStudyBtn.textContent = isStudy ? "📖 退出背題" : "📖 背題";
+    topStudyBtn.className = isStudy
+      ? "px-2 py-0.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 border border-emerald-300 text-[10px] sm:text-[11px] font-black transition whitespace-nowrap shadow"
+      : "px-2 py-0.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-500/40 text-[10px] sm:text-[11px] font-bold transition whitespace-nowrap";
+  }
+  const topGiveUpBtn = document.getElementById("btn-top-give-up");
+  if (topGiveUpBtn) {
+    topGiveUpBtn.classList.toggle("hidden", isStudy);
+  }
+
+  const studyBar = document.getElementById("study-dock-bar");
+  const ansForm = document.getElementById("answer-form");
+  const footerEl = document.getElementById("input-occludable-footer");
+  const hierBar = document.getElementById("hierarchy-guide-bar");
+  if (studyBar) studyBar.classList.toggle("hidden", !isStudy);
+  if (isStudy) {
+    if (ansForm) ansForm.classList.add("hidden");
+    if (footerEl) footerEl.classList.add("hidden");
+    if (hierBar) hierBar.classList.add("hidden");
+  } else if (!isPin && !(state.role === "spectator" && state.roomCode)) {
+    if (ansForm) ansForm.classList.remove("hidden");
+    if (footerEl) footerEl.classList.remove("hidden");
+  }
+}
+
+function applyStudyModeReveals() {
+  stopTimer();
+  state.unlockedTowns.clear();
+  state.unlockedCounties.clear();
+  state.unlockedProvinces.clear();
+  state.missedTowns.clear();
+  state.unlockedStations.clear();
+  state.missedStations.clear();
+  if (state.unlockedPois) state.unlockedPois.clear();
+  if (state.missedPois) state.missedPois.clear();
+  state.isGameOver = false;
+  state.finished = false;
+  state.finalStats = null;
+  state.elapsedSec = 0;
+  state.targetId = null;
+  state.targetStationKey = null;
+  state.targetPoiId = null;
+  state.hintLevel = 0;
+  state.satelliteOutlineRevealed = false;
+  if (typeof clearSatelliteTargetMarker === "function") {
+    clearSatelliteTargetMarker();
+  }
+  _dashUnlockViewport({ restoreLayers: false, clearMarker: true });
+
+  const allItems = _dashItems();
+  const features = _dashFeatures();
+
+  let regionCount = 0;
+  if (state.regionQuizEnabled) {
+    const scopeCounties = getScopeCounties();
+    const scopeTowns = getScopeTowns();
+    scopeCounties.forEach((c) => {
+      state.unlockedCounties.add(c.name);
+      if (c.province) state.unlockedProvinces.add(c.province);
+    });
+    if (state.difficulty === "county_only") {
+      const countySet = new Set(scopeCounties.map((c) => c.name));
+      allItems.forEach((t) => {
+        if (countySet.has(t.countyName)) {
+          state.unlockedTowns.add(t.id);
+          if (t.province) state.unlockedProvinces.add(t.province);
+          if (t.isSpecial && t.countyName) state.unlockedProvinces.add(t.countyName);
+        }
+      });
+      regionCount = scopeCounties.length;
+    } else {
+      scopeTowns.forEach((t) => {
+        state.unlockedTowns.add(t.id);
+        if (t.countyName) state.unlockedCounties.add(t.countyName);
+        if (t.province) state.unlockedProvinces.add(t.province);
+        if (t.isSpecial && t.countyName) state.unlockedProvinces.add(t.countyName);
+      });
+      regionCount = scopeTowns.length;
+    }
+  }
+
+  let stationCount = 0;
+  if (features.supportsTransportQuiz && typeof getActiveQuizStations === "function") {
+    const activeSt = getActiveQuizStations();
+    activeSt.forEach((s) => state.unlockedStations.add(s.key));
+    stationCount = activeSt.length;
+    if (stationCount > 0 && state.transportMode === "off") {
+      state.transportMode = "rail_only";
+    }
+  }
+
+  let poiCount = 0;
+  if (
+    (features.supportsPoiQuiz || features.supportsCapitalQuiz || features.supportsLandmarkQuiz) &&
+    typeof getActiveQuizPois === "function"
+  ) {
+    const activePois = getActiveQuizPois();
+    activePois.forEach((p) => state.unlockedPois.add(p.id));
+    poiCount = activePois.length;
+  }
+
+  const totalRevealed = regionCount + stationCount + poiCount;
+
+  if (typeof document !== "undefined") {
+    document.getElementById("modal-settlement")?.classList.add("hidden");
+    document.getElementById("modal-pindrop-summary")?.classList.add("hidden");
+    document.getElementById("btn-reopen-settlement")?.classList.add("hidden");
+    const timerEl = document.getElementById("timer-display");
+    if (timerEl) timerEl.textContent = "背題";
+    const statusEl = document.getElementById("study-dock-status");
+    if (statusEl) {
+      statusEl.textContent = `📖 背題模式：已顯示所選範圍所有答案（共 ${totalRevealed} 項，正常顏色）`;
+    }
+  }
+
+  updateRoadAndRailwayTileOverlays();
+  if (typeof refreshPoiMapLayer === "function") refreshPoiMapLayer();
+  refreshAllPolygonStyles();
+  if (typeof renderSmartLabelsAndLeaderLines === "function") renderSmartLabelsAndLeaderLines();
+  if (typeof syncHistoricalBasemapControlUI === "function") syncHistoricalBasemapControlUI();
+  if (typeof updateTargetBannerUI === "function") updateTargetBannerUI();
+  syncStudyModeUI();
+  updateScoreAndProgressUI();
+  if (typeof setFeedback === "function") {
+    setFeedback(`📖 已開啟背題模式：直接以正常顏色顯示所選範圍所有答案（共 ${totalRevealed} 項）！`, "success");
+  }
+}
+
 function resetGame(options = {}) {
   stopTimer();
   if (state.passedTargetKeys) state.passedTargetKeys.clear();
@@ -2798,6 +2943,14 @@ function resetGame(options = {}) {
 
   updateRoadAndRailwayTileOverlays();
   if (typeof refreshPoiMapLayer === "function") refreshPoiMapLayer();
+  if (typeof syncHistoricalBasemapControlUI === "function") syncHistoricalBasemapControlUI();
+
+  if (state.playMode === "study") {
+    applyStudyModeReveals();
+    return;
+  }
+
+  if (typeof syncStudyModeUI === "function") syncStudyModeUI();
 
   document.getElementById("timer-display").textContent =
     state.timerMode === "down" ? formatTime(state.countdownTotalSec) : "00:00";
