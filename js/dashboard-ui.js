@@ -367,30 +367,24 @@ function updateScoreAndProgressUI() {
     document.getElementById("stat-town-bar").style.width = `${Math.min(100, parseFloat(regionPct))}%`;
   }
 
-  // Top Header Main Metric
+  // Top Header Main Metric — Always shows unified total progress across all active categories
+  const topMetricEl = document.getElementById("top-metric-label");
+  const topScoreEl = document.getElementById("top-score-display");
+  const topPctEl = document.getElementById("top-percent-display");
   if (state.playMode === "study") {
-    document.getElementById("top-metric-label").textContent = "背題範圍";
-    document.getElementById("top-score-display").textContent = `共 ${grandTotal} 項`;
-    document.getElementById("top-percent-display").textContent = "背題";
+    if (topMetricEl) topMetricEl.textContent = "背題範圍";
+    if (topScoreEl) topScoreEl.textContent = `共 ${grandTotal} 項`;
+    if (topPctEl) topPctEl.textContent = "背題";
   } else if (limitedStats) {
-    document.getElementById("top-metric-label").textContent =
-      state.playMode === "satellite_quiz" ? "衛星限題" : "本輪進度";
-    document.getElementById("top-score-display").textContent = `${limitedStats.grandCurrent} / ${limitedStats.grandTotal} 題`;
-    document.getElementById("top-percent-display").textContent = `${grandPct}%`;
-  } else if (regionTotal === 0 && activeSt.length > 0) {
-    document.getElementById("top-metric-label").textContent = "車站完成度";
-    document.getElementById("top-score-display").textContent = `${unlockedStCount} / ${activeSt.length} 站`;
-    document.getElementById("top-percent-display").textContent = `${stPct}%`;
-  } else if (regionTotal > 0 && activeSt.length > 0) {
-    document.getElementById("top-metric-label").textContent = "總進度 (地區+站)";
-    document.getElementById("top-score-display").textContent = `${unitLabels.itemShort}${regionCurrent}/${regionTotal} (${regionPct}%) · 站${unlockedStCount}/${activeSt.length} (${stPct}%)`;
-    document.getElementById("top-percent-display").textContent = `總 ${grandPct}%`;
+    if (topMetricEl) {
+      topMetricEl.textContent = state.playMode === "satellite_quiz" ? "衛星限題" : "本輪進度";
+    }
+    if (topScoreEl) topScoreEl.textContent = `${limitedStats.grandCurrent} / ${limitedStats.grandTotal} 題`;
+    if (topPctEl) topPctEl.textContent = `${grandPct}%`;
   } else {
-    document.getElementById("top-metric-label").textContent = isTw
-      ? (state.difficulty === "county_only" ? "縣市完成度" : "鄉鎮完成度")
-      : (state.difficulty === "county_only" ? `${unitLabels.group}完成度` : `${unitLabels.item}完成度`);
-    document.getElementById("top-score-display").textContent = `${regionCurrent} / ${regionTotal}`;
-    document.getElementById("top-percent-display").textContent = `${regionPct}%`;
+    if (topMetricEl) topMetricEl.textContent = "總進度";
+    if (topScoreEl) topScoreEl.textContent = `${grandCurrent} / ${grandTotal} 題`;
+    if (topPctEl) topPctEl.textContent = `${grandPct}%`;
   }
 
   document.getElementById("local-p2p-score").textContent = `${grandCurrent} / ${grandTotal}`;

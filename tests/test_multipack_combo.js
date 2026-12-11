@@ -391,13 +391,13 @@ async function runTests() {
     const backToCn = sb.resolveToggleMapPackIds(twJpRoc, "cn_prov");
     check(eq(backToCn, ["tw_modern", "jp_pref", "cn_prov"]), "1.Mutex.CnReplacesRoc", `Got ${JSON.stringify(backToCn)}`);
 
-    // Toggling World -> exclusive solo (跟世界互斥!)
+    // Toggling World -> now combinable with all packs (ONLY CN <-> ROC mutually exclusive!)
     const toWorld = sb.resolveToggleMapPackIds(twJpCn, "world_countries");
-    check(eq(toWorld, ["world_countries"]), "1.Mutex.WorldExclusive", `Got ${JSON.stringify(toWorld)}`);
+    check(eq(toWorld, ["tw_modern", "jp_pref", "cn_prov", "world_countries"]), "1.Mutex.WorldCombinable", `Got ${JSON.stringify(toWorld)}`);
 
-    // Toggling TW while on World -> replaces World with TW
+    // Toggling TW while on World -> combines TW + World
     const worldToTw = sb.resolveToggleMapPackIds(["world_countries"], "tw_modern");
-    check(eq(worldToTw, ["tw_modern"]), "1.Mutex.CombinableClearsWorld", `Got ${JSON.stringify(worldToTw)}`);
+    check(eq(worldToTw, ["tw_modern", "world_countries"]), "1.Mutex.WorldPlusTw", `Got ${JSON.stringify(worldToTw)}`);
 
     // Cannot uncheck last active pack
     const keepLast = sb.resolveToggleMapPackIds(["tw_modern"], "tw_modern");
@@ -418,11 +418,11 @@ async function runTests() {
       "1.Parse.CnRocConflict",
       `Got ${JSON.stringify(conflictCnRoc)}`
     );
-    const conflictWorld = sb.parseMapPackIds("tw_modern+world_countries");
+    const comboWorld = sb.parseMapPackIds("tw_modern+world_countries");
     check(
-      !(conflictWorld.includes("tw_modern") && conflictWorld.includes("world_countries")),
-      "1.Parse.WorldConflict",
-      `Got ${JSON.stringify(conflictWorld)}`
+      comboWorld.includes("tw_modern") && comboWorld.includes("world_countries"),
+      "1.Parse.WorldCombinable",
+      `Got ${JSON.stringify(comboWorld)}`
     );
   }
 
@@ -459,7 +459,9 @@ async function runTests() {
   check(cnFeats.supportsPoiQuiz === true, "2.TwJpCn.SupportsPoi", "TW present -> POI quiz supported");
   check(cnFeats.supportsHistoricalBasemap !== true, "2.TwJpCn.NoHistoricalBasemap", "No ROC -> no historical basemap");
   check(
-    JSON.stringify(cnFeats.supportedDifficulties) === JSON.stringify(["casual", "hard_suffix"]),
+    cnFeats.supportedDifficulties.includes("casual") &&
+      cnFeats.supportedDifficulties.includes("hard_suffix") &&
+      cnFeats.supportedDifficulties.includes("master_hierarchy"),
     "2.TwJpCn.Difficulties",
     `Got ${JSON.stringify(cnFeats.supportedDifficulties)}`
   );
@@ -530,22 +532,27 @@ async function runTests() {
   const rocComboPack = sb.getActiveMapPack();
   const rocComboItems = sb.getActiveItems();
   const rocComboGroups = sb.getActiveGroups();
-  check(rocComboItems.length === 368 + 47 + 49, "3.TwJpRoc.ItemCountExclRocTaiwan", `Expected 464 (roc_taiwan auto-excluded), got ${rocComboItems.length}`);
+  // ROC + TW: roc_taiwan replaced by Modern Taiwan Province (excl. 六都) + 六都 (1 + 6 = 7 items) -> 368 + 7 + 47 + 49 = 471 items, 37 groups
+  check(rocComboItems.length === 368 + 7 + 47 + 49, "3.TwJpRoc.ItemCountModernTwProvAnd6Muni", `Expected 471 (modern Taiwan Prov + 6 municipalities), got ${rocComboItems.length}`);
   check(!rocComboItems.some((i) => i.id === "roc_taiwan"), "3.TwJpRoc.NoRocTaiwanOverlap", "roc_taiwan must be auto-excluded when tw_modern is active");
-  check(rocComboGroups.length === 22 + 8 + 6, "3.TwJpRoc.GroupCount", `Expected 36, got ${rocComboGroups.length}`);
-  check(new Set(rocComboGroups.map((g) => g.name)).size === 36, "3.TwJpRoc.UniqueGroupNames", "All 36 group names unique");
+  check(rocComboItems.some((i) => i.id === "tw_prov_modern"), "3.TwJpRoc.HasModernTwProv", "Modern Taiwan Province (excl. 六都) must be present");
+  check(rocComboItems.filter((i) => i.id && i.id.startsWith("tw_muni_")).length === 6, "3.TwJpRoc.HasSixMunicipalities", "All 6 special municipalities must be present");
+  check(rocComboGroups.length === 22 + 1 + 8 + 6, "3.TwJpRoc.GroupCount", `Expected 37, got ${rocComboGroups.length}`);
+  check(new Set(rocComboGroups.map((g) => g.name)).size === 37, "3.TwJpRoc.UniqueGroupNames", "All 37 group names unique");
   check(Boolean(rocComboPack.disputedBordersGeo && rocComboPack.disputedBordersGeo.features.length > 0), "3.TwJpRoc.DisputedBordersForwarded", "ROC disputed borders must be present");
   check(Boolean(rocComboPack.features.supportsHistoricalBasemap), "3.TwJpRoc.HistoricalBasemap", "ROC combo must support historical basemap");
   check(rocComboPack.mapView.maxZoom === 18, "3.TwJpRoc.MaxZoom18", `Expected maxZoom 18 (not 10), got ${rocComboPack.mapView.maxZoom}`);
 
   // ROC options work dynamically inside 台日中華民國
+  sb.state.playMode = "study";
   sb.syncPackOptionsUI();
   check(!sb.elements["pack-opt-roc-mongolia-wrap"].classList.contains("hidden"), "3.TwJpRoc.RocMongoliaOptVisible", "ROC Mongolia toggle visible");
-  check(!sb.elements["btn-layer-historical"].classList.contains("hidden"), "3.TwJpRoc.HistoricalBtnVisible", "Historical layer button visible");
+  check(!sb.elements["btn-layer-historical"].classList.contains("hidden"), "3.TwJpRoc.HistoricalBtnVisible", "Historical layer button visible in study mode");
+  sb.state.playMode = "free";
   sb.applyPackOptionToggle("rocTerritoryVariant", "no_mongolia");
-  check(sb.getPackEligibleItems().length === 463, "3.TwJpRoc.NoMongoliaCount", `Expected 463, got ${sb.getPackEligibleItems().length}`);
+  check(sb.getPackEligibleItems().length === 470, "3.TwJpRoc.NoMongoliaCount", `Expected 470, got ${sb.getPackEligibleItems().length}`);
   sb.applyPackOptionToggle("includeMunicipalities", false);
-  check(sb.getPackEligibleItems().length === 451, "3.TwJpRoc.NoMuniCount", `Expected 451, got ${sb.getPackEligibleItems().length}`);
+  check(sb.getPackEligibleItems().length === 458, "3.TwJpRoc.NoMuniCount", `Expected 458, got ${sb.getPackEligibleItems().length}`);
   // Restore defaults
   sb.applyPackOptionToggle("rocTerritoryVariant", "begonia_full");
   sb.applyPackOptionToggle("includeMunicipalities", true);
@@ -580,7 +587,7 @@ async function runTests() {
   check(Boolean(jpCard && jpCard.querySelector('[data-mappack-toggle-id="jp_pref"]')), "4.UI.JpHasToggleBtn", "JP card has + toggle button");
   check(Boolean(cnCard && cnCard.querySelector('[data-mappack-toggle-id="cn_prov"]')), "4.UI.CnHasToggleBtn", "CN card has + toggle button");
   check(Boolean(rocCard && rocCard.querySelector('[data-mappack-toggle-id="roc_1949"]')), "4.UI.RocHasToggleBtn", "ROC card has + toggle button");
-  check(Boolean(worldCard && !worldCard.querySelector('[data-mappack-toggle-id="world_countries"]')), "4.UI.WorldNoToggleBtn", "World card must NOT have + toggle button (exclusive)");
+  check(Boolean(worldCard && worldCard.querySelector('[data-mappack-toggle-id="world_countries"]')), "4.UI.WorldHasToggleBtn", "World card must have + toggle button (combinable)");
 
   // P2P remote sync switches to composite pack seamlessly
   await sb.switchActiveMapPack("tw_modern", { skipPaintYield: true });

@@ -275,6 +275,36 @@
     return g;
   });
 
+  const WORLD_SUBREGIONS = [
+    { id: "east_asia", continent: "亞洲", label: "東亞", emoji: "🏮", codes: ["TWN","JPN","KOR","PRK","CHN","MNG"] },
+    { id: "southeast_asia", continent: "亞洲", label: "東南亞", emoji: "🌴", codes: ["VNM","LAO","KHM","THA","MMR","MYS","SGP","BRN","IDN","PHL","TLS"] },
+    { id: "south_asia", continent: "亞洲", label: "南亞", emoji: "🕌", codes: ["IND","PAK","BGD","LKA","NPL","BTN","MDV","AFG"] },
+    { id: "central_asia", continent: "亞洲", label: "中亞", emoji: "🐎", codes: ["KAZ","UZB","TKM","KGZ","TJK"] },
+    { id: "west_asia", continent: "亞洲", label: "西亞（中東）", shortLabel: "西亞", emoji: "🐪", codes: ["IRN","IRQ","SYR","LBN","ISR","PSE","JOR","SAU","YEM","OMN","ARE","QAT","BHR","KWT","TUR","CYP","GEO","ARM","AZE"] },
+    { id: "north_europe", continent: "歐洲", label: "北歐", emoji: "❄️", codes: ["GBR","IRL","ISL","NOR","SWE","FIN","DNK","EST","LVA","LTU"] },
+    { id: "west_europe", continent: "歐洲", label: "西歐", emoji: "🗼", codes: ["FRA","DEU","NLD","BEL","LUX","CHE","AUT","MCO","LIE"] },
+    { id: "south_europe", continent: "歐洲", label: "南歐", emoji: "🏛️", codes: ["ESP","PRT","AND","ITA","VAT","SMR","MLT","GRC","SVN","HRV","BIH","SRB","MNE","MKD","ALB"] },
+    { id: "east_europe", continent: "歐洲", label: "東歐", emoji: "🏰", codes: ["POL","CZE","SVK","HUN","ROU","BGR","MDA","UKR","BLR","RUS"] },
+    { id: "north_africa", continent: "非洲", label: "北非", emoji: "🏜️", codes: ["EGY","LBY","TUN","DZA","MAR","SDN"] },
+    { id: "west_africa", continent: "非洲", label: "西非", emoji: "🥁", codes: ["MRT","MLI","NER","SEN","GMB","GNB","GIN","SLE","LBR","CIV","BFA","GHA","TGO","BEN","NGA","CPV"] },
+    { id: "central_africa", continent: "非洲", label: "中非", emoji: "🌿", codes: ["TCD","CAF","CMR","GNQ","GAB","COG","COD","STP","AGO"] },
+    { id: "east_africa", continent: "非洲", label: "東非", emoji: "🦒", codes: ["SSD","ERI","ETH","DJI","SOM","KEN","UGA","RWA","BDI","TZA","ZMB","MWI","MOZ","ZWE","MDG","COM","MUS","SYC"] },
+    { id: "south_africa_reg", continent: "非洲", label: "南部非洲", shortLabel: "南非區", emoji: "💎", codes: ["NAM","BWA","ZAF","LSO","SWZ"] },
+    { id: "northern_america", continent: "北美洲", label: "北美", emoji: "🗽", codes: ["USA","CAN","MEX"] },
+    { id: "central_america", continent: "北美洲", label: "中美洲", shortLabel: "中美", emoji: "🌋", codes: ["BLZ","GTM","HND","SLV","NIC","CRI","PAN"] },
+    { id: "caribbean", continent: "北美洲", label: "加勒比海", emoji: "🏝️", codes: ["CUB","JAM","HTI","DOM","BHS","KNA","ATG","DMA","LCA","VCT","BRB","GRD","TTO"] },
+    { id: "south_america_north", continent: "南美洲", label: "北部南美與安地斯", shortLabel: "安地斯", emoji: "🏔️", codes: ["COL","VEN","GUY","SUR","ECU","PER","BOL"] },
+    { id: "south_america_south", continent: "南美洲", label: "巴西與南錐", shortLabel: "南錐", emoji: "🦜", codes: ["BRA","PRY","URY","ARG","CHL"] },
+    { id: "anz", continent: "大洋洲", label: "澳紐", emoji: "🦘", codes: ["AUS","NZL"] },
+    { id: "pacific_islands", continent: "大洋洲", label: "太平洋島國", shortLabel: "太平洋", emoji: "🌺", codes: ["PNG","FJI","SLB","VUT","WSM","TON","KIR","FSM","MHL","PLW","NRU","TUV"] }
+  ];
+  const SUBREGION_BY_CODE = Object.create(null);
+  WORLD_SUBREGIONS.forEach((sr) => {
+    sr.codes.forEach((c) => {
+      SUBREGION_BY_CODE[c] = sr;
+    });
+  });
+
   const ITEMS_BY_ID = Object.create(null);
   const ITEMS_BY_ISO = Object.create(null);
   const ITEMS = RAW_ROWS.map((r) => {
@@ -283,11 +313,14 @@
     const continent = r[2];
     const name = r[3];
     const isMicro = r[6] === 1;
+    const subReg = SUBREGION_BY_CODE[code] || null;
     const item = {
       id: code,
       code: code,
       isoNumeric: isoNumeric,
       countyName: continent,
+      subregionId: subReg ? subReg.id : "",
+      subregionName: subReg ? subReg.label : continent,
       townName: name,
       baseName: name,
       suffix: "",
@@ -309,6 +342,15 @@
     ITEMS_BY_ISO[isoNumeric] = item;
     return item;
   });
+
+  const SUBREGION_FILTERS = WORLD_SUBREGIONS.map((sr) => ({
+    id: sr.id,
+    continent: sr.continent,
+    label: sr.label,
+    shortLabel: sr.shortLabel || sr.label,
+    emoji: sr.emoji,
+    itemIds: sr.codes.filter((c) => Boolean(ITEMS_BY_ID[c]))
+  }));
 
   const REGION_FILTERS = [
     {
@@ -380,6 +422,7 @@
     groups: GROUPS,
     items: ITEMS,
     regionFilters: REGION_FILTERS,
+    subregionFilters: SUBREGION_FILTERS,
     topoObjectKeys: { items: "countries" },
     topoData: WORLD_TOPO_DATA,
     normalizeInput: normalizeWorldInput,

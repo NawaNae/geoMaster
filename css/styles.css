@@ -176,7 +176,7 @@ body.perf-lite .apple-glass-pill {
   background: rgba(15, 23, 42, 0.95);
   border: 1px solid rgba(56, 189, 248, 0.75);
   color: #f8fafc;
-  font-size: 11px;
+  font-size: calc(var(--map-label-size, 10px) * 1.15);
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 8px;
@@ -750,12 +750,22 @@ input, select {
    POI MARKERS (AIRPORTS & PORTS) & MULTI-SELECT TOPIC CHIPS
    ============================================================================ */
 .topic-chip-btn,
-.poi-subtype-btn {
+.poi-subtype-btn,
+.playmode-btn,
+.diff-btn,
+.diff-strategy-btn,
+.hub-timer-btn,
+.perf-font-preset-btn {
   touch-action: manipulation;
   transition: transform 110ms ease-out, background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 .topic-chip-btn:active,
-.poi-subtype-btn:active {
+.poi-subtype-btn:active,
+.playmode-btn:active,
+.diff-btn:active,
+.diff-strategy-btn:active,
+.hub-timer-btn:active,
+.perf-font-preset-btn:active {
   transform: scale(0.97);
 }
 

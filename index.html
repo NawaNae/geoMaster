@@ -48,7 +48,7 @@
         <h1 class="text-xs sm:text-sm font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-sky-300 bg-clip-text text-transparent whitespace-nowrap">
           GeoMaster TW
         </h1>
-        <span id="geo-data-badge" class="hidden xl:flex text-[10px] font-medium px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 items-center gap-1 shrink-0" data-tip="台灣行政區與鐵道圖資載入狀態">
+        <span id="geo-data-badge" class="hidden xl:inline-flex whitespace-nowrap text-[10px] font-medium px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 items-center gap-1 shrink-0" data-tip="台灣行政區與鐵道圖資載入狀態">
           <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
           <span>載入圖資中</span>
         </span>
@@ -60,10 +60,10 @@
       </div>
 
       <!-- Center: Score, Timer & Top Give-Up Button -->
-      <div class="flex items-center gap-1 sm:gap-2 bg-slate-900/90 border border-slate-700/70 rounded-xl sm:rounded-2xl px-2 sm:px-3 py-0.5 sm:py-1 shadow-inner">
-        <div class="flex items-center gap-1" data-tip="當前挑戰答對題數與總完成率">
-          <span id="top-metric-label" class="hidden md:inline text-[11px] text-slate-400 whitespace-nowrap">進度</span>
-          <span id="top-score-display" class="font-mono-num text-xs sm:text-sm font-bold text-emerald-400 whitespace-nowrap">0 / 368</span>
+      <div class="flex flex-wrap items-center justify-center gap-1 sm:gap-2 max-w-full bg-slate-900/90 border border-slate-700/70 rounded-xl sm:rounded-2xl px-2 sm:px-3 py-1 shadow-inner">
+        <div class="flex items-center gap-1" data-tip="當前挑戰總答對題數與總完成率（合併計算所有已開啟題庫）">
+          <span id="top-metric-label" class="hidden md:inline text-[11px] text-slate-400 whitespace-nowrap">總進度</span>
+          <span id="top-score-display" class="font-mono-num text-xs sm:text-sm font-bold text-emerald-400 whitespace-nowrap">0 / 368 題</span>
           <span id="top-percent-display" class="font-mono-num text-[10px] sm:text-xs px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 whitespace-nowrap">0.0%</span>
         </div>
         <div class="h-3.5 w-[1px] bg-slate-700"></div>
@@ -949,7 +949,7 @@
     <div id="modal-p2p" class="apple-glass rounded-3xl max-w-3xl w-full p-3.5 sm:p-5 border border-slate-700 shadow-2xl max-h-[92dvh] flex flex-col overflow-hidden">
       <!-- Sticky Header + Simple / Advanced Tabs + Unobtrusive ? Help Toggle -->
       <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-800 shrink-0">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 order-1">
           <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-white shadow shrink-0">
             <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
           </div>
@@ -959,16 +959,16 @@
         </div>
 
         <!-- Simple vs Advanced Tab Switcher (Default: Simple) -->
-        <div class="flex items-center bg-slate-900 p-1 rounded-2xl border border-slate-700/80">
-          <button id="tab-btn-simple" type="button" data-settings-tab="simple" class="settings-tab-btn px-3 sm:px-4 py-1 rounded-xl text-xs font-extrabold transition bg-sky-500 text-slate-950 shadow">
+        <div class="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-center bg-slate-900 p-1 rounded-2xl border border-slate-700/80">
+          <button id="tab-btn-simple" type="button" data-settings-tab="simple" class="settings-tab-btn flex-1 sm:flex-initial px-3 sm:px-4 py-1 rounded-xl text-xs font-extrabold transition bg-sky-500 text-slate-950 shadow">
             ✨ 簡易設定
           </button>
-          <button id="tab-btn-advanced" type="button" data-settings-tab="advanced" class="settings-tab-btn px-3 sm:px-4 py-1 rounded-xl text-xs font-extrabold transition text-slate-300 hover:text-white">
+          <button id="tab-btn-advanced" type="button" data-settings-tab="advanced" class="settings-tab-btn flex-1 sm:flex-initial px-3 sm:px-4 py-1 rounded-xl text-xs font-extrabold transition text-slate-300 hover:text-white">
             🛠️ 進階設定
           </button>
         </div>
 
-        <div class="flex items-center gap-1.5 shrink-0">
+        <div class="order-2 sm:order-3 flex items-center gap-1.5 shrink-0">
           <button id="btn-toggle-settings-help" type="button" aria-expanded="false" aria-label="操作與資料範圍說明" class="w-8 h-8 flex items-center justify-center rounded-xl bg-slate-800/90 hover:bg-slate-700 text-sky-300 border border-slate-700 font-extrabold text-xs transition" data-tip="查看操作與目前地圖資料範圍說明">
             ?
           </button>
@@ -992,35 +992,45 @@
         <div id="unified-settings-panel" class="space-y-2.5">
           <fieldset id="unified-settings-fieldset" class="space-y-2.5">
 
-            <!-- Section 1: 🗺️ 地圖 (Supports East Asia multi-pack combinations; World & CN/ROC mutually exclusive) -->
-            <div id="mappack-selector-section" class="hidden p-2.5 sm:p-3 rounded-2xl bg-slate-900/90 border border-indigo-500/30">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <label class="text-xs font-extrabold text-indigo-300">🗺️ 地圖</label>
-                  <button id="mappack-combo-twjpcn" type="button" class="px-2 py-0.5 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-950/80 hover:bg-slate-800 text-slate-300 transition" data-tip="同時啟動現代臺灣 368 區 ＋ 日本 47 都道府縣 ＋ 中國 33 省級區（共 448 區）">🇹🇼🇯🇵🇨🇳 台日中</button>
-                  <button id="mappack-combo-twjproc" type="button" class="px-2 py-0.5 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-950/80 hover:bg-slate-800 text-slate-300 transition" data-tip="同時啟動現代臺灣 368 區 ＋ 日本 47 都道府縣 ＋ 中華民國1945（共 464 區，自動取代重複臺灣省）">🇹🇼🇯🇵🇹🇼 台日民國</button>
-                  <span class="text-[10px] text-slate-400">點右側 + 可複選（世界互斥 · 中與民國互斥）</span>
-                </div>
-                <div id="mappack-loading-status" role="status" aria-live="polite" class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/40 text-[11px] font-bold text-sky-200">
-                  <span class="mappack-spinner" aria-hidden="true"></span>
-                  <span id="mappack-loading-text">切換地圖中…</span>
-                </div>
+            <!-- Section 1: 🎯 玩法與計時 (Primary Setting — All maps support all play modes!) -->
+            <div id="playmode-timer-card" class="p-3 sm:p-3.5 rounded-2xl bg-slate-900/95 border border-emerald-500/35 space-y-2.5 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs sm:text-sm font-extrabold text-emerald-300 flex items-center gap-1.5">
+                  <span>🎯 玩法與計時</span>
+                </span>
+                <span class="text-[11px] text-slate-400">所有地圖皆適用</span>
               </div>
-              <div id="mappack-selector-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2"></div>
-            </div>
-
-            <!-- Section 2: 🎯 玩法與計時 (Contextual sub-panels only appear when relevant!) -->
-            <div id="playmode-timer-card" class="p-2.5 sm:p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-1.5">
-                <span class="text-xs font-extrabold text-emerald-300">🎯 玩法與計時</span>
-                <div class="flex flex-wrap items-center gap-1">
-                  <button type="button" data-playmode="free" class="playmode-btn px-2.5 py-1 rounded-xl text-[11px] font-bold border transition bg-emerald-500/20 border-emerald-400 text-emerald-200" data-tip="自由輸入任意行政區、國家或地標">✍️ 自由</button>
-                  <button type="button" data-playmode="target_random" class="playmode-btn px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-700 bg-slate-950 text-slate-300" data-tip="由系統隨機高亮指定一個區塊作答">🎯 隨機</button>
-                  <button type="button" data-playmode="target_click" class="playmode-btn px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-700 bg-slate-950 text-slate-300" data-tip="自己點選地圖區塊作答">👆 點選</button>
-                  <button id="btn-playmode-satellite" type="button" data-playmode="satellite_quiz" class="playmode-btn px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-700 bg-slate-950 text-slate-300" data-tip="自動對準目標衛星影像並隱藏區界與地名，支援日間、夜間燈火與日夜混合盲猜">🛰️ 衛星</button>
-                  <button id="btn-playmode-pindrop" type="button" data-playmode="pin_drop" class="playmode-btn px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-700 bg-slate-950 text-slate-300" data-tip="給地名標座標模式（類 GeoGuessr）：點擊地圖放置預覽圖釘，確認後計算距離與 0–5000 分">📍 標座標</button>
-                  <button id="btn-playmode-study" type="button" data-playmode="study" class="playmode-btn px-2.5 py-1 rounded-xl text-[11px] font-bold border border-slate-700 bg-slate-950 text-slate-300" data-tip="背題模式：不需作答，直接以正常顏色顯示所選範圍所有答案（含地區、車站與地標）">📖 背題</button>
-                </div>
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                <button type="button" data-playmode="free" class="playmode-btn min-h-[54px] px-2 py-2 rounded-2xl border transition flex flex-col items-center justify-center gap-0.5 text-center bg-emerald-500/20 border-emerald-400 text-emerald-100 shadow" data-tip="自由輸入任意行政區、國家或地標">
+                  <span class="text-sm sm:text-base leading-none">✍️</span>
+                  <span class="text-xs font-extrabold leading-tight">自由</span>
+                  <span class="text-[10px] opacity-75 leading-none">自由輸入</span>
+                </button>
+                <button type="button" data-playmode="target_random" class="playmode-btn min-h-[54px] px-2 py-2 rounded-2xl border border-slate-700/90 bg-slate-950/90 text-slate-200 hover:bg-slate-800 transition flex flex-col items-center justify-center gap-0.5 text-center" data-tip="由系統隨機高亮指定一個區塊作答">
+                  <span class="text-sm sm:text-base leading-none">🎯</span>
+                  <span class="text-xs font-extrabold leading-tight">隨機</span>
+                  <span class="text-[10px] opacity-75 leading-none">系統出題</span>
+                </button>
+                <button type="button" data-playmode="target_click" class="playmode-btn min-h-[54px] px-2 py-2 rounded-2xl border border-slate-700/90 bg-slate-950/90 text-slate-200 hover:bg-slate-800 transition flex flex-col items-center justify-center gap-0.5 text-center" data-tip="自己點選地圖區塊作答">
+                  <span class="text-sm sm:text-base leading-none">👆</span>
+                  <span class="text-xs font-extrabold leading-tight">點選</span>
+                  <span class="text-[10px] opacity-75 leading-none">點圖作答</span>
+                </button>
+                <button id="btn-playmode-satellite" type="button" data-playmode="satellite_quiz" class="playmode-btn min-h-[54px] px-2 py-2 rounded-2xl border border-slate-700/90 bg-slate-950/90 text-slate-200 hover:bg-slate-800 transition flex flex-col items-center justify-center gap-0.5 text-center" data-tip="自動對準目標衛星影像並隱藏區界與地名，支援日間、夜間燈火與日夜混合盲猜">
+                  <span class="text-sm sm:text-base leading-none">🛰️</span>
+                  <span class="text-xs font-extrabold leading-tight">衛星</span>
+                  <span class="text-[10px] opacity-75 leading-none">影像盲猜</span>
+                </button>
+                <button id="btn-playmode-pindrop" type="button" data-playmode="pin_drop" class="playmode-btn min-h-[54px] px-2 py-2 rounded-2xl border border-slate-700/90 bg-slate-950/90 text-slate-200 hover:bg-slate-800 transition flex flex-col items-center justify-center gap-0.5 text-center" data-tip="給地名標座標模式（類 GeoGuessr）：點擊地圖放置預覽圖釘，確認後計算距離與 0–5000 分">
+                  <span class="text-sm sm:text-base leading-none">📍</span>
+                  <span class="text-xs font-extrabold leading-tight">標座標</span>
+                  <span class="text-[10px] opacity-75 leading-none">圖釘測距</span>
+                </button>
+                <button id="btn-playmode-study" type="button" data-playmode="study" class="playmode-btn min-h-[54px] px-2 py-2 rounded-2xl border border-slate-700/90 bg-slate-950/90 text-slate-200 hover:bg-slate-800 transition flex flex-col items-center justify-center gap-0.5 text-center" data-tip="背題模式：不需作答，直接以正常顏色顯示所選範圍所有答案（含地區、車站與地標）">
+                  <span class="text-sm sm:text-base leading-none">📖</span>
+                  <span class="text-xs font-extrabold leading-tight">背題</span>
+                  <span class="text-[10px] opacity-75 leading-none">顯示答案</span>
+                </button>
               </div>
 
               <!-- Contextual: Pin-Drop Options (ONLY visible in pin_drop mode) -->
@@ -1028,47 +1038,47 @@
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
                   <span class="text-[11px] font-extrabold text-amber-300">回合數</span>
                   <div class="flex flex-wrap items-center gap-1">
-                    <button type="button" data-pindrop-rounds="5" class="pindrop-rounds-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">5 題</button>
-                    <button type="button" data-pindrop-rounds="10" class="pindrop-rounds-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border transition bg-amber-500/25 border-amber-400 text-amber-200 shadow">10 題</button>
-                    <button type="button" data-pindrop-rounds="20" class="pindrop-rounds-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">20 題</button>
-                    <button type="button" data-pindrop-rounds="0" class="pindrop-rounds-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">♾️ 無盡</button>
+                    <button type="button" data-pindrop-rounds="5" class="pindrop-rounds-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">5 題</button>
+                    <button type="button" data-pindrop-rounds="10" class="pindrop-rounds-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-amber-500/25 border-amber-400 text-amber-200 shadow">10 題</button>
+                    <button type="button" data-pindrop-rounds="20" class="pindrop-rounds-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">20 題</button>
+                    <button type="button" data-pindrop-rounds="0" class="pindrop-rounds-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">♾️ 無盡</button>
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-slate-800/80">
                   <span class="text-[11px] font-extrabold text-sky-300">無字底圖</span>
                   <div class="flex flex-wrap items-center gap-1">
-                    <button type="button" data-pindrop-layer="satellite" class="pindrop-layer-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border transition bg-sky-500/25 border-sky-400 text-sky-200 shadow">🛰️ 衛星</button>
-                    <button type="button" data-pindrop-layer="terrain" class="pindrop-layer-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">⛰️ 地形</button>
-                    <button type="button" data-pindrop-layer="vector" class="pindrop-layer-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">🗺️ 純輪廓</button>
+                    <button type="button" data-pindrop-layer="satellite" class="pindrop-layer-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-sky-500/25 border-sky-400 text-sky-200 shadow">🛰️ 衛星</button>
+                    <button type="button" data-pindrop-layer="terrain" class="pindrop-layer-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">⛰️ 地形</button>
+                    <button type="button" data-pindrop-layer="vector" class="pindrop-layer-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">🗺️ 純輪廓</button>
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-3 pt-1 border-t border-slate-800/80 text-[11px]">
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="勾選後強制鎖定上方指定的底圖，作答期間不可自由切換">
-                    <input id="chk-pindrop-lock-layer" type="checkbox" class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-rose-500 accent-rose-400 cursor-pointer" />
+                    <input id="chk-pindrop-lock-layer" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-rose-500 accent-rose-400 cursor-pointer" />
                     <span class="font-bold text-rose-200">🔒 鎖定底圖</span>
                   </label>
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="預設開啟：只顯示目前要猜目標的形狀輪廓（不含地圖座標位置）">
-                    <input id="chk-pindrop-show-target-outline" type="checkbox" checked class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-cyan-500 accent-cyan-400 cursor-pointer" />
+                    <input id="chk-pindrop-show-target-outline" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-cyan-500 accent-cyan-400 cursor-pointer" />
                     <span class="font-bold text-cyan-200">🧭 顯示目標輪廓</span>
                   </label>
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="預設關閉：勾選後顯示所有行政區區塊邊界">
-                    <input id="chk-pindrop-show-borders" type="checkbox" class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-amber-500 accent-amber-400 cursor-pointer" />
+                    <input id="chk-pindrop-show-borders" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-amber-500 accent-amber-400 cursor-pointer" />
                     <span class="font-bold text-amber-200">📐 顯示區塊（所有）</span>
                   </label>
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="預設開啟：隱藏其他已猜過的地區與地標；取消勾選可保留已猜標記">
-                    <input id="chk-pindrop-hide-guessed" type="checkbox" checked class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-purple-500 accent-purple-400 cursor-pointer" />
+                    <input id="chk-pindrop-hide-guessed" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-purple-500 accent-purple-400 cursor-pointer" />
                     <span class="font-bold text-purple-200">🙈 隱藏已猜地區</span>
                   </label>
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="困難模式：關閉縣市名稱、只顯示鄉鎮市區；若重名（如中正區、東區）會自動指定縣市">
-                    <input id="chk-pindrop-hide-county" type="checkbox" class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-fuchsia-500 accent-fuchsia-400 cursor-pointer" />
+                    <input id="chk-pindrop-hide-county" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-fuchsia-500 accent-fuchsia-400 cursor-pointer" />
                     <span class="font-bold text-fuchsia-200">🔥 隱藏縣市（困難）</span>
                   </label>
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="開啟後每題限時倒數（可選一般倒數或搶答倒數），超時未標記記 0 分並視同 Pass">
-                    <input id="chk-pindrop-countdown-rush" type="checkbox" class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-emerald-500 accent-emerald-400 cursor-pointer" />
+                    <input id="chk-pindrop-countdown-rush" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-emerald-500 accent-emerald-400 cursor-pointer" />
                     <span class="font-bold text-emerald-200">⏱️ 每題倒數</span>
                   </label>
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="預設開啟：搶答倒數下依 GeoGuessr 距離分數再加最高 +20% (+1,000 分) 速度加成">
-                    <input id="chk-pindrop-countdown-bonus" type="checkbox" checked class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-orange-500 accent-orange-400 cursor-pointer" />
+                    <input id="chk-pindrop-countdown-bonus" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-orange-500 accent-orange-400 cursor-pointer" />
                     <span class="font-bold text-orange-200">🔥 倒數計分加成</span>
                   </label>
                 </div>
@@ -1083,11 +1093,11 @@
                   <div class="flex flex-wrap items-center justify-between gap-1.5">
                     <span class="text-[11px] font-extrabold text-emerald-300">⏱️ 每題限時秒數</span>
                     <div class="flex flex-wrap items-center gap-1">
-                      <button type="button" data-qcd-sec="5" class="question-countdown-sec-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">5 秒</button>
-                      <button type="button" data-qcd-sec="10" class="question-countdown-sec-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">10 秒</button>
-                      <button type="button" data-qcd-sec="15" class="question-countdown-sec-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border transition bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow">15 秒</button>
-                      <button type="button" data-qcd-sec="20" class="question-countdown-sec-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">20 秒</button>
-                      <button type="button" data-qcd-sec="30" class="question-countdown-sec-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">30 秒</button>
+                      <button type="button" data-qcd-sec="5" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">5 秒</button>
+                      <button type="button" data-qcd-sec="10" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">10 秒</button>
+                      <button type="button" data-qcd-sec="15" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow">15 秒</button>
+                      <button type="button" data-qcd-sec="20" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">20 秒</button>
+                      <button type="button" data-qcd-sec="30" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">30 秒</button>
                     </div>
                   </div>
                 </div>
@@ -1098,14 +1108,14 @@
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
                   <span class="text-[11px] font-extrabold text-sky-300">影像風格</span>
                   <div class="flex flex-wrap items-center gap-1">
-                    <button id="btn-sat-style-day" type="button" data-sat-style="day" class="satellite-style-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border transition bg-sky-500/25 border-sky-400 text-sky-200 shadow" data-tip="Esri 高解析度日間無字衛星影像">☀️ 日間</button>
-                    <button id="btn-sat-style-night" type="button" data-sat-style="night" class="satellite-style-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition" data-tip="NASA GIBS VIIRS Black Marble 夜間城市燈火">🌙 夜間</button>
-                    <button id="btn-sat-style-hybrid" type="button" data-sat-style="hybrid" class="satellite-style-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition" data-tip="每題隨機以日間衛星或夜間燈火出題">🌓 混合</button>
+                    <button id="btn-sat-style-day" type="button" data-sat-style="day" class="satellite-style-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-sky-500/25 border-sky-400 text-sky-200 shadow" data-tip="Esri 高解析度日間無字衛星影像">☀️ 日間</button>
+                    <button id="btn-sat-style-night" type="button" data-sat-style="night" class="satellite-style-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition" data-tip="NASA GIBS VIIRS Black Marble 夜間城市燈火">🌙 夜間</button>
+                    <button id="btn-sat-style-hybrid" type="button" data-sat-style="hybrid" class="satellite-style-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition" data-tip="每題隨機以日間衛星或夜間燈火出題">🌓 混合</button>
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80 text-[11px]">
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="開啟時答題期間自動鎖定目標視野與最小縮放層級，防止拉遠看海岸線作弊">
-                    <input id="chk-satellite-lock-viewport" type="checkbox" checked class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+                    <input id="chk-satellite-lock-viewport" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
                     <span class="font-bold text-sky-200">🔒 鎖定目標視野</span>
                   </label>
                 </div>
@@ -1119,28 +1129,28 @@
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
                   <span class="text-[11px] font-extrabold text-emerald-300">題數限制</span>
                   <div class="flex flex-wrap items-center gap-1">
-                    <button type="button" data-target-limit="0" class="target-limit-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border transition bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow">♾️ 全部</button>
-                    <button type="button" data-target-limit="5" class="target-limit-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">5 題</button>
-                    <button type="button" data-target-limit="10" class="target-limit-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">10 題</button>
-                    <button type="button" data-target-limit="20" class="target-limit-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">20 題</button>
-                    <button type="button" data-target-limit="30" class="target-limit-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">30 題</button>
+                    <button type="button" data-target-limit="0" class="target-limit-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow">♾️ 全部</button>
+                    <button type="button" data-target-limit="5" class="target-limit-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">5 題</button>
+                    <button type="button" data-target-limit="10" class="target-limit-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">10 題</button>
+                    <button type="button" data-target-limit="20" class="target-limit-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">20 題</button>
+                    <button type="button" data-target-limit="30" class="target-limit-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">30 題</button>
                     <label class="inline-flex items-center gap-1 text-[11px] text-slate-300 ml-1" data-tip="自訂要猜的題數（0 = 全部題庫）">
                       <span>自訂</span>
-                      <input id="input-target-question-limit" type="number" min="0" max="999" value="0" class="w-14 px-1.5 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-emerald-200 font-mono-num text-[11px] text-center focus:outline-none focus:border-emerald-400" />
+                      <input id="input-target-question-limit" type="number" min="0" max="999" value="0" class="w-14 px-1.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-emerald-200 font-mono-num text-[11px] text-center focus:outline-none focus:border-emerald-400" />
                     </label>
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-3 pt-1 border-t border-slate-800/80 text-[11px]">
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="開啟後允許點擊 Pass 略過當前題目（計為未答出並進入下一題）">
-                    <input id="chk-allow-pass" type="checkbox" checked class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-amber-500 accent-amber-400 cursor-pointer" />
+                    <input id="chk-allow-pass" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-amber-500 accent-amber-400 cursor-pointer" />
                     <span class="font-bold text-amber-200">⏭️ 允許略過 (Pass)</span>
                   </label>
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="限制 N 題時預設開啟：隱藏其他已猜過的區塊與地名，無法利用已猜過區域推估">
-                    <input id="chk-target-hide-guessed" type="checkbox" class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-purple-500 accent-purple-400 cursor-pointer" />
+                    <input id="chk-target-hide-guessed" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-purple-500 accent-purple-400 cursor-pointer" />
                     <span class="font-bold text-purple-200">🙈 隱藏已猜區塊</span>
                   </label>
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="開啟後每題限時倒數（可選一般倒數或多人搶答倒數），時間到記 0 分視同 Pass 並進下一題">
-                    <input id="chk-target-countdown-rush" type="checkbox" class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-emerald-500 accent-emerald-400 cursor-pointer" />
+                    <input id="chk-target-countdown-rush" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-emerald-500 accent-emerald-400 cursor-pointer" />
                     <span class="font-bold text-emerald-200">⏱️ 每題倒數</span>
                   </label>
                 </div>
@@ -1155,63 +1165,86 @@
                   <div class="flex flex-wrap items-center justify-between gap-1.5">
                     <span class="text-[11px] font-extrabold text-emerald-300">⏱️ 每題限時秒數</span>
                     <div class="flex flex-wrap items-center gap-1">
-                      <button type="button" data-qcd-sec="5" class="question-countdown-sec-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">5 秒</button>
-                      <button type="button" data-qcd-sec="10" class="question-countdown-sec-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">10 秒</button>
-                      <button type="button" data-qcd-sec="15" class="question-countdown-sec-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border transition bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow">15 秒</button>
-                      <button type="button" data-qcd-sec="20" class="question-countdown-sec-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">20 秒</button>
-                      <button type="button" data-qcd-sec="30" class="question-countdown-sec-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">30 秒</button>
+                      <button type="button" data-qcd-sec="5" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">5 秒</button>
+                      <button type="button" data-qcd-sec="10" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">10 秒</button>
+                      <button type="button" data-qcd-sec="15" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow">15 秒</button>
+                      <button type="button" data-qcd-sec="20" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">20 秒</button>
+                      <button type="button" data-qcd-sec="30" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">30 秒</button>
                     </div>
                   </div>
                 </div>
               </div>
 
               <!-- Timer 2-Pill Toggle + Expandable Countdown Duration Row + Contextual Target Hints -->
-              <div class="pt-1.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <div class="inline-flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-800 gap-0.5">
-                    <button type="button" data-timermode="up" data-sec="0" class="hub-timer-btn py-1 px-2.5 rounded-lg text-[11px] font-bold border border-sky-400 bg-sky-500/20 text-white text-center transition">⏱️ 正計時</button>
-                    <button id="btn-timer-mode-countdown" type="button" class="py-1 px-2.5 rounded-lg text-[11px] font-bold border border-transparent text-slate-300 hover:text-white text-center transition">⏳ 倒數</button>
+              <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="inline-flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800 gap-1">
+                    <button type="button" data-timermode="up" data-sec="0" class="hub-timer-btn min-h-[34px] py-1 px-3 rounded-lg text-xs font-bold border border-sky-400 bg-sky-500/20 text-white text-center transition">⏱️ 正計時</button>
+                    <button id="btn-timer-mode-countdown" type="button" class="min-h-[34px] py-1 px-3 rounded-lg text-xs font-bold border border-transparent text-slate-300 hover:text-white text-center transition">⏳ 限時倒數</button>
                   </div>
-                  <div id="timer-countdown-options" class="hidden flex items-center gap-1">
-                    <button type="button" data-timermode="down" data-sec="180" class="hub-timer-btn py-1 px-2 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-950 text-slate-300 transition">3分</button>
-                    <button type="button" data-timermode="down" data-sec="300" class="hub-timer-btn py-1 px-2 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-950 text-slate-300 transition">5分</button>
-                    <button type="button" data-timermode="down" data-sec="600" class="hub-timer-btn py-1 px-2 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-950 text-slate-300 transition">10分</button>
-                    <button type="button" data-timermode="down" data-sec="1200" class="hub-timer-btn py-1 px-2 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-950 text-slate-300 transition">20分</button>
+                  <div id="timer-countdown-options" class="hidden flex flex-wrap items-center gap-1.5">
+                    <button type="button" data-timermode="down" data-sec="180" class="hub-timer-btn min-h-[34px] py-1 px-2.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-950 text-slate-300 transition">3分</button>
+                    <button type="button" data-timermode="down" data-sec="300" class="hub-timer-btn min-h-[34px] py-1 px-2.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-950 text-slate-300 transition">5分</button>
+                    <button type="button" data-timermode="down" data-sec="600" class="hub-timer-btn min-h-[34px] py-1 px-2.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-950 text-slate-300 transition">10分</button>
+                    <button type="button" data-timermode="down" data-sec="1200" class="hub-timer-btn min-h-[34px] py-1 px-2.5 rounded-lg text-xs font-bold border border-slate-700 bg-slate-950 text-slate-300 transition">20分</button>
                   </div>
                 </div>
 
                 <!-- Contextual: Target Hints Toggle (HIDDEN in free & pin_drop!) -->
-                <div id="wrap-allow-target-hints" class="hidden text-[11px]">
-                  <label class="inline-flex items-center gap-1.5 text-slate-300 cursor-pointer select-none" data-tip="預設關閉。勾選後，在隨機、點選或衛星模式下顯示提示按鈕">
-                    <input id="chk-allow-target-hints" type="checkbox" class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-amber-500 accent-amber-400 cursor-pointer" />
+                <div id="wrap-allow-target-hints" class="hidden text-xs">
+                  <label class="inline-flex items-center gap-1.5 text-slate-300 cursor-pointer select-none min-h-[34px]" data-tip="預設關閉。勾選後，在隨機、點選或衛星模式下顯示提示按鈕">
+                    <input id="chk-allow-target-hints" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-amber-500 accent-amber-400 cursor-pointer" />
                     <span class="font-bold text-amber-200">💡 允許提示</span>
                   </label>
                 </div>
               </div>
             </div>
 
-            <!-- Section 3: 📊 難度 (COMPLETELY HIDDEN when active pack has <= 1 difficulty!) -->
-            <div id="difficulty-selector-card" class="p-2.5 sm:p-3 rounded-2xl bg-slate-900/90 border border-slate-800">
-              <div class="flex items-center justify-between mb-1.5">
-                <label class="text-xs font-extrabold text-sky-300">📊 難度</label>
+            <!-- Section 2: 🗺️ 地圖與行政層級 (Only CN/ROC mutually exclusive; World combinable with all!) -->
+            <div id="mappack-selector-section" class="hidden p-3 sm:p-3.5 rounded-2xl bg-slate-900/95 border border-indigo-500/35 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <label class="text-xs sm:text-sm font-extrabold text-indigo-300">🗺️ 地圖與層級</label>
+                  <button id="mappack-combo-twjpcn" type="button" class="min-h-[28px] px-2.5 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-950/80 hover:bg-slate-800 text-slate-300 transition" data-tip="同時啟動現代臺灣 ＋ 日本 ＋ 中國">🇹🇼🇯🇵🇨🇳 台日中</button>
+                  <button id="mappack-combo-twjproc" type="button" class="min-h-[28px] px-2.5 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-950/80 hover:bg-slate-800 text-slate-300 transition" data-tip="同時啟動現代臺灣（現代臺灣省去除六都＋六都）＋ 日本 ＋ 中華民國1945">🇹🇼🇯🇵🇹🇼 台日民國</button>
+                  <span class="text-[11px] text-slate-400">點右側 + 可複選（僅中國與民國1945互斥 · 世界可搭配各區）</span>
+                </div>
+                <div id="mappack-loading-status" role="status" aria-live="polite" class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/40 text-[11px] font-bold text-sky-200">
+                  <span class="mappack-spinner" aria-hidden="true"></span>
+                  <span id="mappack-loading-text">切換地圖中…</span>
+                </div>
               </div>
-              <div id="difficulty-buttons-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
-                <button type="button" data-diff="casual" class="diff-btn p-2 rounded-xl border transition bg-sky-500/20 border-sky-400 text-white text-center" data-tip="免打單位後綴，同名一次解鎖">
+              <div id="mappack-selector-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5"></div>
+              <!-- Per-Map Administrative Levels Selector Bar (Dynamically rendered for active map(s)) -->
+              <div id="mappack-levels-bar" class="hidden pt-2 border-t border-slate-800/90 space-y-1.5"></div>
+            </div>
+
+            <!-- Section 3: 📊 難度規則 (Supports Unified / Auto-Hardest-Per-Map / Per-Map Custom!) -->
+            <div id="difficulty-selector-card" class="p-3 sm:p-3.5 rounded-2xl bg-slate-900/95 border border-slate-800 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="text-xs sm:text-sm font-extrabold text-sky-300">📊 難度規則</label>
+                <div id="difficulty-strategy-bar" class="hidden inline-flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-700/80 gap-0.5">
+                  <button type="button" data-diff-mode="unified" class="diff-strategy-btn min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-bold border border-sky-400 bg-sky-500/20 text-sky-100 transition" data-tip="全部所選地圖套用同一個難度">統一</button>
+                  <button type="button" data-diff-mode="max_per_pack" class="diff-strategy-btn min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-bold border border-transparent text-slate-300 hover:text-white transition" data-tip="自動為每個所選地圖套用各自支援的最難難度">⚡ 各圖最難</button>
+                  <button type="button" data-diff-mode="custom" class="diff-strategy-btn min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-bold border border-transparent text-slate-300 hover:text-white transition" data-tip="針對每個所選地圖個別選擇難度">🎛️ 各自設定</button>
+                </div>
+              </div>
+              <div id="difficulty-buttons-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <button type="button" data-diff="casual" class="diff-btn min-h-[42px] p-2 rounded-xl border transition bg-sky-500/20 border-sky-400 text-white text-center" data-tip="免打單位後綴，同名一次解鎖；多層級時國與細分區皆可直接作答">
                   <div class="text-xs font-extrabold">🟢 休閒</div>
                 </button>
-                <button type="button" data-diff="county_only" class="diff-btn p-2 rounded-xl border border-slate-700/80 bg-slate-900/60 hover:bg-slate-800 text-slate-300 transition text-center" data-tip="只猜 22 縣市與直轄市，未解鎖縣市完全隱藏">
-                  <div class="text-xs font-extrabold">🔵 22縣市</div>
-                </button>
-                <button type="button" data-diff="hard_suffix" class="diff-btn p-2 rounded-xl border border-slate-700/80 bg-slate-900/60 hover:bg-slate-800 text-slate-300 transition text-center" data-tip="免前綴，但須輸入正確行政單位後綴">
+                <button type="button" data-diff="hard_suffix" class="diff-btn min-h-[42px] p-2 rounded-xl border border-slate-700/80 bg-slate-900/60 hover:bg-slate-800 text-slate-300 transition text-center" data-tip="免前綴，但須輸入正確行政單位後綴（如鎮／區／府／縣／省）">
                   <div class="text-xs font-extrabold text-yellow-300">🟡 後綴</div>
                 </button>
-                <button type="button" data-diff="hard_full" class="diff-btn p-2 rounded-xl border border-slate-700/80 bg-slate-900/60 hover:bg-slate-800 text-slate-300 transition text-center" data-tip="須含完整縣市＋鄉鎮市區後綴，未解鎖縣市隱藏防劇透">
+                <button type="button" data-diff="hard_full" class="diff-btn min-h-[42px] p-2 rounded-xl border border-slate-700/80 bg-slate-900/60 hover:bg-slate-800 text-slate-300 transition text-center" data-tip="須含完整縣市＋鄉鎮市區後綴，未解鎖縣市隱藏防劇透">
                   <div class="text-xs font-extrabold text-orange-300">🟠 全名</div>
                 </button>
-                <button type="button" data-diff="master_hierarchy" class="diff-btn p-2 rounded-xl border border-slate-700/80 bg-slate-900/60 hover:bg-slate-800 text-slate-300 transition text-center col-span-2 sm:col-span-1" data-tip="須先依序解鎖省／直轄市、縣市，再精確輸入鄉鎮市區單位">
-                  <div class="text-xs font-extrabold text-amber-300">🔥 三階</div>
+                <button type="button" data-diff="master_hierarchy" class="diff-btn min-h-[42px] p-2 rounded-xl border border-slate-700/80 bg-slate-900/60 hover:bg-slate-800 text-slate-300 transition text-center" data-tip="階層模式：須先解鎖上層（國／省／直轄市），再解鎖下層細分區域">
+                  <div class="text-xs font-extrabold text-amber-300">🔥 階層</div>
                 </button>
               </div>
+              <div id="difficulty-max-summary-banner" class="hidden px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/35 text-xs text-amber-200 font-semibold leading-relaxed"></div>
+              <div id="per-pack-difficulty-panel" class="hidden space-y-1.5"></div>
             </div>
 
             <!-- Section 4: 🧩 題庫（僅台灣顯示；超精簡單行晶片） -->
@@ -1419,6 +1452,14 @@
                   </div>
                 </div>
                 <div id="simple-tw-station-presets" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                  <div data-simple-station="all_mrt" data-accent="pink" data-state="off" class="simple-station-btn geo-select-card col-span-2" data-tip="一鍵全選雙北、桃園、臺中、高雄全部捷運路線">
+                    <button type="button" class="geo-solo-btn"><span class="text-xs font-bold text-pink-200">🚇 全捷運（快捷全選）</span></button>
+                    <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button>
+                  </div>
+                  <div data-simple-station="tra_all" data-accent="pink" data-state="off" class="simple-station-btn geo-select-card col-span-2" data-tip="一鍵全選台鐵西部、東部主線與所有支線">
+                    <button type="button" class="geo-solo-btn"><span class="text-xs font-bold text-sky-200">🚆 全台鐵（快捷全選）</span></button>
+                    <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button>
+                  </div>
                   <div data-simple-station="tpemrt" data-accent="pink" data-state="off" class="simple-station-btn geo-select-card" data-tip="雙北捷運：淡水信義、板南、松山新店、中和新蘆、文湖、環狀、三鶯線">
                     <button type="button" class="geo-solo-btn"><span class="text-xs font-bold">🚇 北捷</span></button>
                     <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button>
@@ -1647,6 +1688,7 @@
                   <div id="btn-scope-islands" data-accent="sky" data-state="off" class="scope-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>外島澎金馬</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
                 </div>
                 <div id="advanced-region-dynamic-presets" class="hidden flex flex-wrap items-center gap-1.5"></div>
+                <div id="advanced-region-detail-hint" class="hidden text-[11px] text-slate-400"></div>
 
                 <div id="scope-counties-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-1.5 pt-1"></div>
               </div>
@@ -1674,22 +1716,25 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
                   <button id="btn-qst-none" type="button" class="px-2 py-1 rounded-xl bg-slate-800 text-slate-200 border border-slate-600 text-[11px] font-bold">🚫 不猜車站</button>
-                  <div id="btn-qst-tpemrt" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>北捷</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
-                  <div id="btn-qst-khmrt" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>高捷</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
-                  <div id="btn-qst-tcmrt" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>中捷</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
-                  <div id="btn-qst-tymrt" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>桃捷</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
-                  <div id="btn-qst-allmrt" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>全捷運</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
-                  <div id="btn-qst-lrt" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>全輕軌</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
-                  <div id="btn-qst-tra-coast" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>台鐵海線</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
-                  <div id="btn-qst-tra-mountain" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>台鐵山線</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
-                  <div id="btn-qst-tra-west" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>台鐵西部主線</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
-                  <div id="btn-qst-tra-east" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>台鐵東部主線</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
-                  <div id="btn-qst-tra-branch" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>台鐵支線</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
-                  <div id="btn-qst-tra-all" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>台鐵全線</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
-                  <div id="btn-qst-thsr" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>高鐵</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
-                  <div id="btn-qst-main-all" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>全(不含休閒纜車台車)</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
-                  <div id="btn-qst-heritage" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>林鐵/糖鐵/纜車</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
-                  <div id="btn-qst-all" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>含休閒全選</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
+                  <div id="advanced-tw-station-presets" class="flex flex-wrap items-center gap-1.5">
+                    <div id="btn-qst-allmrt" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>🚇 全捷運</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
+                    <div id="btn-qst-tra-all" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>🚆 全台鐵</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
+                    <div id="btn-qst-tpemrt" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>北捷</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
+                    <div id="btn-qst-khmrt" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>高捷</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
+                    <div id="btn-qst-tcmrt" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>中捷</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
+                    <div id="btn-qst-tymrt" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>桃捷</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
+                    <div id="btn-qst-lrt" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>全輕軌</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
+                    <div id="btn-qst-tra-coast" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>台鐵海線</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
+                    <div id="btn-qst-tra-mountain" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>台鐵山線</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
+                    <div id="btn-qst-tra-west" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>台鐵西部主線</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
+                    <div id="btn-qst-tra-east" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>台鐵東部主線</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
+                    <div id="btn-qst-tra-branch" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>台鐵支線</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
+                    <div id="btn-qst-thsr" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>高鐵</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
+                    <div id="btn-qst-main-all" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>全(不含休閒纜車台車)</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
+                    <div id="btn-qst-heritage" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>林鐵/糖鐵/纜車</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
+                    <div id="btn-qst-all" data-accent="pink" data-state="off" class="station-preset-btn geo-select-card geo-compact"><button type="button" class="geo-solo-btn"><span>含休閒全選</span></button><button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button></div>
+                  </div>
+                  <div id="advanced-pack-station-presets" class="hidden flex flex-wrap items-center gap-1.5"></div>
                 </div>
 
                 <div id="scope-stations-grid" class="space-y-2 pt-1"></div>
@@ -1876,9 +1921,23 @@
         <button id="btn-close-perf" type="button" aria-label="關閉" class="w-8 h-8 flex items-center justify-center rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm">✕</button>
       </div>
 
-      <div class="space-y-3 text-xs">
+      <div class="space-y-3 text-xs max-h-[70dvh] overflow-y-auto overscroll-contain pr-0.5">
+        <div class="p-3 rounded-2xl bg-slate-900/90 border border-sky-500/35 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="perf-font-scale-range" class="font-bold text-sky-300">🔤 地圖內字體整體大小（行政區／車站／地標）</label>
+            <span id="perf-font-scale-val" class="font-mono-num font-bold text-white px-2 py-0.5 rounded-lg bg-sky-500/20 border border-sky-400/30">100%</span>
+          </div>
+          <input id="perf-font-scale-range" type="range" min="70" max="200" step="10" value="100" class="w-full accent-sky-400 cursor-pointer h-2" />
+          <div class="grid grid-cols-4 gap-1.5 pt-0.5">
+            <button type="button" data-font-scale="80" class="perf-font-preset-btn py-1.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 text-slate-300 border border-slate-700 font-bold text-[11px] transition">偏小 80%</button>
+            <button type="button" data-font-scale="100" class="perf-font-preset-btn py-1.5 rounded-xl bg-sky-500/25 text-sky-200 border border-sky-400 font-bold text-[11px] transition">標準 100%</button>
+            <button type="button" data-font-scale="130" class="perf-font-preset-btn py-1.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 text-slate-300 border border-slate-700 font-bold text-[11px] transition">較大 130%</button>
+            <button type="button" data-font-scale="160" class="perf-font-preset-btn py-1.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 text-slate-300 border border-slate-700 font-bold text-[11px] transition">特大 160%</button>
+          </div>
+        </div>
+
         <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
-          <label class="font-bold text-sky-300 block">1. 拖曳與縮放地圖時的文字跟隨策略</label>
+          <label for="perf-drag-mode-select" class="font-bold text-sky-300 block">1. 拖曳與縮放地圖時的文字跟隨策略</label>
           <select id="perf-drag-mode-select" class="w-full bg-slate-950 text-white font-semibold rounded-xl px-3 py-2 border border-slate-700">
             <option value="realtime_raf" selected>🎯 GPU 即時同步縮放與拖曳（預設推薦）</option>
             <option value="hide_on_move">⚡ 移動時暫時隱藏文字，停下重繪</option>
@@ -1887,32 +1946,36 @@
 
         <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
           <div class="flex items-center justify-between">
-            <label class="font-bold text-emerald-300">2. 外圍拉線標籤最大顯示數量</label>
+            <label for="perf-max-labels-range" class="font-bold text-emerald-300">2. 外圍拉線標籤最大顯示數量</label>
             <span id="perf-max-labels-val" class="font-mono-num font-bold text-white px-2 py-0.5 rounded bg-emerald-500/20">30 個</span>
           </div>
-          <input id="perf-max-labels-range" type="range" min="0" max="100" step="5" value="30" class="w-full accent-emerald-400 cursor-pointer" />
+          <input id="perf-max-labels-range" type="range" min="0" max="100" step="5" value="30" class="w-full accent-emerald-400 cursor-pointer h-2" />
         </div>
 
         <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
           <div class="flex items-center justify-between">
-            <label class="font-bold text-amber-300">3. 縮小地圖時自動隱藏過小區塊閾值</label>
+            <label for="perf-min-px-range" class="font-bold text-amber-300">3. 縮小地圖時自動隱藏過小區塊閾值</label>
             <span id="perf-min-px-val" class="font-mono-num font-bold text-white px-2 py-0.5 rounded bg-amber-500/20">22 px</span>
           </div>
-          <input id="perf-min-px-range" type="range" min="8" max="48" step="2" value="22" class="w-full accent-amber-400 cursor-pointer" />
+          <input id="perf-min-px-range" type="range" min="8" max="48" step="2" value="22" class="w-full accent-amber-400 cursor-pointer h-2" />
         </div>
 
-        <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
-          <div>
-            <div class="font-bold text-slate-200">4. 精簡視覺特效模式（關閉毛玻璃模糊）</div>
-          </div>
-          <input id="chk-perf-lite" type="checkbox" checked class="w-4 h-4 rounded bg-slate-800 border-slate-600 text-sky-500" />
-        </div>
+        <label class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between cursor-pointer select-none">
+          <span class="font-bold text-slate-200">4. 精簡視覺特效模式（關閉毛玻璃模糊）</span>
+          <input id="chk-perf-lite" type="checkbox" checked class="w-4 h-4 rounded bg-slate-800 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+        </label>
       </div>
 
-      <div class="pt-2 flex justify-end">
-        <button id="btn-apply-perf" type="button" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition">
-          完成設定
-        </button>
+      <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80">
+        <span class="text-[11px] text-slate-400">💾 此設備會自動記住顯示與優化設定</span>
+        <div class="flex items-center gap-2">
+          <button id="btn-reset-perf" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold text-xs transition">
+            重設預設
+          </button>
+          <button id="btn-apply-perf" type="button" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition">
+            完成設定
+          </button>
+        </div>
       </div>
     </div>
   </div>

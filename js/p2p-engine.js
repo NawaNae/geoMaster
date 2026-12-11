@@ -319,8 +319,20 @@ function getHostSyncConfig(isSettingChange = false, changeLabel = "", changeDeta
   const rruleEl = document.getElementById("p2p-rail-rule-select");
   const bruleEl = document.getElementById("p2p-border-rule-select");
   const allItems = _p2pItems();
+  const clonePackLevels = () => {
+    const out = {};
+    if (state.packLevels && typeof state.packLevels === "object") {
+      Object.keys(state.packLevels).forEach((k) => {
+        if (Array.isArray(state.packLevels[k])) out[k] = state.packLevels[k].slice();
+      });
+    }
+    return out;
+  };
   return {
     mapPackId: state.activeMapPackId || "tw_modern",
+    packLevels: clonePackLevels(),
+    packDifficultyMode: state.packDifficultyMode || "unified",
+    packDifficulties: state.packDifficulties ? { ...state.packDifficulties } : {},
     packOptions: {
       worldIncludeMicrostates: state.packOptions ? state.packOptions.worldIncludeMicrostates !== false : true,
       worldNameLocale: (state.packOptions && state.packOptions.worldNameLocale) || "all",
@@ -436,7 +448,13 @@ function getConciseDifficultySummaryText() {
     state.timerMode === "down"
       ? ` · 限時 ${Math.round((state.countdownTotalSec || 300) / 60)} 分鐘`
       : "";
-  return `${diffMap[state.difficulty] || diffMap.casual}${pmMap[state.playMode] || ""}${limitStr}${passStr}${hideStr}${rushStr}${timerStr}`;
+  const diffModeTag =
+    state.packDifficultyMode === "max_per_pack"
+      ? "⚡ 各圖最難難度"
+      : state.packDifficultyMode === "custom"
+      ? "🎛️ 各圖自訂難度"
+      : (diffMap[state.difficulty] || diffMap.casual);
+  return `${diffModeTag}${pmMap[state.playMode] || ""}${limitStr}${passStr}${hideStr}${rushStr}${timerStr}`;
 }
 
 function getConciseRegionSummaryText() {
@@ -683,6 +701,28 @@ function renderRoomConciseSettingsSummary() {
       const tags = [noMng ? "不含蒙古" : "含蒙古", noMuni ? "不含院轄市" : "含12院轄市"];
       if (noDisp) tags.push("隱藏爭議界");
       packLabel = `${packLabel} · ${tags.join(" / ")} (${eligLen} 區)`;
+    }
+    const activePackIds = typeof getActiveMapPackIds === "function" ? getActiveMapPackIds() : [packId];
+    if (typeof getPackActiveLevels === "function" && typeof getPackLevelSpecs === "function") {
+      const levelParts = [];
+      activePackIds.forEach((pid) => {
+        const lvls = getPackActiveLevels(pid, state);
+        const specs = getPackLevelSpecs(pid);
+        if (specs.length > 1) {
+          const labels = lvls.map((lid) => {
+            const s = specs.find((x) => x.id === lid);
+            return s ? (s.shortLabel || s.label || lid) : lid;
+          });
+          const pName =
+            typeof getMapPackById === "function" && getMapPackById(pid)
+              ? (getMapPackById(pid).shortLabel || pid)
+              : pid;
+          levelParts.push(activePackIds.length > 1 ? `${pName}[${labels.join("+")}]` : labels.join("+"));
+        }
+      });
+      if (levelParts.length > 0) {
+        packLabel = `${packLabel} · 層級：${levelParts.join(" / ")}`;
+      }
     }
     rows.push({ label: "🗺️ 地圖：", text: packLabel, highlight: "text-cyan-200 font-bold" });
   }
@@ -1551,6 +1591,16 @@ function describeConfigDiff(patch) {
       );
     }
   }
+  if (patch.packLevels && typeof patch.packLevels === "object") {
+    lines.push("已更新地圖行政層級設定");
+  }
+  if (patch.packDifficultyMode && patch.packDifficultyMode !== state.packDifficultyMode) {
+    const modeLblMap = { unified: "統一難度", max_per_pack: "各圖最難難度", custom: "各圖自訂難度" };
+    lines.push(`難度策略 ➔ ${modeLblMap[patch.packDifficultyMode] || patch.packDifficultyMode}`);
+  }
+  if (patch.packDifficulties && typeof patch.packDifficulties === "object") {
+    lines.push("已更新各圖專屬難度");
+  }
   if (patch.difficulty && patch.difficulty !== state.difficulty) {
     lines.push(`${diffNames[state.difficulty] || state.difficulty} ➔ ${diffNames[patch.difficulty] || patch.difficulty}`);
   }
@@ -1623,6 +1673,16 @@ function buildProposedConfigFromPatch(patch) {
   const curPackId = state.activeMapPackId || "tw_modern";
   const isSwitchingPack = Boolean(patch.mapPackId && patch.mapPackId !== curPackId);
   if (patch.mapPackId) base.mapPackId = patch.mapPackId;
+  if (patch.packLevels && typeof patch.packLevels === "object") {
+    base.packLevels = { ...(base.packLevels || {}) };
+    Object.keys(patch.packLevels).forEach((k) => {
+      if (Array.isArray(patch.packLevels[k])) base.packLevels[k] = patch.packLevels[k].slice();
+    });
+  }
+  if (patch.packDifficultyMode) base.packDifficultyMode = patch.packDifficultyMode;
+  if (patch.packDifficulties && typeof patch.packDifficulties === "object") {
+    base.packDifficulties = { ...(base.packDifficulties || {}), ...patch.packDifficulties };
+  }
   if (patch.packOptions && typeof patch.packOptions === "object") {
     base.packOptions = {
       ...(base.packOptions || {
@@ -3864,12 +3924,31 @@ function applyRemoteSyncConfig(cfg, fromCountdown = false, isAuthorized = false)
   }
 
   const curPackId = state.activeMapPackId || "tw_modern";
+  let levelsChanged = false;
+  if (cfg.packLevels && typeof cfg.packLevels === "object") {
+    const prevJson = JSON.stringify(state.packLevels || {});
+    state.packLevels = { ...(state.packLevels || {}) };
+    Object.keys(cfg.packLevels).forEach((k) => {
+      if (Array.isArray(cfg.packLevels[k]) && cfg.packLevels[k].length > 0) {
+        state.packLevels[k] = cfg.packLevels[k].slice();
+      }
+    });
+    if (JSON.stringify(state.packLevels) !== prevJson) {
+      levelsChanged = true;
+      if (typeof _leveledSinglePackCache !== "undefined" && _leveledSinglePackCache && typeof _leveledSinglePackCache.clear === "function") {
+        _leveledSinglePackCache.clear();
+      }
+      if (typeof _compositePackCache !== "undefined" && _compositePackCache && typeof _compositePackCache.clear === "function") {
+        _compositePackCache.clear();
+      }
+    }
+  }
   const targetPack =
     cfg.mapPackId && typeof getMapPackById === "function" ? getMapPackById(cfg.mapPackId) : null;
   const needsPackSwitch = Boolean(
     targetPack &&
       typeof switchActiveMapPack === "function" &&
-      (cfg.mapPackId !== curPackId || (targetPack._isLazyStub && !targetPack._isFullPack))
+      (cfg.mapPackId !== curPackId || levelsChanged || (targetPack._isLazyStub && !targetPack._isFullPack))
   );
 
   if (needsPackSwitch) {
@@ -3887,10 +3966,11 @@ function applyRemoteSyncConfig(cfg, fromCountdown = false, isAuthorized = false)
       };
     }
     return Promise.resolve(
-      switchActiveMapPack(cfg.mapPackId, {
+      switchActiveMapPack(cfg.mapPackId || curPackId, {
         skipReset: true,
         skipScopeReset: false,
-        flyToFullView: true
+        flyToFullView: cfg.mapPackId !== curPackId,
+        keepExplicitLevels: Boolean(cfg.packLevels)
       })
     ).then((res) => {
       if (!res || !res.ok) return res || { ok: false, reason: "switch_failed" };
@@ -4121,6 +4201,12 @@ function _applyRemoteSyncConfigAfterPack(cfg, fromCountdown = false) {
     state.transportMode = "off";
   }
 
+  if (cfg.packDifficultyMode && ["unified", "max_per_pack", "custom"].includes(cfg.packDifficultyMode)) {
+    state.packDifficultyMode = cfg.packDifficultyMode;
+  }
+  if (cfg.packDifficulties && typeof cfg.packDifficulties === "object") {
+    state.packDifficulties = { ...(state.packDifficulties || {}), ...cfg.packDifficulties };
+  }
   const supportedDiffs =
     Array.isArray(features.supportedDifficulties) && features.supportedDifficulties.length > 0
       ? features.supportedDifficulties

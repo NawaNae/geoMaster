@@ -100,6 +100,21 @@ const state = {
     showDisputedBorders: true
   },
   difficulty: "casual",       // 'casual' | 'county_only' | 'hard_suffix' | 'hard_full' | 'master_hierarchy'
+  packLevels: {
+    tw_modern: ["town"],          // subset of ['country', 'province', 'county', 'town']
+    jp_pref: ["sub1"],            // subset of ['country', 'sub1']
+    cn_prov: ["sub1"],            // subset of ['country', 'sub1']
+    roc_1949: ["sub1"],           // subset of ['country', 'sub1']
+    world_countries: ["country"]  // ['country']
+  },
+  packDifficultyMode: "unified",  // 'unified' | 'max_per_pack' | 'custom'
+  packDifficulties: {
+    tw_modern: "casual",
+    jp_pref: "casual",
+    cn_prov: "casual",
+    roc_1949: "casual",
+    world_countries: "casual"
+  },
   playMode: "free",           // 'free' | 'target_random' | 'target_click' | 'satellite_quiz' | 'pin_drop' | 'study'
   preStudyPlayMode: "free",   // Remembered quiz playMode to restore when exiting study mode
   targetQuestionLimit: 0,     // 0 = all/unlimited; >0 = N questions per round (target_random / satellite_quiz)
@@ -178,11 +193,12 @@ const state = {
   p2pRailRule: "free", // 'free' | 'ban_roads_only' | 'ban_rail' | 'force_lines' | 'force_rail_only'
   p2pBorderRule: "free", // 'free' | 'force_off'
   leaderLineMode: "smart",    // 'smart' | 'all_callout' | 'inline_only'
-  // Performance & Label Display Settings (Local only, never synced in P2P)
+  // Performance & Label Display Settings (Local only, never synced in P2P; persisted per device)
   dragSyncMode: "realtime_raf",// 'hide_on_move' (高效能移動時隱藏) | 'realtime_raf' (即時同步跟隨)
   maxVisibleCallouts: 30,     // Max callout labels on screen
   minPolygonPixelSize: 22,    // Hide labels for polygons smaller than this when zoomed out
   perfLiteMode: true,         // Disable heavy CSS blurs by default for 60FPS
+  mapFontScale: 1.0,          // Global map label font scale multiplier (0.7 - 2.0)
   isImeComposing: false,      // Tracks Windows Bopomofo / IME dotted-underline state!
   selectedCounties: new Set((typeof getActiveGroups === "function" ? getActiveGroups() : TAIWAN_ADMIN_DATA).map((c) => c.name)),
   selectedTownIds: new Set((typeof getActiveItems === "function" ? getActiveItems() : ALL_TOWNS).map((t) => t.id)),
@@ -287,6 +303,69 @@ const state = {
   aiRivalActive: false,
   aiRivalTimer: null
 };
+
+// Device-local Display & Performance Preferences Persistence (Never synced in P2P)
+const DISPLAY_PREFS_STORAGE_KEY = "tw_geomaster_display_prefs_v1";
+
+function clampMapFontScale(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return 1.0;
+  return Math.round(Math.max(0.7, Math.min(2.0, n)) * 10) / 10;
+}
+
+function saveDeviceDisplayPrefs() {
+  try {
+    if (typeof localStorage === "undefined" || !localStorage || typeof localStorage.setItem !== "function") return;
+    const payload = {
+      mapFontScale: clampMapFontScale(state.mapFontScale),
+      dragSyncMode: state.dragSyncMode === "hide_on_move" ? "hide_on_move" : "realtime_raf",
+      maxVisibleCallouts: Math.max(0, Math.min(100, parseInt(state.maxVisibleCallouts, 10) || 0)),
+      minPolygonPixelSize: Math.max(8, Math.min(48, parseInt(state.minPolygonPixelSize, 10) || 22)),
+      perfLiteMode: Boolean(state.perfLiteMode),
+      leaderLineMode: ["smart", "all_callout", "inline_only"].includes(state.leaderLineMode) ? state.leaderLineMode : "smart",
+      showDistrictBorders: Boolean(state.showDistrictBorders),
+      showStationNames: Boolean(state.showStationNames),
+      hideMrtLinesOnOpenRail: Boolean(state.hideMrtLinesOnOpenRail),
+      showRawOpenRailwayTile: Boolean(state.showRawOpenRailwayTile),
+      soundEnabled: Boolean(state.soundEnabled)
+    };
+    localStorage.setItem(DISPLAY_PREFS_STORAGE_KEY, JSON.stringify(payload));
+  } catch (_) {}
+}
+
+function loadDeviceDisplayPrefs() {
+  try {
+    if (typeof localStorage === "undefined" || !localStorage || typeof localStorage.getItem !== "function") return false;
+    const raw = localStorage.getItem(DISPLAY_PREFS_STORAGE_KEY);
+    if (!raw) return false;
+    const saved = JSON.parse(raw);
+    if (!saved || typeof saved !== "object") return false;
+    if (saved.mapFontScale !== undefined) state.mapFontScale = clampMapFontScale(saved.mapFontScale);
+    if (saved.dragSyncMode === "hide_on_move" || saved.dragSyncMode === "realtime_raf") {
+      state.dragSyncMode = saved.dragSyncMode;
+    }
+    if (Number.isFinite(Number(saved.maxVisibleCallouts))) {
+      state.maxVisibleCallouts = Math.max(0, Math.min(100, parseInt(saved.maxVisibleCallouts, 10)));
+    }
+    if (Number.isFinite(Number(saved.minPolygonPixelSize))) {
+      state.minPolygonPixelSize = Math.max(8, Math.min(48, parseInt(saved.minPolygonPixelSize, 10)));
+    }
+    if (typeof saved.perfLiteMode === "boolean") state.perfLiteMode = saved.perfLiteMode;
+    if (["smart", "all_callout", "inline_only"].includes(saved.leaderLineMode)) {
+      state.leaderLineMode = saved.leaderLineMode;
+    }
+    if (typeof saved.showDistrictBorders === "boolean") state.showDistrictBorders = saved.showDistrictBorders;
+    if (typeof saved.showStationNames === "boolean") state.showStationNames = saved.showStationNames;
+    if (typeof saved.hideMrtLinesOnOpenRail === "boolean") state.hideMrtLinesOnOpenRail = saved.hideMrtLinesOnOpenRail;
+    if (typeof saved.showRawOpenRailwayTile === "boolean") state.showRawOpenRailwayTile = saved.showRawOpenRailwayTile;
+    if (typeof saved.soundEnabled === "boolean") state.soundEnabled = saved.soundEnabled;
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+loadDeviceDisplayPrefs();
 
 // Initialize default selected transport lines from data/transport-data.js
 state.selectedTransportLines = new Set(TAIWAN_SELECTABLE_LINES.map((l) => l.id));

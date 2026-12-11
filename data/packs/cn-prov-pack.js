@@ -1042,6 +1042,7 @@
 ];
 
   const CN_REGION_FILTERS = [{"id": "all", "label": "全部", "shortLabel": "全部 33 區", "emoji": "🇨🇳", "groupNames": ["華北", "東北", "華東", "華中", "華南", "西南", "西北"], "itemIds": ["cn_110000", "cn_120000", "cn_130000", "cn_140000", "cn_150000", "cn_210000", "cn_220000", "cn_230000", "cn_310000", "cn_320000", "cn_330000", "cn_340000", "cn_350000", "cn_360000", "cn_370000", "cn_410000", "cn_420000", "cn_430000", "cn_440000", "cn_450000", "cn_460000", "cn_810000", "cn_820000", "cn_500000", "cn_510000", "cn_520000", "cn_530000", "cn_540000", "cn_610000", "cn_620000", "cn_630000", "cn_640000", "cn_650000"]}, {"id": "north", "label": "華北", "emoji": "🏛️", "groupNames": ["華北"], "itemIds": ["cn_110000", "cn_120000", "cn_130000", "cn_140000", "cn_150000"]}, {"id": "northeast", "label": "東北", "emoji": "❄️", "groupNames": ["東北"], "itemIds": ["cn_210000", "cn_220000", "cn_230000"]}, {"id": "east", "label": "華東", "emoji": "🌊", "groupNames": ["華東"], "itemIds": ["cn_310000", "cn_320000", "cn_330000", "cn_340000", "cn_350000", "cn_360000", "cn_370000"]}, {"id": "central", "label": "華中", "emoji": "🌾", "groupNames": ["華中"], "itemIds": ["cn_410000", "cn_420000", "cn_430000"]}, {"id": "south", "label": "華南", "emoji": "🌴", "groupNames": ["華南"], "itemIds": ["cn_440000", "cn_450000", "cn_460000", "cn_810000", "cn_820000"]}, {"id": "southwest", "label": "西南", "emoji": "🏔️", "groupNames": ["西南"], "itemIds": ["cn_500000", "cn_510000", "cn_520000", "cn_530000", "cn_540000"]}, {"id": "northwest", "label": "西北", "emoji": "🏜️", "groupNames": ["西北"], "itemIds": ["cn_610000", "cn_620000", "cn_630000", "cn_640000", "cn_650000"]}];
+  const CN_EXTRA_REGION_FILTERS = [{"id": "municipalities", "label": "直轄市", "shortLabel": "直轄市(4)", "emoji": "🏙️", "itemIds": ["cn_110000", "cn_120000", "cn_310000", "cn_500000"]}, {"id": "autonomous", "label": "自治區", "shortLabel": "自治區(5)", "emoji": "🏕️", "itemIds": ["cn_150000", "cn_450000", "cn_540000", "cn_640000", "cn_650000"]}, {"id": "sar", "label": "特別行政區", "shortLabel": "港澳特區(2)", "emoji": "⚓", "itemIds": ["cn_810000", "cn_820000"]}, {"id": "coastal", "label": "沿海省市", "shortLabel": "沿海省市", "emoji": "🌊", "itemIds": ["cn_120000", "cn_130000", "cn_210000", "cn_310000", "cn_320000", "cn_330000", "cn_350000", "cn_370000", "cn_440000", "cn_450000", "cn_460000", "cn_810000", "cn_820000"]}];
 
   const CN_ITEM_BY_CODE = new Map();
   const CN_ITEM_BY_ID = new Map();
@@ -1114,6 +1115,7 @@
     groupColors: CN_GROUP_COLORS,
     items: CN_ITEMS,
     regionFilters: CN_REGION_FILTERS,
+    extraRegionFilters: CN_EXTRA_REGION_FILTERS,
     normalizeInput: normalizeCnInput,
     getGroups() {
       return CN_GROUPS;

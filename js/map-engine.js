@@ -502,30 +502,45 @@ function resolveSatelliteQuestionStyle(difficulty = state.difficulty, style = st
 // Unified zoom-responsive typography & POI marker scale (shared by townships, stations, and POIs)
 function computeMapZoomScaleMetrics(zoom) {
   const z = Number.isFinite(zoom) ? zoom : 8;
+  const rawScale = typeof state !== "undefined" && state && Number.isFinite(Number(state.mapFontScale))
+    ? Number(state.mapFontScale)
+    : 1.0;
+  const fontScale = Math.max(0.7, Math.min(2.0, rawScale));
+  let base;
   if (z >= 12) {
-    return { labelFontPx: 12.5, poiGlyphPx: 18, poiHaloPx: 25, poiTagOffsetPx: 15, stTipPadYPx: 1.5, stTipPadXPx: 6 };
+    base = { labelFontPx: 12.5, poiGlyphPx: 18, poiHaloPx: 25, poiTagOffsetPx: 15, stTipPadYPx: 1.5, stTipPadXPx: 6 };
+  } else if (z >= 11) {
+    base = { labelFontPx: 11.5, poiGlyphPx: 16, poiHaloPx: 22, poiTagOffsetPx: 13.5, stTipPadYPx: 1, stTipPadXPx: 5.5 };
+  } else if (z >= 10) {
+    base = { labelFontPx: 10.5, poiGlyphPx: 14, poiHaloPx: 19, poiTagOffsetPx: 12, stTipPadYPx: 1, stTipPadXPx: 5 };
+  } else if (z >= 9) {
+    base = { labelFontPx: 9.5, poiGlyphPx: 12, poiHaloPx: 16.5, poiTagOffsetPx: 10.5, stTipPadYPx: 0.5, stTipPadXPx: 4.5 };
+  } else if (z >= 8) {
+    base = { labelFontPx: 8.5, poiGlyphPx: 10.5, poiHaloPx: 14.5, poiTagOffsetPx: 9.5, stTipPadYPx: 0.5, stTipPadXPx: 4 };
+  } else {
+    base = { labelFontPx: 8, poiGlyphPx: 9.5, poiHaloPx: 13, poiTagOffsetPx: 8.5, stTipPadYPx: 0.5, stTipPadXPx: 3.5 };
   }
-  if (z >= 11) {
-    return { labelFontPx: 11.5, poiGlyphPx: 16, poiHaloPx: 22, poiTagOffsetPx: 13.5, stTipPadYPx: 1, stTipPadXPx: 5.5 };
+  if (fontScale === 1.0) {
+    return { ...base, hoverFontPx: 11 };
   }
-  if (z >= 10) {
-    return { labelFontPx: 10.5, poiGlyphPx: 14, poiHaloPx: 19, poiTagOffsetPx: 12, stTipPadYPx: 1, stTipPadXPx: 5 };
-  }
-  if (z >= 9) {
-    return { labelFontPx: 9.5, poiGlyphPx: 12, poiHaloPx: 16.5, poiTagOffsetPx: 10.5, stTipPadYPx: 0.5, stTipPadXPx: 4.5 };
-  }
-  if (z >= 8) {
-    return { labelFontPx: 8.5, poiGlyphPx: 10.5, poiHaloPx: 14.5, poiTagOffsetPx: 9.5, stTipPadYPx: 0.5, stTipPadXPx: 4 };
-  }
-  return { labelFontPx: 8, poiGlyphPx: 9.5, poiHaloPx: 13, poiTagOffsetPx: 8.5, stTipPadYPx: 0.5, stTipPadXPx: 3.5 };
+  const iconScale = Math.round((0.75 + 0.25 * fontScale) * 100) / 100;
+  return {
+    labelFontPx: Math.round(base.labelFontPx * fontScale * 10) / 10,
+    hoverFontPx: Math.round(11 * fontScale * 10) / 10,
+    poiGlyphPx: Math.round(base.poiGlyphPx * iconScale * 10) / 10,
+    poiHaloPx: Math.round(base.poiHaloPx * iconScale * 10) / 10,
+    poiTagOffsetPx: Math.round(base.poiTagOffsetPx * iconScale * 10) / 10,
+    stTipPadYPx: Math.round(base.stTipPadYPx * fontScale * 10) / 10,
+    stTipPadXPx: Math.round(base.stTipPadXPx * fontScale * 10) / 10
+  };
 }
 
-function applyMapZoomVisualVars(zoom) {
+function applyMapZoomVisualVars(zoom, force = false) {
   const host = document.getElementById("map-container") || document.getElementById("leaflet-map");
   if (!host || !host.style) return;
   const m = computeMapZoomScaleMetrics(zoom);
   const key = `${m.labelFontPx}|${m.poiGlyphPx}|${m.poiHaloPx}|${m.poiTagOffsetPx}|${m.stTipPadYPx}|${m.stTipPadXPx}`;
-  if (applyMapZoomVisualVars._lastMetricsKey === key) return;
+  if (!force && applyMapZoomVisualVars._lastMetricsKey === key) return;
   applyMapZoomVisualVars._lastMetricsKey = key;
   host.style.setProperty("--map-label-size", `${m.labelFontPx}px`);
   host.style.setProperty("--poi-glyph-size", `${m.poiGlyphPx}px`);
@@ -533,6 +548,14 @@ function applyMapZoomVisualVars(zoom) {
   host.style.setProperty("--poi-tag-offset", `${m.poiTagOffsetPx}px`);
   host.style.setProperty("--st-tip-pad-y", `${m.stTipPadYPx}px`);
   host.style.setProperty("--st-tip-pad-x", `${m.stTipPadXPx}px`);
+}
+
+function refreshMapTypographyScale() {
+  const z = map && typeof map.getZoom === "function" ? map.getZoom() : 8;
+  applyMapZoomVisualVars(z, true);
+  if (typeof renderSmartLabelsAndLeaderLines === "function") {
+    renderSmartLabelsAndLeaderLines();
+  }
 }
 
 function initMap() {
@@ -1950,6 +1973,24 @@ function rebuildMapLayers(topoData) {
         }
       }
 
+      if (townObj._isCoarserOverlay) {
+        try {
+          const tmpLayer = L.geoJSON(feat);
+          const b = tmpLayer.getBounds();
+          const mainB = computeMainPolygonBounds(feat);
+          const mainPt = computeMainPolygonPoint(feat);
+          if (b && b.isValid()) {
+            townObj.bounds = townObj.bounds ? townObj.bounds.extend(b) : b;
+            townObj.mainBounds = mainB && mainB.isValid() ? mainB : townObj.bounds;
+            const center = mainPt || townObj.mainBounds.getCenter();
+            townObj.mainPoint = { lat: center.lat, lng: center.lng };
+            townObj.lat = center.lat;
+            townObj.lng = center.lng;
+          }
+        } catch (e) {}
+        return;
+      }
+
       const polyLayer = L.geoJSON(feat, {
         renderer: canvasRenderer,
         style: () => computePolygonStyle(townObj)
@@ -2013,6 +2054,55 @@ function rebuildMapLayers(topoData) {
         cObj.mainPoint = cPt;
       }
     });
+
+    // Populate bounds/geometry for coarser tier overlay items (country / modern Taiwan province / 六都 / county) from child items
+    const coarserItems = activeItems.filter((it) => it._isCoarserOverlay);
+    if (coarserItems.length > 0) {
+      coarserItems.forEach((tierItem) => {
+        const children = activeItems.filter((ch) => {
+          if (ch.id === tierItem.id || ch._isCoarserOverlay) return false;
+          if (ch._parentTierId === tierItem.id) return true;
+          if (Array.isArray(tierItem._memberCounties) && tierItem._memberCounties.includes(ch._sourceCountyName || ch.countyName)) {
+            return ch._sourcePackId === tierItem._sourcePackId;
+          }
+          if (tierItem._coveredByPackId && ch._sourcePackId === tierItem._coveredByPackId) return true;
+          if (tierItem._tierKind === "country" && tierItem._sourcePackId && ch._sourcePackId === tierItem._sourcePackId) return true;
+          return false;
+        });
+        if (children.length === 0) return;
+        let combinedBounds = tierItem.bounds && tierItem.bounds.isValid() ? tierItem.bounds : null;
+        const polyCoords = [];
+        children.forEach((ch) => {
+          if (ch.bounds && ch.bounds.isValid()) {
+            combinedBounds = combinedBounds
+              ? combinedBounds.extend(ch.bounds)
+              : L.latLngBounds(ch.bounds.getSouthWest(), ch.bounds.getNorthEast());
+          }
+          if (!tierItem.geojsonGeometry && ch.geojsonGeometry) {
+            if (ch.geojsonGeometry.type === "Polygon" && Array.isArray(ch.geojsonGeometry.coordinates)) {
+              polyCoords.push(ch.geojsonGeometry.coordinates);
+            } else if (ch.geojsonGeometry.type === "MultiPolygon" && Array.isArray(ch.geojsonGeometry.coordinates)) {
+              polyCoords.push(...ch.geojsonGeometry.coordinates);
+            }
+          }
+        });
+        if (combinedBounds && combinedBounds.isValid()) {
+          tierItem.bounds = combinedBounds;
+          if (!tierItem.mainBounds || !tierItem.mainBounds.isValid()) {
+            tierItem.mainBounds = combinedBounds;
+          }
+          const c = tierItem.mainBounds.getCenter();
+          if (!tierItem.mainPoint) {
+            tierItem.mainPoint = { lat: c.lat, lng: c.lng };
+            tierItem.lat = c.lat;
+            tierItem.lng = c.lng;
+          }
+        }
+        if (!tierItem.geojsonGeometry && polyCoords.length > 0) {
+          tierItem.geojsonGeometry = { type: "MultiPolygon", coordinates: polyCoords };
+        }
+      });
+    }
 
     const normGroup = typeof normalizeActiveInput === "function" ? normalizeActiveInput : normTw;
     if (loadedTopoData.countiesGeo && Array.isArray(loadedTopoData.countiesGeo.features)) {
@@ -2203,6 +2293,26 @@ function isTownInScope(townObj) {
   return state.selectedCounties.has(townObj.countyName);
 }
 
+function _isItemDescendantOfTierId(item, ancestorId) {
+  if (!item || !ancestorId) return false;
+  if (item.id === ancestorId) return true;
+  if (item._parentTierId === ancestorId) return true;
+  const items = _mapActiveItems();
+  const byId = new Map(items.map((x) => [x.id, x]));
+  const anc = byId.get(ancestorId);
+  if (!anc || !anc._isCoarserOverlay) return false;
+  let cur = item;
+  for (let hop = 0; hop < 4 && cur && cur._parentTierId; hop++) {
+    if (cur._parentTierId === ancestorId) return true;
+    cur = byId.get(cur._parentTierId);
+  }
+  if (anc._coveredByPackId && item._sourcePackId === anc._coveredByPackId) return true;
+  if (Array.isArray(anc._memberCounties) && item._sourcePackId === anc._sourcePackId) {
+    if (anc._memberCounties.includes(item._sourceCountyName || item.countyName)) return true;
+  }
+  return false;
+}
+
 function computePolygonStyle(townObj) {
   if (state.playMode === "pin_drop") {
     if (typeof isPinDropTargetPolygon === "function" && isPinDropTargetPolygon(townObj)) {
@@ -2279,7 +2389,7 @@ function computePolygonStyle(townObj) {
     !rawMissed &&
     (state.difficulty === "county_only"
       ? vState.targetId === townObj.countyName
-      : vState.targetId === townObj.id);
+      : vState.targetId === townObj.id || _isItemDescendantOfTierId(townObj, vState.targetId));
   const isUnlocked = hideGuessed ? false : rawUnlocked;
   const isMissed = hideGuessed ? false : rawMissed;
 
@@ -2287,7 +2397,8 @@ function computePolygonStyle(townObj) {
     state.difficulty === "master_hierarchy" && vState.unlockedCounties.has(townObj.countyName);
   const provinceUnlockedInMaster =
     state.difficulty === "master_hierarchy" &&
-    vState.unlockedProvinces.has(townObj.isSpecial ? townObj.countyName : townObj.province);
+    (vState.unlockedProvinces.has(townObj.isSpecial ? townObj.countyName : townObj.province) ||
+      (townObj._parentTierId && vState.unlockedTowns.has(townObj._parentTierId)));
 
   const baseCountyColor = _mapActiveGroupColor(townObj.countyName);
 

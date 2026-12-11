@@ -15,16 +15,424 @@ const MULTI_PACK_CANONICAL_ORDER = [
   "roc_1949",
   "world_countries"
 ];
-const MULTI_PACK_COMBINABLE_IDS = new Set(["tw_modern", "jp_pref", "cn_prov", "roc_1949"]);
-const MULTI_PACK_EXCLUSIVE_SOLO_IDS = new Set(["world_countries"]);
+const MULTI_PACK_COMBINABLE_IDS = new Set(["tw_modern", "jp_pref", "cn_prov", "roc_1949", "world_countries"]);
+const MULTI_PACK_EXCLUSIVE_SOLO_IDS = new Set();
 const MULTI_PACK_CONFLICT_PAIRS = [["cn_prov", "roc_1949"]];
 const MULTI_PACK_DISAMBIG_PREFIX = {
   tw_modern: "臺灣",
   jp_pref: "日本",
   cn_prov: "中國",
-  roc_1949: "民國"
+  roc_1949: "民國",
+  world_countries: "世界"
 };
+
+// Per-pack selectable administrative levels (Items #3, #4, #5)
+const MAP_PACK_LEVEL_SPECS = {
+  tw_modern: [
+    { id: "country", label: "國", tip: "臺灣／中華民國（國家層級）" },
+    { id: "province", label: "省／六都", tip: "現代臺灣省（去除六都）、六都直轄市（單獨開台灣另含福建省）" },
+    { id: "county", label: "22縣市", tip: "現代臺灣 22 縣市與直轄市" },
+    { id: "town", label: "368鄉鎮", tip: "現代臺灣 368 鄉鎮市區" }
+  ],
+  jp_pref: [
+    { id: "country", label: "國", tip: "日本（國家層級）" },
+    { id: "sub1", label: "47都道府縣", tip: "日本 47 都道府縣" }
+  ],
+  cn_prov: [
+    { id: "country", label: "國", tip: "中國（國家層級）" },
+    { id: "sub1", label: "33省級", tip: "中國 33 省級行政區" }
+  ],
+  roc_1949: [
+    { id: "country", label: "國", tip: "中華民國（國家層級）" },
+    { id: "sub1", label: "50省市", tip: "中華民國1945 省／院轄市／地方／特區" }
+  ],
+  world_countries: [
+    { id: "country", label: "196國", tip: "世界各國" }
+  ]
+};
+
+const DEFAULT_PACK_LEVELS = {
+  tw_modern: ["town"],
+  jp_pref: ["sub1"],
+  cn_prov: ["sub1"],
+  roc_1949: ["sub1"],
+  world_countries: ["country"]
+};
+
+const PACK_COUNTRY_TIER_META = {
+  tw_modern: {
+    id: "tier_country_tw_modern",
+    worldCode: "TWN",
+    townName: "臺灣",
+    baseName: "臺灣",
+    lat: 23.75,
+    lng: 120.95,
+    aliases: ["臺灣", "台灣", "中華民國", "中華民國台灣", "中華民國臺灣", "Taiwan", "ROC", "Republic of China"],
+    exactAliases: ["臺灣", "台灣", "中華民國"]
+  },
+  jp_pref: {
+    id: "tier_country_jp_pref",
+    worldCode: "JPN",
+    townName: "日本",
+    baseName: "日本",
+    lat: 36.2,
+    lng: 138.25,
+    aliases: ["日本", "日本國", "Japan", "Nippon", "Nihon"],
+    exactAliases: ["日本", "日本國"]
+  },
+  cn_prov: {
+    id: "tier_country_cn_prov",
+    worldCode: "CHN",
+    townName: "中國",
+    baseName: "中國",
+    lat: 35.5,
+    lng: 104.0,
+    aliases: ["中國", "中華人民共和國", "中國大陸", "China", "PRC"],
+    exactAliases: ["中國", "中華人民共和國"]
+  },
+  roc_1949: {
+    id: "tier_country_roc_1949",
+    worldCode: "CHN",
+    townName: "中華民國",
+    baseName: "中華民國",
+    lat: 35.5,
+    lng: 104.0,
+    aliases: ["中華民國", "中國", "民國", "ROC", "Republic of China", "China"],
+    exactAliases: ["中華民國", "中國"]
+  }
+};
+
+function _safeGetGlobalState(st = null) {
+  if (st) return st;
+  try {
+    return typeof state !== "undefined" ? state : null;
+  } catch (_e) {
+    return null;
+  }
+}
+
+function getPackLevelSpecs(packId) {
+  return MAP_PACK_LEVEL_SPECS[packId] || [];
+}
+
+function getPackActiveLevels(packId, st = null) {
+  const specs = getPackLevelSpecs(packId);
+  if (specs.length === 0) return [];
+  const validOrder = specs.map((s) => s.id);
+  const targetState = _safeGetGlobalState(st);
+  const raw = targetState && targetState.packLevels && Array.isArray(targetState.packLevels[packId])
+    ? targetState.packLevels[packId]
+    : (DEFAULT_PACK_LEVELS[packId] || [validOrder[validOrder.length - 1]]);
+  const filtered = validOrder.filter((id) => raw.includes(id));
+  if (filtered.length === 0) {
+    return [...(DEFAULT_PACK_LEVELS[packId] || [validOrder[validOrder.length - 1]])];
+  }
+  return filtered;
+}
+
+function isPackUsingDefaultLevels(packId, st = null) {
+  const cur = getPackActiveLevels(packId, st);
+  const def = DEFAULT_PACK_LEVELS[packId] || [];
+  return cur.length === def.length && cur.every((v, i) => v === def[i]);
+}
+
+function getMaxDifficultyForPack(packId, st = null, activeMemberIds = null) {
+  const targetState = _safeGetGlobalState(st);
+  const levels = getPackActiveLevels(packId, targetState);
+  const members = Array.isArray(activeMemberIds)
+    ? activeMemberIds
+    : (typeof getActiveMapPackIds === "function" ? getActiveMapPackIds() : [packId]);
+  if (packId === "tw_modern") {
+    if (levels.includes("town") || levels.length > 1) return "master_hierarchy";
+    return "hard_suffix";
+  }
+  if (packId === "world_countries") {
+    return members.length > 1 ? "master_hierarchy" : "casual";
+  }
+  if (levels.length > 1 || members.includes("world_countries")) {
+    return "master_hierarchy";
+  }
+  return "hard_suffix";
+}
+
+function getSupportedDifficultiesForPack(packId, st = null, activeMemberIds = null) {
+  const targetState = _safeGetGlobalState(st);
+  const levels = getPackActiveLevels(packId, targetState);
+  const members = Array.isArray(activeMemberIds)
+    ? activeMemberIds
+    : (typeof getActiveMapPackIds === "function" ? getActiveMapPackIds() : [packId]);
+  if (packId === "tw_modern") {
+    if (levels.includes("town")) {
+      return ["casual", "hard_suffix", "hard_full", "master_hierarchy"];
+    }
+    if (levels.length > 1) {
+      return ["casual", "hard_suffix", "master_hierarchy"];
+    }
+    return ["casual", "hard_suffix"];
+  }
+  if (packId === "world_countries") {
+    return members.length > 1 ? ["casual", "master_hierarchy"] : ["casual"];
+  }
+  const hasMultiTier = levels.length > 1 || members.includes("world_countries");
+  return hasMultiTier ? ["casual", "hard_suffix", "hard_full", "master_hierarchy"] : ["casual", "hard_suffix"];
+}
+
+function getEffectiveDifficultyForPack(packId, st = null) {
+  const targetState = _safeGetGlobalState(st);
+  if (!targetState) return "casual";
+  const members = getActiveMapPackIds();
+  const mode = targetState.packDifficultyMode || "unified";
+  if (mode === "max_per_pack") {
+    return getMaxDifficultyForPack(packId, targetState, members);
+  }
+  const supported = getSupportedDifficultiesForPack(packId, targetState, members);
+  const rawDiff = mode === "custom" && targetState.packDifficulties && targetState.packDifficulties[packId]
+    ? targetState.packDifficulties[packId]
+    : (targetState.difficulty || "casual");
+  if (rawDiff === "county_only") return "county_only";
+  if (supported.includes(rawDiff)) return rawDiff;
+  if (rawDiff === "master_hierarchy" || rawDiff === "hard_full") {
+    if (supported.includes("hard_full")) return "hard_full";
+    if (supported.includes("hard_suffix")) return "hard_suffix";
+  }
+  return supported[0] || "casual";
+}
+
+function getEffectiveDifficultyForItem(item, st = null) {
+  const targetState = _safeGetGlobalState(st);
+  if (!targetState) return "casual";
+  const pid = (item && item._sourcePackId) || targetState.activeMapPackId || DEFAULT_MAP_PACK_ID;
+  if (!targetState.packDifficultyMode || targetState.packDifficultyMode === "unified") {
+    return targetState.difficulty || "casual";
+  }
+  return getEffectiveDifficultyForPack(pid, targetState);
+}
+
+function _buildLevelsCacheSignature(memberIds, st = null) {
+  const targetState = _safeGetGlobalState(st);
+  return memberIds.map((id) => `${id}:${getPackActiveLevels(id, targetState).join(",")}`).join("|");
+}
+
+function _mergeFeatureGeometriesToMultiPolygon(features) {
+  const polys = [];
+  (features || []).forEach((f) => {
+    const g = f && f.geometry;
+    if (!g || !Array.isArray(g.coordinates)) return;
+    if (g.type === "Polygon") polys.push(g.coordinates);
+    else if (g.type === "MultiPolygon") polys.push(...g.coordinates);
+  });
+  if (polys.length === 0) return null;
+  return { type: "MultiPolygon", coordinates: polys };
+}
+
+function _buildTaiwanTierItems(levels, opts = {}) {
+  const hasRoc = Boolean(opts.hasRoc);
+  const hasWorld = Boolean(opts.hasWorld);
+  const hasCountry = levels.includes("country");
+  const hasProvince = levels.includes("province");
+  const hasCounty = levels.includes("county");
+  const hasTown = levels.includes("town");
+  const adminList = typeof TAIWAN_ADMIN_DATA !== "undefined" ? TAIWAN_ADMIN_DATA : [];
+  const allTowns = typeof ALL_TOWNS !== "undefined" ? ALL_TOWNS : [];
+  const out = [];
+
+  const countryParentId = hasWorld ? "TWN" : (hasCountry ? "tier_country_tw_modern" : null);
+  const countryParentName = hasWorld ? "台灣" : (hasCountry ? "臺灣" : "");
+
+  if (hasCountry && !hasWorld) {
+    const cm = PACK_COUNTRY_TIER_META.tw_modern;
+    out.push({
+      id: cm.id,
+      code: "TW",
+      countyName: "國家層級",
+      townName: cm.townName,
+      baseName: cm.baseName,
+      suffix: "",
+      fullCountyTown: cm.townName,
+      lat: cm.lat,
+      lng: cm.lng,
+      aliases: [...cm.aliases],
+      exactAliases: [...cm.exactAliases],
+      _isSyntheticTier: true,
+      _tierKind: "country",
+      _isCoarserOverlay: hasProvince || hasCounty || hasTown,
+      _sourcePackId: "tw_modern",
+      _sourceCountyName: "國家層級",
+      _pinDropScaleKm: 80
+    });
+  }
+
+  const modernTwProvCounties = adminList.filter((c) => !c.isSpecial && c.province === "臺灣省").map((c) => c.name);
+  const sixMunis = adminList.filter((c) => c.isSpecial);
+
+  if (hasProvince) {
+    // 現代臺灣省（去除六都！）
+    const twProvAliases = hasWorld || hasCountry
+      ? ["臺灣省", "台灣省", "現代臺灣省", "現代台灣省", "taiwanprovince"]
+      : ["臺灣省", "台灣省", "現代臺灣省", "現代台灣省", "臺灣", "台灣", "taiwanprovince"];
+    out.push({
+      id: "tw_prov_modern",
+      code: "TW-PROV",
+      countyName: "臺灣省（現代）",
+      townName: "臺灣省",
+      baseName: "臺灣",
+      suffix: "省",
+      fullCountyTown: "臺灣省",
+      lat: 23.75,
+      lng: 120.95,
+      aliases: twProvAliases,
+      exactAliases: ["臺灣省", "台灣省"],
+      _isSyntheticTier: true,
+      _tierKind: "province",
+      _isModernTaiwanProvince: true,
+      _isCoarserOverlay: hasCounty || hasTown,
+      _memberCounties: modernTwProvCounties,
+      _parentTierId: countryParentId,
+      _parentTierName: countryParentName,
+      _sourcePackId: "tw_modern",
+      _sourceCountyName: "臺灣省（現代）",
+      _pinDropScaleKm: 60
+    });
+
+    // 六都直轄市（現代直轄市，與現代臺灣省並列！）
+    sixMunis.forEach((c) => {
+      out.push({
+        id: `tw_muni_${c.code}`,
+        code: c.code,
+        countyName: c.name,
+        townName: c.name,
+        baseName: c.short || c.name.replace(/[縣市]$/, ""),
+        suffix: "市",
+        fullCountyTown: c.name,
+        lat: c.lat,
+        lng: c.lng,
+        aliases: [c.name, c.short || c.name.replace(/[縣市]$/, "")],
+        exactAliases: [c.name],
+        _isSyntheticTier: true,
+        _tierKind: "province",
+        _isSixMunicipality: true,
+        _isCoarserOverlay: hasTown,
+        _memberCounties: [c.name],
+        _parentTierId: countryParentId,
+        _parentTierName: countryParentName,
+        _sourcePackId: "tw_modern",
+        _sourceCountyName: c.name,
+        _pinDropScaleKm: 25
+      });
+    });
+
+    // 福建省（金門、連江）僅在未與中華民國1945並開時加入（避免與 roc_fujian 重複）
+    if (!hasRoc) {
+      out.push({
+        id: "tw_prov_fujian",
+        code: "FJ-PROV",
+        countyName: "福建省",
+        townName: "福建省",
+        baseName: "福建",
+        suffix: "省",
+        fullCountyTown: "福建省",
+        lat: 24.44,
+        lng: 118.37,
+        aliases: ["福建省", "福建", "金馬", "fujian"],
+        exactAliases: ["福建省"],
+        _isSyntheticTier: true,
+        _tierKind: "province",
+        _isCoarserOverlay: hasCounty || hasTown,
+        _memberCounties: ["金門縣", "連江縣"],
+        _parentTierId: countryParentId,
+        _parentTierName: countryParentName,
+        _sourcePackId: "tw_modern",
+        _sourceCountyName: "福建省",
+        _pinDropScaleKm: 40
+      });
+    }
+  }
+
+  if (hasCounty) {
+    adminList.forEach((c) => {
+      // Avoid duplicating 六都 when both province and county levels are active
+      if (hasProvince && c.isSpecial) return;
+      const parentId = hasProvince
+        ? (c.province === "福建省" ? (hasRoc ? "roc_fujian" : "tw_prov_fujian") : "tw_prov_modern")
+        : countryParentId;
+      const parentName = hasProvince
+        ? (c.province === "福建省" ? "福建省" : "臺灣省")
+        : countryParentName;
+      out.push({
+        id: `tw_county_${c.code}`,
+        code: c.code,
+        countyName: c.name,
+        province: c.province,
+        isSpecial: Boolean(c.isSpecial),
+        townName: c.name,
+        baseName: c.short || c.name.replace(/[縣市]$/, ""),
+        suffix: c.name.slice(-1),
+        fullCountyTown: c.name,
+        fullHierarchyName: c.isSpecial ? c.name : `${c.province || ""}${c.name}`,
+        lat: c.lat,
+        lng: c.lng,
+        aliases: [c.name, c.short || c.name.replace(/[縣市]$/, "")],
+        exactAliases: [c.name],
+        _isSyntheticTier: true,
+        _tierKind: "county",
+        _isCoarserOverlay: hasTown,
+        _memberCounties: [c.name],
+        _parentTierId: parentId,
+        _parentTierName: parentName,
+        _sourcePackId: "tw_modern",
+        _sourceCountyName: c.name,
+        _pinDropScaleKm: 25
+      });
+    });
+  }
+
+  if (hasTown) {
+    allTowns.forEach((t) => {
+      let parentId = countryParentId;
+      let parentName = countryParentName;
+      if (hasCounty) {
+        const cObj = adminList.find((c) => c.name === t.countyName);
+        if (cObj) {
+          parentId = hasProvince && cObj.isSpecial ? `tw_muni_${cObj.code}` : `tw_county_${cObj.code}`;
+          parentName = cObj.name;
+        }
+      } else if (hasProvince) {
+        const cObj = adminList.find((c) => c.name === t.countyName);
+        if (cObj && cObj.isSpecial) {
+          parentId = `tw_muni_${cObj.code}`;
+          parentName = cObj.name;
+        } else if (t.province === "福建省") {
+          parentId = hasRoc ? "roc_fujian" : "tw_prov_fujian";
+          parentName = "福建省";
+        } else {
+          parentId = "tw_prov_modern";
+          parentName = "臺灣省";
+        }
+      }
+      out.push({
+        ...t,
+        layers: [],
+        bounds: null,
+        mainBounds: null,
+        mainPoint: null,
+        geojsonGeometry: null,
+        _tierKind: "town",
+        _parentTierId: parentId,
+        _parentTierName: parentName,
+        _sourcePackId: "tw_modern",
+        _sourceItemId: t.id,
+        _sourceCountyName: t.countyName,
+        _pinDropScaleKm: 25,
+        _isSubLayerItem: true
+      });
+    });
+  }
+
+  return out;
+}
+
 const _compositePackCache = new Map();
+const _leveledSinglePackCache = new Map();
 
 function isCompositeMapPackId(packId) {
   return typeof packId === "string" && packId.indexOf("+") !== -1;
@@ -163,26 +571,228 @@ function _getCompositeShortLabel(memberIds, members) {
     tw_modern: "🇹🇼台",
     jp_pref: "🇯🇵日",
     cn_prov: "🇨🇳中",
-    roc_1949: "🇹🇼民國"
+    roc_1949: "🇹🇼民國",
+    world_countries: "🌍世界"
   };
   return memberIds.map((id, i) => compactMap[id] || (members[i] && members[i].shortLabel) || id).join("＋");
+}
+
+function buildLeveledSinglePack(basePack, st = null) {
+  if (!basePack || !basePack.id) return basePack;
+  const pid = basePack.id;
+  if (pid === "world_countries" || isPackUsingDefaultLevels(pid, st)) {
+    return basePack;
+  }
+  const levels = getPackActiveLevels(pid, st);
+  const cacheKey = `${pid}|${levels.join(",")}|${basePack._isFullPack ? "1" : "0"}`;
+  if (_leveledSinglePackCache.has(cacheKey)) {
+    return _leveledSinglePackCache.get(cacheKey);
+  }
+
+  const baseGroups = typeof basePack.getGroups === "function" ? basePack.getGroups() : [];
+  const baseItems = typeof basePack.getItems === "function" ? basePack.getItems() : [];
+  let items = [];
+  let groups = [...baseGroups];
+  const groupColors = {};
+  groups.forEach((g) => {
+    groupColors[g.name] = typeof basePack.getGroupColor === "function" ? basePack.getGroupColor(g.name) : "#38bdf8";
+  });
+
+  if (pid === "tw_modern") {
+    items = _buildTaiwanTierItems(levels, { hasRoc: false, hasWorld: false });
+    if (levels.includes("province")) {
+      if (!groups.some((g) => g.name === "臺灣省（現代）")) {
+        groups = [{ name: "臺灣省（現代）", short: "臺灣省", lat: 23.75, lng: 120.95, towns: [] }, ...groups];
+        groupColors["臺灣省（現代）"] = "#34d399";
+      }
+      if (!groups.some((g) => g.name === "福建省")) {
+        groups = [...groups, { name: "福建省", short: "福建省", lat: 24.44, lng: 118.37, towns: [] }];
+        groupColors["福建省"] = "#f59e0b";
+      }
+    }
+    if (levels.includes("country") && !groups.some((g) => g.name === "國家層級")) {
+      groups = [{ name: "國家層級", short: "國家", lat: 23.75, lng: 120.95, towns: [] }, ...groups];
+      groupColors["國家層級"] = "#38bdf8";
+    }
+  } else {
+    const hasCountry = levels.includes("country");
+    const hasSub1 = levels.includes("sub1");
+    const cm = PACK_COUNTRY_TIER_META[pid];
+    if (hasCountry && cm) {
+      if (!groups.some((g) => g.name === "國家層級")) {
+        groups = [{ name: "國家層級", short: "國家", lat: cm.lat, lng: cm.lng, towns: [cm.townName] }, ...groups];
+        groupColors["國家層級"] = "#38bdf8";
+      }
+      items.push({
+        id: cm.id,
+        code: cm.worldCode || pid.toUpperCase(),
+        countyName: "國家層級",
+        townName: cm.townName,
+        baseName: cm.baseName,
+        suffix: "",
+        fullCountyTown: cm.townName,
+        lat: cm.lat,
+        lng: cm.lng,
+        aliases: [...cm.aliases],
+        exactAliases: [...cm.exactAliases],
+        _isSyntheticTier: true,
+        _tierKind: "country",
+        _isCoarserOverlay: hasSub1,
+        _sourcePackId: pid,
+        _sourceCountyName: "國家層級",
+        _pinDropScaleKm: (basePack.mapView && basePack.mapView.pinDropScaleKm) || 150
+      });
+    }
+    if (hasSub1) {
+      baseItems.forEach((it) => {
+        items.push({
+          ...it,
+          layers: [],
+          bounds: null,
+          mainBounds: null,
+          mainPoint: null,
+          geojsonGeometry: null,
+          _tierKind: "sub1",
+          _parentTierId: hasCountry && cm ? cm.id : null,
+          _parentTierName: hasCountry && cm ? cm.townName : "",
+          _sourcePackId: pid,
+          _sourceItemId: it.id,
+          _sourceCountyName: it.countyName
+        });
+      });
+    }
+  }
+
+  const itemById = new Map(items.map((it) => [it.id, it]));
+  const supportedDiffs = getSupportedDifficultiesForPack(pid, st, [pid]);
+  const hasTwTowns = pid === "tw_modern" && levels.includes("town");
+
+  const wrapped = normalizeMapPackDefinition({
+    ...basePack,
+    _isLeveledWrapper: true,
+    _activeLevels: [...levels],
+    hierarchyDepth: hasTwTowns ? 2 : 1,
+    features: {
+      ...(basePack.features || {}),
+      supportsMasterHierarchy: supportedDiffs.includes("master_hierarchy"),
+      supportedDifficulties: supportedDiffs
+    },
+    getGroups: () => groups,
+    getItems: () => items,
+    getGroupByName: (name) => groups.find((g) => g.name === name) || null,
+    getGroupColor: (name) => groupColors[name] || (typeof basePack.getGroupColor === "function" ? basePack.getGroupColor(name) : "#38bdf8"),
+    matchFeatureToItem(props, feat) {
+      const p = props || (feat && feat.properties) || {};
+      if (p.__syntheticItemId && itemById.has(p.__syntheticItemId)) {
+        return itemById.get(p.__syntheticItemId);
+      }
+      const matched = typeof basePack.matchFeatureToItem === "function" ? basePack.matchFeatureToItem(p, feat) : null;
+      if (matched && matched.id && itemById.has(matched.id)) {
+        return itemById.get(matched.id);
+      }
+      return null;
+    },
+    async loadTopoData() {
+      let rawTopo = basePack.topoData || null;
+      if (!rawTopo && typeof getCachedPackTopoData === "function") {
+        rawTopo = getCachedPackTopoData(pid);
+      }
+      if (!rawTopo && typeof basePack.loadTopoData === "function") {
+        rawTopo = await basePack.loadTopoData();
+      }
+      if (!rawTopo) return null;
+      const norm = typeof _normalizePackTopoInput === "function" ? _normalizePackTopoInput(rawTopo, basePack) : rawTopo;
+      if (!norm || !norm.townsGeo || !Array.isArray(norm.townsGeo.features)) return norm;
+
+      if (pid === "tw_modern" && !levels.includes("town")) {
+        // Aggregate modern Taiwan polygons to county / province / country level cleanly!
+        const synthFeatures = [];
+        const byCountyFeats = new Map();
+        norm.townsGeo.features.forEach((f) => {
+          const tObj = typeof basePack.matchFeatureToItem === "function" ? basePack.matchFeatureToItem(f.properties, f) : null;
+          if (!tObj) return;
+          if (!byCountyFeats.has(tObj.countyName)) byCountyFeats.set(tObj.countyName, []);
+          byCountyFeats.get(tObj.countyName).push(f);
+        });
+        items.forEach((it) => {
+          if (it._isCoarserOverlay) return;
+          let srcFeats = [];
+          if (Array.isArray(it._memberCounties)) {
+            it._memberCounties.forEach((cn) => {
+              if (byCountyFeats.has(cn)) srcFeats.push(...byCountyFeats.get(cn));
+            });
+          } else if (it._tierKind === "country") {
+            srcFeats = norm.townsGeo.features;
+          }
+          const mergedGeom = _mergeFeatureGeometriesToMultiPolygon(srcFeats);
+          if (mergedGeom) {
+            synthFeatures.push({
+              type: "Feature",
+              properties: { __syntheticItemId: it.id, name: it.townName },
+              geometry: mergedGeom
+            });
+          }
+        });
+        return {
+          townsGeo: { type: "FeatureCollection", features: synthFeatures },
+          countiesGeo: norm.countiesGeo || null
+        };
+      }
+
+      if (pid !== "tw_modern" && !levels.includes("sub1") && levels.includes("country")) {
+        const cm = PACK_COUNTRY_TIER_META[pid];
+        const mergedGeom = _mergeFeatureGeometriesToMultiPolygon(norm.townsGeo.features);
+        if (cm && mergedGeom) {
+          return {
+            townsGeo: {
+              type: "FeatureCollection",
+              features: [{ type: "Feature", properties: { __syntheticItemId: cm.id, name: cm.townName }, geometry: mergedGeom }]
+            },
+            countiesGeo: null
+          };
+        }
+      }
+
+      return norm;
+    }
+  });
+
+  _leveledSinglePackCache.set(cacheKey, wrapped);
+  return wrapped;
 }
 
 function buildCompositeMapPack(rawPackIds) {
   const memberIds = parseMapPackIds(rawPackIds);
   if (memberIds.length <= 1) {
-    return window.GEOMASTER_PACKS[memberIds[0]] || null;
+    const single = window.GEOMASTER_PACKS[memberIds[0]] || null;
+    return single ? buildLeveledSinglePack(single) : null;
   }
   const members = memberIds.map((id) => window.GEOMASTER_PACKS[id]);
   if (members.some((m) => !m)) return null;
 
   const canonicalId = memberIds.join("+");
-  const cacheKey = `${canonicalId}|${members.map((m) => (m._isFullPack ? "1" : "0")).join("")}`;
+  const levelsSig = _buildLevelsCacheSignature(memberIds);
+  const cacheKey = `${canonicalId}|${levelsSig}|${members.map((m) => (m._isFullPack ? "1" : "0")).join("")}`;
   if (_compositePackCache.has(cacheKey)) {
     return _compositePackCache.get(cacheKey);
   }
 
-  const excludeRocTaiwan = memberIds.includes("tw_modern") && memberIds.includes("roc_1949");
+  const hasWorld = memberIds.includes("world_countries");
+  const hasTw = memberIds.includes("tw_modern");
+  const hasRoc = memberIds.includes("roc_1949");
+  const excludeRocTaiwan = hasTw && hasRoc;
+
+  // Map World ISO codes covered by active sub-packs
+  const coveredWorldCodes = new Map();
+  if (hasWorld) {
+    if (hasTw) coveredWorldCodes.set("TWN", "tw_modern");
+    if (memberIds.includes("jp_pref")) coveredWorldCodes.set("JPN", "jp_pref");
+    if (memberIds.includes("cn_prov")) coveredWorldCodes.set("CHN", "cn_prov");
+    if (hasRoc) {
+      coveredWorldCodes.set("CHN", "roc_1949");
+      coveredWorldCodes.set("MNG", "roc_1949");
+    }
+  }
 
   // Detect group name collisions across constituent packs (e.g. '東北' in jp_pref & cn_prov/roc_1949)
   const groupNameCounts = new Map();
@@ -201,13 +811,24 @@ function buildCompositeMapPack(rawPackIds) {
   const mergedGroupColors = {};
   const groupByName = new Map();
   const itemBySourceKey = new Map();
+  const itemById = new Map();
   const memberItemIdsMap = new Map();
+
+  const ensureGroup = (name, short, color, sourcePackId, extra = {}) => {
+    if (groupByName.has(name)) return groupByName.get(name);
+    const grp = { name, short: short || name, _sourcePackId: sourcePackId, _sourceGroupName: name, ...extra };
+    mergedGroups.push(grp);
+    groupByName.set(name, grp);
+    mergedGroupColors[name] = color || "#38bdf8";
+    return grp;
+  };
 
   members.forEach((m) => {
     const rawGroups = typeof m.getGroups === "function" ? m.getGroups() : [];
     const rawItems = typeof m.getItems === "function" ? m.getItems() : [];
     const groupRenameMap = new Map();
     const prefix = MULTI_PACK_DISAMBIG_PREFIX[m.id] || m.shortLabel || m.id;
+    const levels = getPackActiveLevels(m.id);
 
     rawGroups.forEach((g) => {
       if (!g || !g.name) return;
@@ -215,47 +836,146 @@ function buildCompositeMapPack(rawPackIds) {
       const nextName = collides ? `${prefix}${g.name}` : g.name;
       const nextShort = collides ? `${prefix}${g.short || g.name}` : (g.short || g.name);
       groupRenameMap.set(g.name, nextName);
-      const clonedGroup = {
-        ...g,
-        name: nextName,
-        short: nextShort,
-        _sourcePackId: m.id,
-        _sourceGroupName: g.name
-      };
-      mergedGroups.push(clonedGroup);
-      groupByName.set(nextName, clonedGroup);
       const col = typeof m.getGroupColor === "function" ? m.getGroupColor(g.name) : "#38bdf8";
-      mergedGroupColors[nextName] = col;
+      ensureGroup(nextName, nextShort, col, m.id, { ...g, name: nextName, short: nextShort, _sourceGroupName: g.name });
     });
 
     const packItemIds = [];
     const srcScaleKm = m.mapView && Number.isFinite(m.mapView.pinDropScaleKm) ? m.mapView.pinDropScaleKm : 25;
     const isSubLayer = Number.isFinite(m.hierarchyDepth) && m.hierarchyDepth > 1;
 
-    rawItems.forEach((it) => {
-      if (!it || !it.id) return;
-      if (excludeRocTaiwan && m.id === "roc_1949" && it.id === "roc_taiwan") {
-        return;
+    if (m.id === "tw_modern") {
+      // Build modern Taiwan items honoring packLevels (country / modern Taiwan province excl. 六都 + 六都 / 22 counties / 368 towns)
+      const twLeveledItems = _buildTaiwanTierItems(levels, { hasRoc, hasWorld });
+      if (levels.includes("province")) {
+        ensureGroup("臺灣省（現代）", "臺灣省", "#34d399", "tw_modern", { lat: 23.75, lng: 120.95 });
+        if (!hasRoc) ensureGroup("福建省", "福建省", "#f59e0b", "tw_modern", { lat: 24.44, lng: 118.37 });
       }
-      const mappedCounty = groupRenameMap.get(it.countyName) || it.countyName;
-      const clonedItem = {
-        ...it,
-        countyName: mappedCounty,
+      if (levels.includes("country") && !hasWorld) {
+        ensureGroup("國家層級", "國家", "#38bdf8", "tw_modern", { lat: 23.75, lng: 120.95 });
+      }
+      twLeveledItems.forEach((twIt) => {
+        const mappedCounty = groupRenameMap.get(twIt.countyName) || twIt.countyName;
+        const cloned = { ...twIt, countyName: mappedCounty, layers: [], bounds: null, mainBounds: null, mainPoint: null, geojsonGeometry: null };
+        mergedItems.push(cloned);
+        itemById.set(cloned.id, cloned);
+        itemBySourceKey.set(`tw_modern::${cloned._sourceItemId || cloned.id}`, cloned);
+        packItemIds.push(cloned.id);
+      });
+      memberItemIdsMap.set(m.id, packItemIds);
+      return;
+    }
+
+    if (m.id === "world_countries") {
+      rawItems.forEach((it) => {
+        if (!it || !it.id) return;
+        const coveringPackId = coveredWorldCodes.get(it.id) || null;
+        // If ROC 1945 is active, CHN also accepts 中華民國/ROC so players can unlock ROC's country tier
+        const extraAliases =
+          it.id === "CHN" && hasRoc
+            ? Array.from(new Set([...(it.aliases || []), "中華民國", "ROC", "Republic of China"]))
+            : (Array.isArray(it.aliases) ? [...it.aliases] : []);
+        const mappedCounty = groupRenameMap.get(it.countyName) || it.countyName;
+        const clonedItem = {
+          ...it,
+          countyName: mappedCounty,
+          aliases: extraAliases,
+          layers: [],
+          bounds: null,
+          mainBounds: null,
+          mainPoint: null,
+          geojsonGeometry: null,
+          _tierKind: "country",
+          _coveredByPackId: coveringPackId,
+          _isCoarserOverlay: Boolean(coveringPackId),
+          _sourcePackId: "world_countries",
+          _sourceItemId: it.id,
+          _sourceCountyName: it.countyName,
+          _pinDropScaleKm: srcScaleKm,
+          _isSubLayerItem: false
+        };
+        mergedItems.push(clonedItem);
+        itemById.set(clonedItem.id, clonedItem);
+        itemBySourceKey.set(`world_countries::${it.id}`, clonedItem);
+        packItemIds.push(clonedItem.id);
+      });
+      memberItemIdsMap.set(m.id, packItemIds);
+      return;
+    }
+
+    // jp_pref / cn_prov / roc_1949
+    const hasCountry = levels.includes("country");
+    const hasSub1 = levels.includes("sub1");
+    const cm = PACK_COUNTRY_TIER_META[m.id];
+    let parentCountryId = null;
+    let parentCountryName = "";
+    if (hasWorld && cm && cm.worldCode) {
+      parentCountryId = cm.worldCode;
+      parentCountryName = m.id === "roc_1949" ? "中華民國／中國" : cm.townName;
+    } else if (hasCountry && cm) {
+      ensureGroup("國家層級", "國家", "#38bdf8", m.id, { lat: cm.lat, lng: cm.lng });
+      const cItem = {
+        id: cm.id,
+        code: cm.worldCode || m.id.toUpperCase(),
+        countyName: "國家層級",
+        townName: cm.townName,
+        baseName: cm.baseName,
+        suffix: "",
+        fullCountyTown: cm.townName,
+        lat: cm.lat,
+        lng: cm.lng,
+        aliases: [...cm.aliases],
+        exactAliases: [...cm.exactAliases],
         layers: [],
         bounds: null,
         mainBounds: null,
         mainPoint: null,
         geojsonGeometry: null,
+        _isSyntheticTier: true,
+        _tierKind: "country",
+        _isCoarserOverlay: hasSub1,
         _sourcePackId: m.id,
-        _sourceItemId: it.id,
-        _sourceCountyName: it.countyName,
-        _pinDropScaleKm: srcScaleKm,
-        _isSubLayerItem: isSubLayer
+        _sourceCountyName: "國家層級",
+        _pinDropScaleKm: srcScaleKm
       };
-      mergedItems.push(clonedItem);
-      itemBySourceKey.set(`${m.id}::${it.id}`, clonedItem);
-      packItemIds.push(clonedItem.id);
-    });
+      mergedItems.push(cItem);
+      itemById.set(cItem.id, cItem);
+      itemBySourceKey.set(`${m.id}::${cItem.id}`, cItem);
+      packItemIds.push(cItem.id);
+      parentCountryId = cItem.id;
+      parentCountryName = cItem.townName;
+    }
+
+    if (hasSub1) {
+      rawItems.forEach((it) => {
+        if (!it || !it.id) return;
+        if (excludeRocTaiwan && m.id === "roc_1949" && it.id === "roc_taiwan") {
+          return;
+        }
+        const mappedCounty = groupRenameMap.get(it.countyName) || it.countyName;
+        const clonedItem = {
+          ...it,
+          countyName: mappedCounty,
+          layers: [],
+          bounds: null,
+          mainBounds: null,
+          mainPoint: null,
+          geojsonGeometry: null,
+          _tierKind: "sub1",
+          _parentTierId: parentCountryId,
+          _parentTierName: parentCountryName,
+          _sourcePackId: m.id,
+          _sourceItemId: it.id,
+          _sourceCountyName: it.countyName,
+          _pinDropScaleKm: srcScaleKm,
+          _isSubLayerItem: isSubLayer
+        };
+        mergedItems.push(clonedItem);
+        itemById.set(clonedItem.id, clonedItem);
+        itemBySourceKey.set(`${m.id}::${it.id}`, clonedItem);
+        packItemIds.push(clonedItem.id);
+      });
+    }
     memberItemIdsMap.set(m.id, packItemIds);
   });
 
@@ -273,7 +993,8 @@ function buildCompositeMapPack(rawPackIds) {
     tw_modern: { label: "全台灣", shortLabel: "台灣", emoji: "🇹🇼" },
     jp_pref: { label: "全日本", shortLabel: "日本", emoji: "🇯🇵" },
     cn_prov: { label: "全中國", shortLabel: "中國", emoji: "🇨🇳" },
-    roc_1949: { label: "中華民國1945", shortLabel: "民國1945", emoji: "🇹🇼" }
+    roc_1949: { label: "中華民國1945", shortLabel: "民國1945", emoji: "🇹🇼" },
+    world_countries: { label: "世界各國", shortLabel: "世界", emoji: "🌍" }
   };
   const regionFilters = [
     {
@@ -296,20 +1017,24 @@ function buildCompositeMapPack(rawPackIds) {
   });
 
   // Union mapView bounds & zoom ranges
-  const fullViewBounds = _unionLatLngBoundsPair(
-    members.map((m) => m.mapView && m.mapView.fullViewBounds)
-  ) || [[18.0, 73.5], [53.6, 145.9]];
-  const maxBounds = _unionLatLngBoundsPair(
-    members.map((m) => m.mapView && m.mapView.maxBounds)
-  ) || [[2.0, 65.0], [60.0, 152.0]];
-  const center = [
-    (fullViewBounds[0][0] + fullViewBounds[1][0]) / 2,
-    (fullViewBounds[0][1] + fullViewBounds[1][1]) / 2
-  ];
-  const minZoom = Math.min(...members.map((m) => (m.mapView && Number.isFinite(m.mapView.minZoom) ? m.mapView.minZoom : 4)));
+  const fullViewBounds = hasWorld
+    ? [[-55, -165], [72, 175]]
+    : (_unionLatLngBoundsPair(members.map((m) => m.mapView && m.mapView.fullViewBounds)) || [[18.0, 73.5], [53.6, 145.9]]);
+  const maxBounds = hasWorld
+    ? [[-85, -3600], [85, 3600]]
+    : (_unionLatLngBoundsPair(members.map((m) => m.mapView && m.mapView.maxBounds)) || [[2.0, 65.0], [60.0, 152.0]]);
+  const center = hasWorld
+    ? [24, 105]
+    : [
+        (fullViewBounds[0][0] + fullViewBounds[1][0]) / 2,
+        (fullViewBounds[0][1] + fullViewBounds[1][1]) / 2
+      ];
+  const minZoom = hasWorld
+    ? 2
+    : Math.min(...members.map((m) => (m.mapView && Number.isFinite(m.mapView.minZoom) ? m.mapView.minZoom : 4)));
   const maxZoom = Math.max(...members.map((m) => (m.mapView && Number.isFinite(m.mapView.maxZoom) ? m.mapView.maxZoom : 18)));
   const hasChinaScale = memberIds.includes("cn_prov") || memberIds.includes("roc_1949");
-  const defaultZoom = hasChinaScale ? 4 : 5;
+  const defaultZoom = hasWorld ? 2 : (hasChinaScale ? 4 : 5);
   const quickJumps = members.map((m) => ({
     id: `jump_${m.id}`,
     label: m.shortLabel || m.displayName || m.id,
@@ -317,23 +1042,40 @@ function buildCompositeMapPack(rawPackIds) {
     zoom: (m.mapView && m.mapView.defaultZoom) || 5
   }));
 
-  const rocMember = memberIds.includes("roc_1949") ? window.GEOMASTER_PACKS["roc_1949"] : null;
+  const rocMember = hasRoc ? window.GEOMASTER_PACKS["roc_1949"] : null;
   const memberDisplayNames = {
     tw_modern: "台灣",
     jp_pref: "日本",
     cn_prov: "中國",
-    roc_1949: "中華民國1945"
+    roc_1949: "中華民國1945",
+    world_countries: "世界"
   };
   const comboTitle = memberIds.map((id) => memberDisplayNames[id] || id).join(" ＋ ");
   const shortLabel = _getCompositeShortLabel(memberIds, members);
   const attributions = [...new Set(members.map((m) => m.attribution).filter(Boolean))];
   const dataNotes = members.map((m) => m.dataNote).filter(Boolean);
   if (excludeRocTaiwan) {
-    dataNotes.push("已自動以現代臺灣 368 鄉鎮市區取代中華民國1945 臺灣省（避免重疊）。");
+    dataNotes.push("中華民國1945 與現代台灣並開時，臺灣省自動改以現代臺灣省（去除六都）呈現，六都亦可列入題目。");
+  }
+  if (hasWorld) {
+    dataNotes.push("世界＋地區並開時，一般模式可直接猜國家與子行政區，階層模式須先猜出國家再解鎖該國子行政區。");
   }
 
-  // Deterministic input normalizer chain: JP (Shinjitai/kana/macrons) -> CN/ROC (S2T) -> TW (台->臺)
-  const normChainOrder = ["jp_pref", "cn_prov", "roc_1949", "tw_modern"].filter((id) => memberIds.includes(id));
+  // Deterministic input normalizer chain
+  const normChainOrder = ["jp_pref", "world_countries", "cn_prov", "roc_1949", "tw_modern"].filter((id) => memberIds.includes(id));
+
+  const hasMultiHierarchy = Boolean(
+    hasWorld ||
+      hasTw ||
+      memberIds.some((id) => getPackActiveLevels(id).length > 1)
+  );
+  const hasSuffixMember = members.some((m) => Boolean(m.features && m.features.supportsSuffixDifficulty));
+  const compositeDiffs = ["casual"];
+  if (hasSuffixMember) compositeDiffs.push("hard_suffix");
+  if (hasMultiHierarchy) {
+    compositeDiffs.push("hard_full");
+    compositeDiffs.push("master_hierarchy");
+  }
 
   const compositePack = normalizeMapPackDefinition({
     id: canonicalId,
@@ -360,30 +1102,30 @@ function buildCompositeMapPack(rawPackIds) {
       maxZoom,
       maxBounds,
       fullViewBounds,
-      pinDropScaleKm: hasChinaScale ? 200 : 80,
+      pinDropScaleKm: hasWorld ? 800 : (hasChinaScale ? 200 : 80),
       targetFocusZoom: 8,
       groupFocusZoom: 6,
       targetMaxZoom: 12,
       satelliteFallbackDelta: { group: 0.5, item: 0.25 },
-      mainPolygonDistThresholdDeg: hasChinaScale ? 1.5 : 0.6,
-      groupMainDistThresholdDeg: hasChinaScale ? 1.5 : 0.6,
-      worldCopyJump: false,
+      mainPolygonDistThresholdDeg: hasWorld ? 3.0 : (hasChinaScale ? 1.5 : 0.6),
+      groupMainDistThresholdDeg: hasWorld ? 3.0 : (hasChinaScale ? 1.5 : 0.6),
+      worldCopyJump: hasWorld,
       quickJumps
     },
     features: {
       supportsTransportQuiz: members.some((m) => Boolean(m.features && m.features.supportsTransportQuiz)),
-      supportsPoiQuiz: memberIds.includes("tw_modern"),
+      supportsPoiQuiz: hasTw,
       supportsCapitalQuiz: members.some((m) => Boolean(m.features && m.features.supportsCapitalQuiz)),
       supportsLandmarkQuiz: members.some((m) => Boolean(m.features && m.features.supportsLandmarkQuiz)),
       capitalLabel: (() => {
         const lbls = [...new Set(members.map((m) => m.features && m.features.capitalLabel).filter(Boolean))];
         return lbls.length > 1 ? lbls.join("／") : (lbls[0] || "");
       })(),
-      supportsMasterHierarchy: false,
-      supportsSuffixDifficulty: true,
-      supportsHistoricalBasemap: memberIds.includes("roc_1949"),
+      supportsMasterHierarchy: hasMultiHierarchy,
+      supportsSuffixDifficulty: hasSuffixMember,
+      supportsHistoricalBasemap: hasRoc,
       quickSuffixes,
-      supportedDifficulties: ["casual", "hard_suffix"]
+      supportedDifficulties: compositeDiffs
     },
     historicalBasemap: rocMember && rocMember.historicalBasemap ? rocMember.historicalBasemap : null,
     disputedBordersGeo: rocMember && rocMember.disputedBordersGeo ? rocMember.disputedBordersGeo : null,
@@ -399,8 +1141,32 @@ function buildCompositeMapPack(rawPackIds) {
       }
       return s;
     },
+    getItemDisplayName(item, st) {
+      if (!item) return "";
+      const srcPack = item._sourcePackId ? window.GEOMASTER_PACKS[item._sourcePackId] : null;
+      if (srcPack && typeof srcPack.getItemDisplayName === "function") {
+        const custom = srcPack.getItemDisplayName(item, st);
+        if (custom) return custom;
+      }
+      return item.townName || "";
+    },
+    getItemAcceptedNames(item, st) {
+      if (!item) return null;
+      const srcPack = item._sourcePackId ? window.GEOMASTER_PACKS[item._sourcePackId] : null;
+      if (srcPack && typeof srcPack.getItemAcceptedNames === "function") {
+        const res = srcPack.getItemAcceptedNames(item, st);
+        if (Array.isArray(res)) {
+          if (item.id === "CHN" && hasRoc) {
+            return Array.from(new Set([...res, "中華民國", "ROC", "Republic of China"]));
+          }
+          return res;
+        }
+      }
+      return null;
+    },
     isItemEnabledByOptions(item, st) {
       if (!item) return false;
+      if (item._isSyntheticTier) return true;
       const srcPack = item._sourcePackId ? window.GEOMASTER_PACKS[item._sourcePackId] : null;
       if (srcPack && typeof srcPack.isItemEnabledByOptions === "function") {
         return Boolean(srcPack.isItemEnabledByOptions(item, st));
@@ -439,22 +1205,25 @@ function buildCompositeMapPack(rawPackIds) {
     },
     matchFeatureToItem(props, feat) {
       const p = props || (feat && feat.properties) || {};
+      if (p.__syntheticItemId && itemById.has(p.__syntheticItemId)) {
+        return itemById.get(p.__syntheticItemId);
+      }
       const srcId = p.__sourcePackId;
       if (srcId) {
         const srcPack = window.GEOMASTER_PACKS[srcId];
         if (srcPack && typeof srcPack.matchFeatureToItem === "function") {
           const matched = srcPack.matchFeatureToItem(p, feat);
           if (matched && matched.id) {
-            return itemBySourceKey.get(`${srcId}::${matched.id}`) || null;
+            return itemBySourceKey.get(`${srcId}::${matched.id}`) || itemById.get(matched.id) || null;
           }
         }
       }
       return null;
     },
     async loadTopoData() {
-      // Draw larger mainland packs first, JP second, TW last so Taiwan & Kinmen/Matsu render on top
+      // Draw world first (bottom), then CN/ROC, then JP, then TW last (on top)
       const drawOrder = [...memberIds].sort((a, b) => {
-        const rank = (id) => (id === "tw_modern" ? 3 : id === "jp_pref" ? 2 : 1);
+        const rank = (id) => (id === "tw_modern" ? 3 : id === "jp_pref" ? 2 : id === "world_countries" ? 0 : 1);
         return rank(a) - rank(b);
       });
 
@@ -465,6 +1234,7 @@ function buildCompositeMapPack(rawPackIds) {
         const id = drawOrder[i];
         const mp = window.GEOMASTER_PACKS[id];
         if (!mp) continue;
+        const levels = getPackActiveLevels(id);
         let rawTopo = mp.topoData || null;
         if (!rawTopo && typeof getCachedPackTopoData === "function") {
           rawTopo = getCachedPackTopoData(id);
@@ -482,18 +1252,58 @@ function buildCompositeMapPack(rawPackIds) {
             ? _normalizePackTopoInput(rawTopo, mp)
             : (rawTopo.townsGeo ? rawTopo : null);
         if (norm && norm.townsGeo && Array.isArray(norm.townsGeo.features)) {
-          norm.townsGeo.features.forEach((f) => {
-            if (!f) return;
-            const fp = f.properties || {};
-            const fid = fp.id || f.id;
-            if (excludeRocTaiwan && id === "roc_1949" && String(fid) === "roc_taiwan") {
-              return;
-            }
-            mergedTownFeatures.push({
-              ...f,
-              properties: { ...fp, __sourcePackId: id }
+          if (id === "tw_modern" && !levels.includes("town")) {
+            // Aggregate modern Taiwan polygons to county / modern province (+六都) / country level
+            const byCountyFeats = new Map();
+            norm.townsGeo.features.forEach((f) => {
+              const tObj = typeof mp.matchFeatureToItem === "function" ? mp.matchFeatureToItem(f.properties, f) : null;
+              if (!tObj) return;
+              if (!byCountyFeats.has(tObj.countyName)) byCountyFeats.set(tObj.countyName, []);
+              byCountyFeats.get(tObj.countyName).push(f);
             });
-          });
+            mergedItems.forEach((it) => {
+              if (it._sourcePackId !== "tw_modern" || it._isCoarserOverlay) return;
+              let srcFeats = [];
+              if (Array.isArray(it._memberCounties)) {
+                it._memberCounties.forEach((cn) => {
+                  if (byCountyFeats.has(cn)) srcFeats.push(...byCountyFeats.get(cn));
+                });
+              } else if (it._tierKind === "country") {
+                srcFeats = norm.townsGeo.features;
+              }
+              const mergedGeom = _mergeFeatureGeometriesToMultiPolygon(srcFeats);
+              if (mergedGeom) {
+                mergedTownFeatures.push({
+                  type: "Feature",
+                  properties: { __sourcePackId: "tw_modern", __syntheticItemId: it.id, name: it.townName },
+                  geometry: mergedGeom
+                });
+              }
+            });
+          } else if (id !== "tw_modern" && id !== "world_countries" && !levels.includes("sub1") && levels.includes("country") && !hasWorld) {
+            const cm = PACK_COUNTRY_TIER_META[id];
+            const mergedGeom = _mergeFeatureGeometriesToMultiPolygon(norm.townsGeo.features);
+            if (cm && mergedGeom) {
+              mergedTownFeatures.push({
+                type: "Feature",
+                properties: { __sourcePackId: id, __syntheticItemId: cm.id, name: cm.townName },
+                geometry: mergedGeom
+              });
+            }
+          } else {
+            norm.townsGeo.features.forEach((f) => {
+              if (!f) return;
+              const fp = f.properties || {};
+              const fid = fp.id || f.id;
+              if (excludeRocTaiwan && id === "roc_1949" && String(fid) === "roc_taiwan") {
+                return;
+              }
+              mergedTownFeatures.push({
+                ...f,
+                properties: { ...fp, __sourcePackId: id }
+              });
+            });
+          }
         }
         if (norm && norm.countiesGeo && Array.isArray(norm.countiesGeo.features)) {
           norm.countiesGeo.features.forEach((cf) => {
@@ -743,6 +1553,7 @@ function registerMapPack(rawPack) {
   const pack = normalizeMapPackDefinition(mergedRaw);
   window.GEOMASTER_PACKS[pack.id] = pack;
   _compositePackCache.clear();
+  _leveledSinglePackCache.clear();
   if (typeof renderMapPackSwitcherUI === "function") {
     try {
       renderMapPackSwitcherUI();
@@ -756,6 +1567,7 @@ function unregisterMapPack(packId) {
   if (!window.GEOMASTER_PACKS[packId]) return false;
   delete window.GEOMASTER_PACKS[packId];
   _compositePackCache.clear();
+  _leveledSinglePackCache.clear();
   if (typeof renderMapPackSwitcherUI === "function") {
     try {
       renderMapPackSwitcherUI();
@@ -772,13 +1584,15 @@ function getMapPackById(packId) {
   if (!packId) return null;
   if (Array.isArray(packId)) {
     const ids = parseMapPackIds(packId);
-    return ids.length > 1 ? buildCompositeMapPack(ids) : (window.GEOMASTER_PACKS[ids[0]] || null);
+    return ids.length > 1 ? buildCompositeMapPack(ids) : (window.GEOMASTER_PACKS[ids[0]] ? buildLeveledSinglePack(window.GEOMASTER_PACKS[ids[0]]) : null);
   }
-  if (window.GEOMASTER_PACKS[packId]) return window.GEOMASTER_PACKS[packId];
+  if (window.GEOMASTER_PACKS[packId]) {
+    return buildLeveledSinglePack(window.GEOMASTER_PACKS[packId]);
+  }
   if (isCompositeMapPackId(packId)) {
     const ids = parseMapPackIds(packId);
     if (ids.length > 1) return buildCompositeMapPack(ids);
-    if (ids.length === 1) return window.GEOMASTER_PACKS[ids[0]] || null;
+    if (ids.length === 1 && window.GEOMASTER_PACKS[ids[0]]) return buildLeveledSinglePack(window.GEOMASTER_PACKS[ids[0]]);
   }
   return null;
 }
@@ -1336,24 +2150,48 @@ async function switchActiveMapPack(packIdInput, options = {}) {
     clearActiveMapLayers(prevPack);
   }
 
-  // 3. Switch active pack ID & member IDs
+  // 3. Switch active pack ID & member IDs + auto-enable modern Taiwan Province (+六都) when tw_modern + roc_1949 are combined (#4)
   if (typeof state !== "undefined" && state) {
-    state.activeMapPackId = nextPack.id;
-    state.activeMapPackIds = Array.isArray(nextPack.memberPackIds) && nextPack.memberPackIds.length > 0
+    const prevIds = Array.isArray(state.activeMapPackIds) ? [...state.activeMapPackIds] : [state.activeMapPackId || DEFAULT_MAP_PACK_ID];
+    const nextIds = Array.isArray(nextPack.memberPackIds) && nextPack.memberPackIds.length > 0
       ? [...nextPack.memberPackIds]
       : [nextPack.id];
+    const prevHadTwRoc = prevIds.includes("tw_modern") && prevIds.includes("roc_1949");
+    const nextHasTwRoc = nextIds.includes("tw_modern") && nextIds.includes("roc_1949");
+    if (!options.keepExplicitLevels && state.packLevels) {
+      if (nextHasTwRoc && !prevHadTwRoc) {
+        const curTwLv = getPackActiveLevels("tw_modern", state);
+        if (!curTwLv.includes("province")) {
+          state.packLevels.tw_modern = ["province", ...curTwLv];
+        }
+        state._autoAddedTwProvinceForRoc = true;
+        _compositePackCache.clear();
+        _leveledSinglePackCache.clear();
+      } else if (!nextHasTwRoc && prevHadTwRoc && state._autoAddedTwProvinceForRoc) {
+        const curTwLv = getPackActiveLevels("tw_modern", state).filter((x) => x !== "province");
+        state.packLevels.tw_modern = curTwLv.length > 0 ? curTwLv : ["town"];
+        state._autoAddedTwProvinceForRoc = false;
+        _compositePackCache.clear();
+        _leveledSinglePackCache.clear();
+      }
+    }
+    state.activeMapPackId = nextPack.id;
+    state.activeMapPackIds = nextIds;
   }
+
+  // Re-resolve active pack after any automatic level adjustment (e.g. ROC+TW modern Taiwan province)
+  const resolvedPack = getMapPackById(packId) || nextPack;
 
   // 4. Rebuild dynamic lookup tables in game-logic
   if (typeof rebuildActivePackLookupSets === "function") {
     rebuildActivePackLookupSets();
   }
 
-  const groups = nextPack.getGroups() || [];
-  const items = nextPack.getItems() || [];
-  const eligibleItems = getPackEligibleItems(nextPack, typeof state !== "undefined" ? state : null);
-  const features = nextPack.features || {};
-  const mapView = nextPack.mapView || {};
+  const groups = resolvedPack.getGroups() || [];
+  const items = resolvedPack.getItems() || [];
+  const eligibleItems = getPackEligibleItems(resolvedPack, typeof state !== "undefined" ? state : null);
+  const features = resolvedPack.features || {};
+  const mapView = resolvedPack.mapView || {};
 
   // 5. Apply feature gating & validate difficulty/quiz toggles on state
   if (typeof state !== "undefined" && state) {
@@ -1514,17 +2352,23 @@ async function switchActiveMapPack(packIdInput, options = {}) {
 
   // 8. Update Leaflet viewport bounds & zoom limits
   if (typeof applyMapPackViewport === "function") {
-    applyMapPackViewport(nextPack, { fly: options.flyToFullView !== false });
+    applyMapPackViewport(resolvedPack, { fly: options.flyToFullView !== false });
   }
 
   // 9. Load / retrieve TopoJSON or GeoJSON data and rebuild map layers
-  let topoData = nextPack.topoData || null;
+  const topoCacheKey = resolvedPack._isCompositePack || resolvedPack._isLeveledWrapper
+    ? `${resolvedPack.id}::${_buildLevelsCacheSignature(Array.isArray(resolvedPack.memberPackIds) ? resolvedPack.memberPackIds : [resolvedPack.id])}`
+    : resolvedPack.id;
+  let topoData = (!resolvedPack._isLeveledWrapper && !resolvedPack._isCompositePack && resolvedPack.topoData) || null;
   if (!topoData && typeof getCachedPackTopoData === "function") {
-    topoData = getCachedPackTopoData(nextPack.id);
+    topoData = getCachedPackTopoData(topoCacheKey);
   }
-  if (!topoData && typeof nextPack.loadTopoData === "function") {
+  if (!topoData && typeof resolvedPack.loadTopoData === "function") {
     try {
-      topoData = await nextPack.loadTopoData();
+      topoData = await resolvedPack.loadTopoData();
+      if (topoData && typeof setCachedPackTopoData === "function") {
+        setCachedPackTopoData(topoCacheKey, topoData);
+      }
     } catch (_) {
       topoData = null;
     }

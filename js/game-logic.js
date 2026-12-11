@@ -997,15 +997,35 @@ function evaluateGuess(rawInput, isAutoCheck = false) {
     const targetTown = _activeItems().find((t) => t.id === state.targetId);
     if (!targetTown) return false;
 
+    const targetEffDiff =
+      typeof getEffectiveDifficultyForItem === "function"
+        ? getEffectiveDifficultyForItem(targetTown, state)
+        : state.difficulty;
+    const isTargetCountryTier = targetTown._tierKind === "country" || targetTown._sourcePackId === "world_countries";
+
     let isMatch = false;
-    if (isSingleLayer) {
+    if (isTargetCountryTier) {
       const customMatch = _itemAcceptedMatches(targetTown, cleanCore, combined);
       if (customMatch !== null) {
         isMatch = customMatch;
-      } else if (state.difficulty === "hard_suffix" && features.supportsSuffixDifficulty) {
+      } else {
+        isMatch =
+          cleanCore === _normInput(targetTown.townName) ||
+          combined === _normInput(targetTown.townName) ||
+          (targetTown.baseName && cleanCore === _normInput(targetTown.baseName)) ||
+          _itemAliasesMatch(targetTown, cleanCore, combined);
+      }
+    } else if (isSingleLayer) {
+      const customMatch = _itemAcceptedMatches(targetTown, cleanCore, combined);
+      if (customMatch !== null) {
+        isMatch = customMatch;
+      } else if ((targetEffDiff === "hard_suffix" || targetEffDiff === "hard_full" || targetEffDiff === "master_hierarchy") && features.supportsSuffixDifficulty) {
+        const parentPref = targetTown._parentTierName ? _normInput(`${targetTown._parentTierName}${targetTown.townName}`) : "";
         isMatch =
           combined === _normInput(targetTown.townName) ||
           cleanCore === _normInput(targetTown.townName) ||
+          (targetTown.fullCountyTown && (combined === _normInput(targetTown.fullCountyTown) || cleanCore === _normInput(targetTown.fullCountyTown))) ||
+          (parentPref && (combined === parentPref || cleanCore === parentPref)) ||
           _itemExactAliasesMatch(targetTown, combined, cleanCore);
       } else {
         isMatch =
@@ -1015,7 +1035,7 @@ function evaluateGuess(rawInput, isAutoCheck = false) {
           (targetTown.baseName && combined === _normInput(targetTown.baseName)) ||
           _itemAliasesMatch(targetTown, cleanCore, combined);
       }
-    } else if (state.difficulty === "casual") {
+    } else if (targetEffDiff === "casual") {
       isMatch =
         (targetTown.baseName && cleanCore === _normInput(targetTown.baseName)) ||
         cleanCore === _normInput(targetTown.townName) ||
@@ -1023,7 +1043,7 @@ function evaluateGuess(rawInput, isAutoCheck = false) {
         (targetTown.fullCountyTown && combined === _normInput(targetTown.fullCountyTown)) ||
         (targetTown.fullHierarchyName && combined === _normInput(targetTown.fullHierarchyName)) ||
         _itemAliasesMatch(targetTown, cleanCore, combined);
-    } else if (state.difficulty === "hard_suffix") {
+    } else if (targetEffDiff === "hard_suffix") {
       isMatch =
         combined === _normInput(targetTown.townName) ||
         cleanCore === _normInput(targetTown.townName) ||
@@ -1110,6 +1130,156 @@ function evaluateGuess(rawInput, isAutoCheck = false) {
       triggerWrongFeedback(
         isTwPack ? `找不到未解鎖的縣市「${combined}」` : `找不到未解鎖的${groupLabel}「${combined}」`
       );
+    }
+    return false;
+  }
+
+  // CASE B2: UNIFIED MULTI-TIER / PER-PACK DIFFICULTY FREE RECALL (Items #3, #4, #5)
+  // Activates when multi-tier items (_parentTierId / _isSyntheticTier) are present OR packDifficultyMode !== 'unified'
+  const scopeItemsNow = getScopeTowns();
+  const hasTieredItems = scopeItemsNow.some((it) => Boolean(it._parentTierId || it._isSyntheticTier));
+  const usePerPackDiffMode = Boolean(state.packDifficultyMode && state.packDifficultyMode !== "unified");
+  const isLegacyTwMaster = !isSingleLayer && features.supportsMasterHierarchy && state.difficulty === "master_hierarchy" && !hasTieredItems && !usePerPackDiffMode;
+
+  if ((hasTieredItems || usePerPackDiffMode) && !isLegacyTwMaster && state.difficulty !== "county_only") {
+    const scopeIdSet = new Set(scopeItemsNow.map((it) => it.id));
+    const matchesItemWithDiff = (t, diff) => {
+      const isCountryLike = t._tierKind === "country" || t._sourcePackId === "world_countries";
+      if (isCountryLike) {
+        // In max_per_pack mode on world countries, enforce full name (no short aliases)
+        const strictWorld =
+          t._sourcePackId === "world_countries" &&
+          (state.packDifficultyMode === "max_per_pack" || Boolean(state.packOptions && state.packOptions.worldStrictFullName));
+        if (strictWorld && typeof getPackItemAcceptedNames === "function") {
+          const prevStrict = state.packOptions && state.packOptions.worldStrictFullName;
+          const tempSt = { ...state, packOptions: { ...(state.packOptions || {}), worldStrictFullName: true } };
+          const names = getPackItemAcceptedNames(t, tempSt);
+          if (Array.isArray(names)) {
+            return names.some((nm) => {
+              const nn = _normInput(nm);
+              return nn && (nn === cleanCore || nn === combined);
+            });
+          }
+          void prevStrict;
+        }
+        const customMatch = _itemAcceptedMatches(t, cleanCore, combined);
+        if (customMatch !== null) return customMatch;
+        return (
+          cleanCore === _normInput(t.townName) ||
+          combined === _normInput(t.townName) ||
+          (t.baseName && cleanCore === _normInput(t.baseName)) ||
+          _itemAliasesMatch(t, cleanCore, combined)
+        );
+      }
+
+      const parentPrefFull = t._parentTierName ? _normInput(`${t._parentTierName}${t.townName}`) : "";
+      const fullCT = t.fullCountyTown ? _normInput(t.fullCountyTown) : "";
+      const fullHier = t.fullHierarchyName ? _normInput(t.fullHierarchyName) : "";
+      const normTown = _normInput(t.townName);
+      const normBase = t.baseName ? _normInput(t.baseName) : "";
+
+      if (diff === "master_hierarchy") {
+        // Parent unlocked check is evaluated separately so we can show a clear hierarchy lock message!
+        return (
+          combined === normTown ||
+          cleanCore === normTown ||
+          (fullCT && (combined === fullCT || cleanCore === fullCT)) ||
+          (fullHier && (combined === fullHier || cleanCore === fullHier)) ||
+          (parentPrefFull && (combined === parentPrefFull || cleanCore === parentPrefFull)) ||
+          _itemExactAliasesMatch(t, combined, cleanCore)
+        );
+      }
+      if (diff === "hard_full") {
+        if (t._tierKind === "town" && fullCT) {
+          return (
+            combined === fullCT ||
+            cleanCore === fullCT ||
+            (fullHier && (combined === fullHier || cleanCore === fullHier))
+          );
+        }
+        if (parentPrefFull) {
+          return combined === parentPrefFull || cleanCore === parentPrefFull || combined === normTown || cleanCore === normTown;
+        }
+        return combined === normTown || cleanCore === normTown || _itemExactAliasesMatch(t, combined, cleanCore);
+      }
+      if (diff === "hard_suffix") {
+        return (
+          combined === normTown ||
+          cleanCore === normTown ||
+          (fullCT && (combined === fullCT || cleanCore === fullCT)) ||
+          (fullHier && (combined === fullHier || cleanCore === fullHier)) ||
+          (parentPrefFull && (combined === parentPrefFull || cleanCore === parentPrefFull)) ||
+          _itemExactAliasesMatch(t, combined, cleanCore)
+        );
+      }
+      // casual
+      const cShortTown = t.countyShort ? _normInput(`${t.countyShort}${t.townName}`) : "";
+      const cShortBase = t.countyShort && t.baseName ? _normInput(`${t.countyShort}${t.baseName}`) : "";
+      return (
+        cleanCore === normTown ||
+        (normBase && cleanCore === normBase) ||
+        combined === normTown ||
+        (normBase && combined === normBase) ||
+        (fullCT && (combined === fullCT || cleanCore === fullCT)) ||
+        (parentPrefFull && (combined === parentPrefFull || cleanCore === parentPrefFull)) ||
+        (cShortTown && cleanCore === cShortTown) ||
+        (cShortBase && cleanCore === cShortBase) ||
+        _itemAliasesMatch(t, cleanCore, combined)
+      );
+    };
+
+    const unlockedMatches = [];
+    const lockedByParentMatches = [];
+    scopeItemsNow.forEach((t) => {
+      if (state.unlockedTowns.has(t.id)) return;
+      const itemDiff = typeof getEffectiveDifficultyForItem === "function" ? getEffectiveDifficultyForItem(t, state) : state.difficulty;
+      if (!matchesItemWithDiff(t, itemDiff)) return;
+      const needsParentLock =
+        itemDiff === "master_hierarchy" &&
+        t._parentTierId &&
+        scopeIdSet.has(t._parentTierId) &&
+        !state.unlockedTowns.has(t._parentTierId);
+      if (needsParentLock) {
+        lockedByParentMatches.push(t);
+      } else {
+        unlockedMatches.push(t);
+      }
+    });
+
+    if (unlockedMatches.length > 0) {
+      const hasCoarserUnlocked = unlockedMatches.some((t) => Boolean(t._isCoarserOverlay));
+      unlockedMatches.forEach((t) => {
+        state.unlockedTowns.add(t.id);
+        if (t.countyName && !t._isSyntheticTier) state.unlockedCounties.add(t.countyName);
+        if (t._tierKind === "province" && t.townName) state.unlockedProvinces.add(t.townName);
+        if (t._isSixMunicipality && t.townName) state.unlockedCounties.add(t.townName);
+      });
+      if (hasCoarserUnlocked) playTone("tier");
+      updatePrefixDropdownUI();
+      const fmtItem = (m) => (m._isSyntheticTier || isSingleLayer ? _itemDisplayName(m) : (m.fullCountyTown || m.townName));
+      const labelStr =
+        unlockedMatches.length > 1
+          ? `一次解鎖 ${unlockedMatches.length} 項：${unlockedMatches.map(fmtItem).join("、")}`
+          : hasCoarserUnlocked
+          ? `👑 上級突破！已解鎖「${fmtItem(unlockedMatches[0])}」`
+          : `解鎖：${fmtItem(unlockedMatches[0])}`;
+      onSuccessfulUnlock(labelStr, fmtItem(unlockedMatches[0]), false);
+      return true;
+    }
+
+    if (lockedByParentMatches.length > 0) {
+      if (!isAutoCheck) {
+        const first = lockedByParentMatches[0];
+        triggerWrongFeedback(`🔒 階層鎖定：請先猜出上級「${first._parentTierName || "所屬國家／省"}」，才能解鎖「${_itemDisplayName(first)}」！`);
+      }
+      return false;
+    }
+
+    if (isStationQuizActive && tryMatchAndUnlockStation(core, combined, isAutoCheck)) {
+      return true;
+    }
+    if (!isAutoCheck) {
+      triggerWrongFeedback(`找不到或不符合難度規則：「${combined}」`);
     }
     return false;
   }

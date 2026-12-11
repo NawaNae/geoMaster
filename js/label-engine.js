@@ -81,6 +81,8 @@ function renderSmartLabelsAndLeaderLines() {
   } else {
     activeItems.forEach((t) => {
       if (!isTownInScope(t)) return;
+      // Avoid cluttering zoomed-in sub-region views with giant coarser-tier overlay labels
+      if (t._isCoarserOverlay && zoom >= baseZoom + 2) return;
       const unlocked = vState.unlockedTowns.has(t.id);
       const missed = vState.missedTowns.has(t.id);
       if (!unlocked && !missed) return;
@@ -101,10 +103,10 @@ function renderSmartLabelsAndLeaderLines() {
       }
 
       const resolvedItemName =
-        isSingleLayer && typeof getPackItemDisplayName === "function"
+        (isSingleLayer || t._isSyntheticTier) && typeof getPackItemDisplayName === "function"
           ? getPackItemDisplayName(t, state)
           : t.townName;
-      const displayLabel = isSingleLayer
+      const displayLabel = isSingleLayer || t._isSyntheticTier
         ? resolvedItemName
         : (zoom >= baseZoom + 4 && t.countyShort
             ? `${t.countyShort}·${t.townName}`
