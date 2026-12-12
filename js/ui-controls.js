@@ -256,7 +256,12 @@ function syncPackOptionsUI() {
   const chkRocDisp = document.getElementById("chk-pack-roc-disputed");
   const includeMongolia = !state.packOptions || state.packOptions.rocTerritoryVariant !== "no_mongolia";
   const includeMuni = !state.packOptions || state.packOptions.includeMunicipalities !== false;
-  const showDisp = !state.packOptions || state.packOptions.showDisputedBorders !== false;
+  const isNoBorderQuizMode = state.playMode === "satellite_quiz" || state.playMode === "pin_drop";
+  const rawShowDisp = !state.packOptions || state.packOptions.showDisputedBorders !== false;
+  const showDisp =
+    isNoBorderQuizMode && !state.showDistrictBorders
+      ? Boolean(rawShowDisp && state.packOptions && state.packOptions.showDisputedBordersInNoBorderMode === true)
+      : rawShowDisp;
   if (chkRocMng) chkRocMng.checked = includeMongolia;
   if (chkRocMuni) chkRocMuni.checked = includeMuni;
   if (chkRocDisp) chkRocDisp.checked = showDisp;
@@ -322,6 +327,7 @@ function applyPackOptionToggle(optionKey, value) {
     ? (typeof value === "string" && value.trim() ? value.trim().toLowerCase() : "all")
     : Boolean(value);
   const cur = state.packOptions || {};
+  const isNoBorderMode = state.playMode === "satellite_quiz" || state.playMode === "pin_drop";
   const nextOpts = {
     worldIncludeMicrostates: cur.worldIncludeMicrostates !== false,
     worldNameLocale: cur.worldNameLocale || "all",
@@ -330,8 +336,12 @@ function applyPackOptionToggle(optionKey, value) {
     rocTerritoryVariant: cur.rocTerritoryVariant === "no_mongolia" ? "no_mongolia" : "begonia_full",
     includeMunicipalities: cur.includeMunicipalities !== false,
     showDisputedBorders: cur.showDisputedBorders !== false,
+    showDisputedBordersInNoBorderMode: Boolean(cur.showDisputedBordersInNoBorderMode),
     [optionKey]: nextVal
   };
+  if (optionKey === "showDisputedBorders" && isNoBorderMode) {
+    nextOpts.showDisputedBordersInNoBorderMode = Boolean(nextVal);
+  }
   const labelMap = {
     worldIncludeMicrostates: "世界微型國開關",
     worldNameLocale: "世界譯名標準",
@@ -1120,6 +1130,7 @@ function setSettingsTab(tabKey) {
 
 function syncConfigButtonsUI() {
   if (typeof syncLegacyQuizTargetMode === "function") syncLegacyQuizTargetMode();
+  if (typeof syncPackOptionsUI === "function") syncPackOptionsUI();
   const features = _getActivePackFeatures();
   const supportsTransport = Boolean(features.supportsTransportQuiz);
   const supportsPoi = Boolean(features.supportsPoiQuiz);
@@ -1372,6 +1383,10 @@ function syncConfigButtonsUI() {
   const chkPinBonus = document.getElementById("chk-pindrop-countdown-bonus");
   if (chkPinBonus) {
     chkPinBonus.checked = state.pinDropCountdownBonus !== false;
+  }
+  const chkPinDblClick = document.getElementById("chk-pindrop-dblclick-submit");
+  if (chkPinDblClick) {
+    chkPinDblClick.checked = Boolean(state.pinDropDoubleClickSubmit);
   }
   const pinSecRow = document.getElementById("pindrop-countdown-sec-row");
   if (pinSecRow) {
@@ -2501,16 +2516,26 @@ function renderScopeModalGrid() {
       if (hintEl) hintEl.classList.add("hidden");
       grid.className = "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-1.5 pt-1";
       activeGroups.forEach((c) => {
-        const countyTowns = activeItems.filter((t) => t.countyName === c.name && !t._isSyntheticTier);
+        const nonSynth = activeItems.filter((t) => t.countyName === c.name && !t._isSyntheticTier);
+        const countyTowns =
+          nonSynth.length > 0
+            ? nonSynth
+            : activeItems.filter((t) => t.countyName === c.name && !t._isCoarserOverlay);
         if (countyTowns.length === 0) return;
         const selectedCount = countyTowns.filter((t) => state.selectedTownIds.has(t.id)).length;
         const allSelected = selectedCount === countyTowns.length;
         const someSelected = selectedCount > 0;
-        const countStr =
-          someSelected && !allSelected
-            ? `${selectedCount}/${countyTowns.length} ${unitLabels.itemShort}`
-            : `${countyTowns.length} ${unitLabels.itemShort}`;
-        const metaStr = c.province ? `${c.province} · ${countStr}` : countStr;
+        const isSingleCountyUnit =
+          state.difficulty === "county_only" ||
+          (countyTowns.length === 1 &&
+            Boolean(countyTowns[0]._isSyntheticTier) &&
+            (countyTowns[0]._tierKind === "county" || countyTowns[0]._tierKind === "municipality"));
+        const countStr = isSingleCountyUnit
+          ? ""
+          : someSelected && !allSelected
+          ? `${selectedCount}/${countyTowns.length} ${unitLabels.itemShort}`
+          : `${countyTowns.length} ${unitLabels.itemShort}`;
+        const metaStr = c.province && countStr ? `${c.province} · ${countStr}` : (c.province || countStr);
         grid.appendChild(renderGroupCard(c.name, metaStr, countyTowns.map((t) => t.id), selectedCount, countyTowns.length));
       });
     } else if (isWorldSolo) {
@@ -2544,7 +2569,11 @@ function renderScopeModalGrid() {
       const memberIds = Array.isArray(pack.memberPackIds) ? pack.memberPackIds : [];
       memberIds.forEach((pid) => {
         const subPack = typeof getMapPackById === "function" ? getMapPackById(pid) : null;
-        const packItems = activeItems.filter((it) => it._sourcePackId === pid && !it._isSyntheticTier);
+        const nonSynthPackItems = activeItems.filter((it) => it._sourcePackId === pid && !it._isSyntheticTier);
+        const packItems =
+          nonSynthPackItems.length > 0
+            ? nonSynthPackItems
+            : activeItems.filter((it) => it._sourcePackId === pid && !it._isCoarserOverlay);
         if (packItems.length === 0) return;
         const hdr = document.createElement("div");
         hdr.className = "col-span-2 sm:col-span-3 md:col-span-4 lg:col-span-6 pt-2 pb-0.5 text-[11px] font-extrabold text-indigo-300 border-t border-slate-800/80 first:border-t-0 first:pt-0";
@@ -2557,7 +2586,15 @@ function renderScopeModalGrid() {
             const countyTowns = packItems.filter((t) => t.countyName === c.name);
             if (countyTowns.length === 0) return;
             const sel = countyTowns.filter((t) => state.selectedTownIds.has(t.id)).length;
-            const metaStr = sel > 0 && sel < countyTowns.length ? `${sel}/${countyTowns.length} 區` : `${countyTowns.length} 區`;
+            const isSingleCountyUnit =
+              countyTowns.length === 1 &&
+              Boolean(countyTowns[0]._isSyntheticTier) &&
+              (countyTowns[0]._tierKind === "county" || countyTowns[0]._tierKind === "municipality");
+            const metaStr = isSingleCountyUnit
+              ? (c.province || "縣市")
+              : sel > 0 && sel < countyTowns.length
+              ? `${sel}/${countyTowns.length} 區`
+              : `${countyTowns.length} 區`;
             grid.appendChild(renderGroupCard(c.name, metaStr, countyTowns.map((t) => t.id), sel, countyTowns.length));
           });
         } else if (pid === "world_countries" && subPack && Array.isArray(subPack.subregionFilters)) {
@@ -3010,8 +3047,8 @@ function bindAllUIEvents() {
       const sp = bBtn.querySelector("span") || bBtn;
       sp.textContent = `🗺️ 區界: ${visible ? "開" : "關"}`;
       bBtn.className = visible
-        ? "apple-glass-pill px-2 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold text-emerald-300 border border-emerald-500/35 bg-emerald-500/15 hover:bg-emerald-500/25 transition flex items-center gap-1 whitespace-nowrap"
-        : "apple-glass-pill px-2 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-slate-400 border border-slate-700 hover:bg-slate-800 transition flex items-center gap-1 whitespace-nowrap";
+        ? "apple-glass-pill px-2 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold text-slate-100 border border-slate-600/90 bg-slate-800/90 hover:bg-slate-700/90 transition flex items-center gap-1 whitespace-nowrap"
+        : "apple-glass-pill px-2 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-slate-400 border border-slate-700/80 hover:bg-slate-800 transition flex items-center gap-1 whitespace-nowrap";
     }
     const chkModal = document.getElementById("chk-modal-borders");
     if (chkModal) chkModal.checked = visible;
@@ -3024,6 +3061,12 @@ function bindAllUIEvents() {
     }
     if (!forceBypassLock && state.playMode !== "pin_drop" && state.playMode !== "satellite_quiz" && typeof saveDeviceDisplayPrefs === "function") {
       saveDeviceDisplayPrefs();
+    }
+    if (typeof renderDisputedBordersLayer === "function") {
+      renderDisputedBordersLayer();
+    }
+    if (typeof syncPackOptionsUI === "function") {
+      syncPackOptionsUI();
     }
     refreshAllPolygonStyles();
   }
@@ -3488,6 +3531,20 @@ function bindAllUIEvents() {
       setPinDropCountdownBonus(e.target.checked);
     }
   });
+  const applyPinDropDoubleClickSubmitPref = (checked) => {
+    state.pinDropDoubleClickSubmit = Boolean(checked);
+    if (typeof syncDisplayPrefsUI === "function") syncDisplayPrefsUI();
+    if (typeof syncConfigButtonsUI === "function") syncConfigButtonsUI();
+    if (typeof saveDeviceDisplayPrefs === "function") saveDeviceDisplayPrefs();
+    if (typeof syncPinDropDoubleClickZoom === "function") syncPinDropDoubleClickZoom();
+    if (typeof updatePinDropBannerAndDockUI === "function") updatePinDropBannerAndDockUI();
+  };
+  document.getElementById("chk-pindrop-dblclick-submit")?.addEventListener("change", (e) => {
+    applyPinDropDoubleClickSubmitPref(e.target.checked);
+  });
+  document.getElementById("chk-perf-pindrop-dblclick")?.addEventListener("change", (e) => {
+    applyPinDropDoubleClickSubmitPref(e.target.checked);
+  });
   document.querySelectorAll(".question-countdown-sec-btn").forEach((btn) => {
     btn.addEventListener("click", () => setQuestionCountdownSec(btn.getAttribute("data-qcd-sec")));
   });
@@ -3716,6 +3773,10 @@ function bindAllUIEvents() {
     if (minPxVal) minPxVal.textContent = `${state.minPolygonPixelSize} px`;
     const chkLite = document.getElementById("chk-perf-lite");
     if (chkLite) chkLite.checked = Boolean(state.perfLiteMode);
+    const chkPerfPinDbl = document.getElementById("chk-perf-pindrop-dblclick");
+    if (chkPerfPinDbl) chkPerfPinDbl.checked = Boolean(state.pinDropDoubleClickSubmit);
+    const chkPinDbl = document.getElementById("chk-pindrop-dblclick-submit");
+    if (chkPinDbl) chkPinDbl.checked = Boolean(state.pinDropDoubleClickSubmit);
     if (document.body && document.body.classList) {
       document.body.classList.toggle("perf-lite", Boolean(state.perfLiteMode));
     }
@@ -3733,8 +3794,8 @@ function bindAllUIEvents() {
       const sp = bBtn.querySelector("span") || bBtn;
       sp.textContent = `🗺️ 區界: ${state.showDistrictBorders ? "開" : "關"}`;
       bBtn.className = state.showDistrictBorders
-        ? "apple-glass-pill px-2 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold text-emerald-300 border border-emerald-500/35 bg-emerald-500/15 hover:bg-emerald-500/25 transition flex items-center gap-1 whitespace-nowrap"
-        : "apple-glass-pill px-2 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-slate-400 border border-slate-700 hover:bg-slate-800 transition flex items-center gap-1 whitespace-nowrap";
+        ? "apple-glass-pill px-2 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold text-slate-100 border border-slate-600/90 bg-slate-800/90 hover:bg-slate-700/90 transition flex items-center gap-1 whitespace-nowrap"
+        : "apple-glass-pill px-2 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-slate-400 border border-slate-700/80 hover:bg-slate-800 transition flex items-center gap-1 whitespace-nowrap";
     }
     const chkModalB = document.getElementById("chk-modal-borders");
     if (chkModalB) chkModalB.checked = Boolean(state.showDistrictBorders);
@@ -3749,7 +3810,7 @@ function bindAllUIEvents() {
     if (audioIcon) audioIcon.textContent = state.soundEnabled ? "🔊" : "🔇";
     if (audioBtn) {
       audioBtn.className = state.soundEnabled
-        ? "px-2 py-1 sm:py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-xs font-bold text-sky-400 border border-sky-500/40 flex items-center justify-center transition"
+        ? "px-2 py-1 sm:py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-xs font-bold text-white border border-slate-500 flex items-center justify-center transition"
         : "px-2 py-1 sm:py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-xs font-bold text-slate-300 border border-slate-700 flex items-center justify-center transition";
     }
   };
@@ -3786,7 +3847,9 @@ function bindAllUIEvents() {
     state.minPolygonPixelSize = 22;
     state.perfLiteMode = true;
     state.leaderLineMode = "smart";
+    state.pinDropDoubleClickSubmit = false;
     syncDisplayPrefsUI();
+    if (typeof syncPinDropDoubleClickZoom === "function") syncPinDropDoubleClickZoom();
     if (typeof saveDeviceDisplayPrefs === "function") saveDeviceDisplayPrefs();
     if (typeof refreshMapTypographyScale === "function") refreshMapTypographyScale();
     else renderSmartLabelsAndLeaderLines();

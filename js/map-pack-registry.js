@@ -225,6 +225,86 @@ function _mergeFeatureGeometriesToMultiPolygon(features) {
   return { type: "MultiPolygon", coordinates: polys };
 }
 
+function _buildTaiwanCountyGeoMap(norm) {
+  const byCountyGeoFeat = new Map();
+  if (!norm || !norm.countiesGeo || !Array.isArray(norm.countiesGeo.features)) return byCountyGeoFeat;
+  const adminList = typeof TAIWAN_ADMIN_DATA !== "undefined" ? TAIWAN_ADMIN_DATA : [];
+  const normName = (s) => (typeof normTw === "function" ? normTw(s) : String(s || "").trim().replace(/台/g, "臺"));
+  norm.countiesGeo.features.forEach((f) => {
+    if (!f || !f.geometry) return;
+    const p = f.properties || {};
+    const rawC = p.COUNTYNAME || p.county || p.COUNTY || p.name || "";
+    const cCode = String(p.COUNTYCODE || p.COUNTYID || "");
+    const cNorm = normName(rawC);
+    const matched = adminList.find((c) => normName(c.name) === cNorm || (cCode && c.code === cCode));
+    if (matched) {
+      byCountyGeoFeat.set(matched.name, f);
+    }
+  });
+  return byCountyGeoFeat;
+}
+
+function _resolveTaiwanTierGeometry(it, norm, byCountyGeoFeat, byCountyTownFeats) {
+  if (!it || !norm) return null;
+  const memberCounties = Array.isArray(it._memberCounties) ? it._memberCounties : [];
+
+  // 1. Country tier: prefer dissolved nationGeo directly (zero internal borders!)
+  if (it._tierKind === "country") {
+    if (norm.nationGeo && Array.isArray(norm.nationGeo.features) && norm.nationGeo.features.length > 0) {
+      const f0 = norm.nationGeo.features[0];
+      if (f0 && f0.geometry) return f0.geometry;
+    }
+    if (byCountyGeoFeat && byCountyGeoFeat.size > 0) {
+      return _mergeFeatureGeometriesToMultiPolygon(Array.from(byCountyGeoFeat.values()));
+    }
+    return norm.townsGeo ? _mergeFeatureGeometriesToMultiPolygon(norm.townsGeo.features) : null;
+  }
+
+  // 2. Single county / special municipality: prefer clean dissolved county polygon from countiesGeo (zero internal township borders!)
+  if (memberCounties.length === 1 && byCountyGeoFeat && byCountyGeoFeat.has(memberCounties[0])) {
+    const cf = byCountyGeoFeat.get(memberCounties[0]);
+    if (cf && cf.geometry) return cf.geometry;
+  }
+
+  // 3. Multi-county province tier: try topojson.merge on rawTopology.objects.counties to dissolve internal borders cleanly
+  if (
+    memberCounties.length > 1 &&
+    norm.rawTopology &&
+    norm.rawTopology.objects &&
+    norm.rawTopology.objects.counties &&
+    typeof topojson !== "undefined" &&
+    typeof topojson.merge === "function"
+  ) {
+    try {
+      const adminList = typeof TAIWAN_ADMIN_DATA !== "undefined" ? TAIWAN_ADMIN_DATA : [];
+      const normName = (s) => (typeof normTw === "function" ? normTw(s) : String(s || "").trim().replace(/台/g, "臺"));
+      const memberSet = new Set(memberCounties.map(normName));
+      const memberCodes = new Set(adminList.filter((c) => memberSet.has(normName(c.name))).map((c) => c.code));
+      const geoms = (norm.rawTopology.objects.counties.geometries || []).filter((g) => {
+        const p = (g && g.properties) || {};
+        const rawC = p.COUNTYNAME || p.county || p.COUNTY || p.name || "";
+        const cCode = String(p.COUNTYCODE || p.COUNTYID || "");
+        return memberSet.has(normName(rawC)) || (cCode && memberCodes.has(cCode));
+      });
+      if (geoms.length > 0) {
+        const dissolved = topojson.merge(norm.rawTopology, geoms);
+        if (dissolved) return dissolved;
+      }
+    } catch (_) {}
+  }
+
+  // 4. Fallback: merge clean county features first (no township lines), then town features if countiesGeo unavailable
+  if (memberCounties.length > 0 && byCountyGeoFeat && byCountyGeoFeat.size > 0) {
+    const cFeats = memberCounties.map((cn) => byCountyGeoFeat.get(cn)).filter(Boolean);
+    if (cFeats.length > 0) return _mergeFeatureGeometriesToMultiPolygon(cFeats);
+  }
+  const srcTownFeats = [];
+  memberCounties.forEach((cn) => {
+    if (byCountyTownFeats && byCountyTownFeats.has(cn)) srcTownFeats.push(...byCountyTownFeats.get(cn));
+  });
+  return _mergeFeatureGeometriesToMultiPolygon(srcTownFeats);
+}
+
 function _buildTaiwanTierItems(levels, opts = {}) {
   const hasRoc = Boolean(opts.hasRoc);
   const hasWorld = Boolean(opts.hasWorld);
@@ -666,12 +746,45 @@ function buildLeveledSinglePack(basePack, st = null) {
   const itemById = new Map(items.map((it) => [it.id, it]));
   const supportedDiffs = getSupportedDifficultiesForPack(pid, st, [pid]);
   const hasTwTowns = pid === "tw_modern" && levels.includes("town");
+  let customUnitLabels = basePack.unitLabels;
+  if (pid === "tw_modern" && !hasTwTowns) {
+    if (levels.length === 1 && levels[0] === "county") {
+      customUnitLabels = {
+        group: "縣市",
+        item: "縣市",
+        itemShort: "縣市",
+        fullScopeLabel: `全台 ${items.length} 縣市`
+      };
+    } else if (levels.length === 1 && levels[0] === "province") {
+      customUnitLabels = {
+        group: "省級",
+        item: "省與直轄市",
+        itemShort: "區",
+        fullScopeLabel: `現代臺灣省級 ${items.length} 區`
+      };
+    } else if (levels.length === 1 && levels[0] === "country") {
+      customUnitLabels = {
+        group: "國家",
+        item: "國家",
+        itemShort: "國",
+        fullScopeLabel: "臺灣（國家層級）"
+      };
+    } else {
+      customUnitLabels = {
+        group: "行政區",
+        item: "行政區",
+        itemShort: "區",
+        fullScopeLabel: `臺灣多層級 ${items.length} 區`
+      };
+    }
+  }
 
   const wrapped = normalizeMapPackDefinition({
     ...basePack,
     _isLeveledWrapper: true,
     _activeLevels: [...levels],
     hierarchyDepth: hasTwTowns ? 2 : 1,
+    unitLabels: customUnitLabels,
     features: {
       ...(basePack.features || {}),
       supportsMasterHierarchy: supportedDiffs.includes("master_hierarchy"),
@@ -705,8 +818,9 @@ function buildLeveledSinglePack(basePack, st = null) {
       if (!norm || !norm.townsGeo || !Array.isArray(norm.townsGeo.features)) return norm;
 
       if (pid === "tw_modern" && !levels.includes("town")) {
-        // Aggregate modern Taiwan polygons to county / province / country level cleanly!
+        // Use clean dissolved county / province / nation polygons (no internal township borders!)
         const synthFeatures = [];
+        const byCountyGeoFeat = _buildTaiwanCountyGeoMap(norm);
         const byCountyFeats = new Map();
         norm.townsGeo.features.forEach((f) => {
           const tObj = typeof basePack.matchFeatureToItem === "function" ? basePack.matchFeatureToItem(f.properties, f) : null;
@@ -716,15 +830,7 @@ function buildLeveledSinglePack(basePack, st = null) {
         });
         items.forEach((it) => {
           if (it._isCoarserOverlay) return;
-          let srcFeats = [];
-          if (Array.isArray(it._memberCounties)) {
-            it._memberCounties.forEach((cn) => {
-              if (byCountyFeats.has(cn)) srcFeats.push(...byCountyFeats.get(cn));
-            });
-          } else if (it._tierKind === "country") {
-            srcFeats = norm.townsGeo.features;
-          }
-          const mergedGeom = _mergeFeatureGeometriesToMultiPolygon(srcFeats);
+          const mergedGeom = _resolveTaiwanTierGeometry(it, norm, byCountyGeoFeat, byCountyFeats);
           if (mergedGeom) {
             synthFeatures.push({
               type: "Feature",
@@ -735,7 +841,7 @@ function buildLeveledSinglePack(basePack, st = null) {
         });
         return {
           townsGeo: { type: "FeatureCollection", features: synthFeatures },
-          countiesGeo: norm.countiesGeo || null
+          countiesGeo: levels.includes("county") ? (norm.countiesGeo || null) : null
         };
       }
 
@@ -1253,7 +1359,8 @@ function buildCompositeMapPack(rawPackIds) {
             : (rawTopo.townsGeo ? rawTopo : null);
         if (norm && norm.townsGeo && Array.isArray(norm.townsGeo.features)) {
           if (id === "tw_modern" && !levels.includes("town")) {
-            // Aggregate modern Taiwan polygons to county / modern province (+六都) / country level
+            // Use clean dissolved county / modern province (+六都) / nation polygons
+            const byCountyGeoFeat = _buildTaiwanCountyGeoMap(norm);
             const byCountyFeats = new Map();
             norm.townsGeo.features.forEach((f) => {
               const tObj = typeof mp.matchFeatureToItem === "function" ? mp.matchFeatureToItem(f.properties, f) : null;
@@ -1263,15 +1370,7 @@ function buildCompositeMapPack(rawPackIds) {
             });
             mergedItems.forEach((it) => {
               if (it._sourcePackId !== "tw_modern" || it._isCoarserOverlay) return;
-              let srcFeats = [];
-              if (Array.isArray(it._memberCounties)) {
-                it._memberCounties.forEach((cn) => {
-                  if (byCountyFeats.has(cn)) srcFeats.push(...byCountyFeats.get(cn));
-                });
-              } else if (it._tierKind === "country") {
-                srcFeats = norm.townsGeo.features;
-              }
-              const mergedGeom = _mergeFeatureGeometriesToMultiPolygon(srcFeats);
+              const mergedGeom = _resolveTaiwanTierGeometry(it, norm, byCountyGeoFeat, byCountyFeats);
               if (mergedGeom) {
                 mergedTownFeatures.push({
                   type: "Feature",
@@ -1305,7 +1404,12 @@ function buildCompositeMapPack(rawPackIds) {
             });
           }
         }
-        if (norm && norm.countiesGeo && Array.isArray(norm.countiesGeo.features)) {
+        if (
+          norm &&
+          norm.countiesGeo &&
+          Array.isArray(norm.countiesGeo.features) &&
+          (id !== "tw_modern" || levels.includes("town") || levels.includes("county"))
+        ) {
           norm.countiesGeo.features.forEach((cf) => {
             if (!cf) return;
             mergedCountyFeatures.push({

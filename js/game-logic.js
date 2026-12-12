@@ -228,9 +228,27 @@ function syncScopeWithPackOptions(includeNewlyEnabledMicrostates = false) {
   );
 }
 
+function isGroupNameDirectlyQuizzed(countyName) {
+  if (!countyName) return false;
+  if (state.difficulty === "county_only") return true;
+  const items = _activeItems();
+  const groupItems = items.filter((t) => t && t.countyName === countyName);
+  if (groupItems.length === 0) return false;
+  return groupItems.some(
+    (t) =>
+      Boolean(t._isSyntheticTier) &&
+      (t._tierKind === "county" || t._tierKind === "municipality" || t._tierKind === "province") &&
+      (t.townName === countyName || t.fullCountyTown === countyName)
+  );
+}
+
 function isCountyRevealed(countyName) {
   const vState = typeof getActiveViewState === "function" ? getActiveViewState() : state;
-  if (_isSingleLayer() || state.difficulty === "casual" || state.difficulty === "hard_suffix") return true;
+  if (state.playMode === "study") return true;
+  const directGroupAnswer = isGroupNameDirectlyQuizzed(countyName);
+  if (!directGroupAnswer && (_isSingleLayer() || state.difficulty === "casual" || state.difficulty === "hard_suffix")) {
+    return true;
+  }
   if (vState.isGameOver) {
     const isLimitedRound = typeof isLimitedQuestionRoundActive === "function" && isLimitedQuestionRoundActive();
     if (!isLimitedRound) return true;
@@ -240,6 +258,15 @@ function isCountyRevealed(countyName) {
     );
   }
   if (vState.unlockedCounties.has(countyName)) return true;
+  if (directGroupAnswer) {
+    return _activeItems().some(
+      (t) =>
+        t.countyName === countyName &&
+        Boolean(t._isSyntheticTier) &&
+        (t.townName === countyName || t.fullCountyTown === countyName) &&
+        vState.unlockedTowns.has(t.id)
+    );
+  }
   if (state.difficulty === "hard_full") {
     return _activeItems().some((t) => t.countyName === countyName && vState.unlockedTowns.has(t.id));
   }
@@ -1734,6 +1761,9 @@ function ensureSatelliteQuizEnvironment() {
   }
   if (typeof countyBorderLayerGroup !== "undefined" && countyBorderLayerGroup && map && map.hasLayer(countyBorderLayerGroup)) {
     map.removeLayer(countyBorderLayerGroup);
+  }
+  if (typeof renderDisputedBordersLayer === "function") {
+    renderDisputedBordersLayer();
   }
   state.satelliteActiveQuestionStyle =
     typeof resolveSatelliteQuestionStyle === "function"

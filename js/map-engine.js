@@ -658,7 +658,13 @@ function initMap() {
   });
 
   map.on("dblclick", (ev) => {
-    if (state.playMode === "pin_drop" && typeof handlePinDropMapDoubleClick === "function" && ev && ev.latlng) {
+    if (
+      state.playMode === "pin_drop" &&
+      state.pinDropDoubleClickSubmit === true &&
+      typeof handlePinDropMapDoubleClick === "function" &&
+      ev &&
+      ev.latlng
+    ) {
       if (ev.originalEvent && typeof ev.originalEvent.preventDefault === "function") {
         ev.originalEvent.preventDefault();
       }
@@ -1528,6 +1534,9 @@ function unlockMapViewportToPack(options = {}) {
         refreshAllPolygonStyles();
       }
     }
+    if (typeof renderDisputedBordersLayer === "function") {
+      renderDisputedBordersLayer();
+    }
   }
   return true;
 }
@@ -1547,8 +1556,8 @@ function syncHistoricalBasemapControlUI() {
     if (allowed) {
       const isCurrent = state.mapLayer === "historical";
       histBtn.className = isCurrent
-        ? "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition bg-amber-500 text-slate-950 shadow whitespace-nowrap"
-        : "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-amber-200 hover:text-white whitespace-nowrap";
+        ? "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition bg-slate-700 text-white border border-slate-500/80 shadow whitespace-nowrap"
+        : "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-slate-300 hover:text-white whitespace-nowrap";
     }
   }
   if (!allowed && state.mapLayer === "historical" && typeof setMapBaseLayer === "function") {
@@ -1719,11 +1728,11 @@ function setMapBaseLayer(layerKey, forceBypassLock = false) {
       (btnLayer === "satellite" && (layerKey === "satellite_night" || layerKey === "satellite_hybrid"));
     if (btnLayer === "historical") {
       btn.className = isCurrent
-        ? "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition bg-amber-500 text-slate-950 shadow whitespace-nowrap"
-        : "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-amber-200 hover:text-white whitespace-nowrap";
+        ? "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition bg-slate-700 text-white border border-slate-500/80 shadow whitespace-nowrap"
+        : "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-slate-300 hover:text-white whitespace-nowrap";
     } else {
       btn.className = isCurrent
-        ? "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition bg-sky-500 text-white shadow whitespace-nowrap"
+        ? "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition bg-slate-700 text-white border border-slate-500/80 shadow whitespace-nowrap"
         : "layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-slate-300 hover:text-white whitespace-nowrap";
     }
   });
@@ -1756,7 +1765,10 @@ async function loadRealTaiwanTopoJSON(options = {}) {
         const countiesGeo = topo.objects.counties
           ? topojson.feature(topo, topo.objects.counties)
           : null;
-        const bundle = { townsGeo, countiesGeo };
+        const nationGeo = topo.objects.nation
+          ? topojson.feature(topo, topo.objects.nation)
+          : null;
+        const bundle = { townsGeo, countiesGeo, nationGeo, rawTopology: topo };
         setCachedPackTopoData("tw_modern", bundle);
         if (!skipRebuild && (!state.activeMapPackId || state.activeMapPackId === "tw_modern")) {
           rebuildMapLayers(bundle);
@@ -1900,11 +1912,13 @@ function _normalizePackTopoInput(rawTopoData, pack) {
   if (rawTopoData.townsGeo || rawTopoData.regionsGeo) {
     return {
       townsGeo: rawTopoData.townsGeo || rawTopoData.regionsGeo,
-      countiesGeo: rawTopoData.countiesGeo || rawTopoData.groupsGeo || null
+      countiesGeo: rawTopoData.countiesGeo || rawTopoData.groupsGeo || null,
+      nationGeo: rawTopoData.nationGeo || null,
+      rawTopology: rawTopoData.rawTopology || null
     };
   }
   if (rawTopoData.type === "FeatureCollection") {
-    return { townsGeo: rawTopoData, countiesGeo: null };
+    return { townsGeo: rawTopoData, countiesGeo: null, nationGeo: null, rawTopology: null };
   }
   if (rawTopoData.type === "Topology" && rawTopoData.objects) {
     const keys = (pack && pack.topoObjectKeys) || {};
@@ -1912,7 +1926,9 @@ function _normalizePackTopoInput(rawTopoData, pack) {
     const groupKey = keys.groups || (rawTopoData.objects.counties ? "counties" : null);
     return {
       townsGeo: itemKey && rawTopoData.objects[itemKey] ? _decodeTopologyToFeatureCollection(rawTopoData, rawTopoData.objects[itemKey]) : null,
-      countiesGeo: groupKey && rawTopoData.objects[groupKey] ? _decodeTopologyToFeatureCollection(rawTopoData, rawTopoData.objects[groupKey]) : null
+      countiesGeo: groupKey && rawTopoData.objects[groupKey] ? _decodeTopologyToFeatureCollection(rawTopoData, rawTopoData.objects[groupKey]) : null,
+      nationGeo: rawTopoData.objects.nation ? _decodeTopologyToFeatureCollection(rawTopoData, rawTopoData.objects.nation) : null,
+      rawTopology: rawTopoData
     };
   }
   return null;
@@ -1923,7 +1939,10 @@ function rebuildMapLayers(topoData) {
   const packId = activePack ? activePack.id : "tw_modern";
   const normalizedTopo = topoData ? _normalizePackTopoInput(topoData, activePack) : getCachedPackTopoData(packId);
   if (normalizedTopo) {
-    setCachedPackTopoData(packId, normalizedTopo);
+    const isDerivedPack = Boolean(activePack && (activePack._isLeveledWrapper || activePack.isComposite));
+    if (!isDerivedPack) {
+      setCachedPackTopoData(packId, normalizedTopo);
+    }
     loadedTopoData = normalizedTopo;
   } else {
     loadedTopoData = null;
@@ -2249,7 +2268,7 @@ function rebuildMapLayers(topoData) {
       if (spans[0]) spans[0].className = "w-1.5 h-1.5 rounded-full bg-emerald-400";
       if (spans[1]) {
         spans[1].textContent =
-          packId === "tw_modern"
+          packId === "tw_modern" && (!activePack || !activePack._isLeveledWrapper)
             ? "368 鄉鎮真實邊界就緒"
             : `${activeItems.length} ${uLabels.item}地圖邊界就緒`;
       }
@@ -2265,7 +2284,11 @@ function bindPolygonEvents(layer, townObj) {
     handlePolygonClick(townObj, ev);
   });
   layer.on("dblclick", (ev) => {
-    if (state.playMode === "pin_drop" && typeof handlePinDropMapDoubleClick === "function") {
+    if (
+      state.playMode === "pin_drop" &&
+      state.pinDropDoubleClickSubmit === true &&
+      typeof handlePinDropMapDoubleClick === "function"
+    ) {
       if (ev && ev.originalEvent && typeof ev.originalEvent.preventDefault === "function") {
         ev.originalEvent.preventDefault();
       }
@@ -2495,6 +2518,23 @@ function renderDisputedBordersLayer(pack = null) {
   if (!activePack || !activePack.disputedBordersGeo) return;
   const opts = (typeof state !== "undefined" && state && state.packOptions) || {};
   if (opts.showDisputedBorders === false) return;
+  const isNoBorderQuizMode =
+    typeof state !== "undefined" &&
+    state &&
+    (state.playMode === "satellite_quiz" || state.playMode === "pin_drop");
+  const isFinished = Boolean(
+    typeof state !== "undefined" &&
+      state &&
+      (state.isGameOver || (state.pinDrop && state.pinDrop.phase === "finished"))
+  );
+  if (
+    isNoBorderQuizMode &&
+    !isFinished &&
+    !state.showDistrictBorders &&
+    opts.showDisputedBordersInNoBorderMode !== true
+  ) {
+    return;
+  }
   const excludeMongolia = opts.rocTerritoryVariant === "no_mongolia";
   const features = Array.isArray(activePack.disputedBordersGeo.features)
     ? activePack.disputedBordersGeo.features.filter((f) => !(excludeMongolia && f && f.properties && f.properties.id === "tannu_uriankhai"))

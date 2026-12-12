@@ -77,7 +77,7 @@
         <button id="btn-top-give-up" type="button" class="px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 border border-rose-500/40 text-[10px] sm:text-[11px] font-bold transition whitespace-nowrap" data-tip="結束本局作答並在地圖上揭曉所有未解鎖答案">
           🏳️ 結束看答案
         </button>
-        <button id="btn-top-study" type="button" class="px-2 py-0.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-500/40 text-[10px] sm:text-[11px] font-bold transition whitespace-nowrap" data-tip="背題模式：不需作答，直接以正常顏色顯示所選範圍所有答案（支援即時切換範圍與題庫）">
+        <button id="btn-top-study" type="button" class="px-2 py-0.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[10px] sm:text-[11px] font-bold transition whitespace-nowrap" data-tip="背題模式：不需作答，直接以正常顏色顯示所選範圍所有答案（支援即時切換範圍與題庫）">
           📖 背題
         </button>
       </div>
@@ -103,14 +103,14 @@
         </button>
 
         <!-- Mode Settings Button (Shared Single-Player & Room Mode Config Window) -->
-        <button id="btn-open-scope" type="button" class="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-[11px] sm:text-xs font-extrabold text-sky-200 border border-sky-500/40 flex items-center gap-1 transition shadow-sm whitespace-nowrap" data-tip="開啟模式與題庫設定（簡易設定 / 進階設定）">
+        <button id="btn-open-scope" type="button" class="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-[11px] sm:text-xs font-extrabold text-slate-100 border border-slate-700 flex items-center gap-1 transition shadow-sm whitespace-nowrap" data-tip="開啟模式與題庫設定（簡易設定 / 進階設定）">
           <span>⚙️</span>
           <span class="text-white">模式設定</span>
-          <span id="scope-summary-label" class="hidden lg:inline text-sky-300 text-[11px]">全台 368 區</span>
-          <span id="current-mode-pill" class="hidden xl:inline text-amber-300 text-[10px]">休閒</span>
+          <span id="scope-summary-label" class="hidden lg:inline text-slate-300 text-[11px]">全台 368 區</span>
+          <span id="current-mode-pill" class="hidden xl:inline text-slate-400 text-[10px]">休閒</span>
         </button>
 
-        <button id="btn-open-perf" type="button" class="px-2 py-1 sm:py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/30 text-xs font-bold text-amber-300 border border-amber-500/35 flex items-center justify-center transition" data-tip="顯示優化、標籤數量與移動跟隨設定">
+        <button id="btn-open-perf" type="button" class="px-2 py-1 sm:py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-xs font-bold text-slate-300 border border-slate-700 flex items-center justify-center transition" data-tip="顯示優化、標籤數量、操作習慣與移動跟隨設定">
           <span>⚡</span>
         </button>
 
@@ -118,7 +118,7 @@
           <span id="audio-toggle-icon">🔇</span>
         </button>
 
-        <button id="btn-pwa-install" type="button" class="hidden px-2 py-1 sm:py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-xs font-bold text-emerald-300 border border-emerald-500/40 flex items-center justify-center transition" aria-label="加入主畫面" data-tip="將 GeoMaster TW 加到手機桌面（無網址列獨立視窗）">
+        <button id="btn-pwa-install" type="button" class="hidden px-2 py-1 sm:py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 flex items-center justify-center transition" aria-label="加入主畫面" data-tip="將 GeoMaster TW 加到手機桌面（無網址列獨立視窗）">
           <span>📲</span>
         </button>
 
@@ -167,7 +167,7 @@
         <!-- TOP FLOATING BAR: MAP LAYERS -->
         <div id="map-top-layer-bar" class="absolute top-2.5 left-2.5 right-2.5 sm:right-auto z-[450] flex flex-wrap items-center gap-1.5 pointer-events-none">
           <div id="layer-switcher-pill" class="apple-glass-pill rounded-2xl p-1 flex items-center gap-0.5 sm:gap-1 pointer-events-auto max-w-full overflow-x-auto no-scrollbar">
-            <button type="button" data-layer="vector" class="layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition bg-sky-500 text-white shadow whitespace-nowrap">
+            <button type="button" data-layer="vector" class="layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition bg-slate-700 text-white border border-slate-500/80 shadow whitespace-nowrap">
               純淨向量
             </button>
             <button type="button" data-layer="terrain" class="layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-slate-300 hover:text-white whitespace-nowrap">
@@ -176,7 +176,7 @@
             <button type="button" data-layer="satellite" class="layer-btn px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-slate-300 hover:text-white whitespace-nowrap">
               衛星影像
             </button>
-            <button id="btn-layer-historical" type="button" data-layer="historical" class="layer-btn hidden px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-amber-200 hover:text-white whitespace-nowrap" data-tip="彩蛋：中研院人社中心 CCTS 1947 中華民國新地圖歷史掛圖底圖（看答案／背題專屬）">
+            <button id="btn-layer-historical" type="button" data-layer="historical" class="layer-btn hidden px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-semibold transition text-slate-300 hover:text-white whitespace-nowrap" data-tip="彩蛋：中研院人社中心 CCTS 1947 中華民國新地圖歷史掛圖底圖（看答案／背題專屬）">
               📜 歷史掛圖
             </button>
           </div>
@@ -188,19 +188,19 @@
           <div class="flex flex-wrap items-center gap-1 pointer-events-auto">
             <div id="map-rail-control-pill" class="apple-glass-pill rounded-xl p-0.5 flex items-center gap-0.5 border border-slate-700/80">
               <button id="btn-toggle-rail" type="button" class="px-2 py-1 rounded-lg text-[11px] sm:text-xs font-medium text-slate-300 hover:bg-slate-800 transition flex items-center gap-1 whitespace-nowrap" data-tip="切換：關閉 ➔ 純軌道路網 ➔ 完整路網">
-                <i data-lucide="train-front" class="w-3.5 h-3.5 text-amber-400"></i>
+                <i data-lucide="train-front" class="w-3.5 h-3.5 text-slate-400"></i>
                 <span>路網疊圖: 關</span>
               </button>
-              <button id="btn-open-transport-cfg" type="button" class="px-1.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/30 transition whitespace-nowrap" data-tip="自訂要顯示的鐵道、捷運、輕軌與公路">
+              <button id="btn-open-transport-cfg" type="button" class="px-1.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition whitespace-nowrap" data-tip="自訂要顯示的鐵道、捷運、輕軌與公路">
                 ⚙️ 選線
               </button>
             </div>
 
-            <button id="btn-toggle-borders" type="button" class="apple-glass-pill px-2 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold text-emerald-300 border border-emerald-500/35 bg-emerald-500/15 hover:bg-emerald-500/25 transition flex items-center gap-1 whitespace-nowrap" data-tip="開關行政區界線顯示">
+            <button id="btn-toggle-borders" type="button" class="apple-glass-pill px-2 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold text-slate-100 border border-slate-600/90 bg-slate-800/90 hover:bg-slate-700/90 transition flex items-center gap-1 whitespace-nowrap" data-tip="開關行政區界線顯示">
               <span>🗺️ 區界: 開</span>
             </button>
 
-            <button id="btn-leader-mode" type="button" class="apple-glass-pill px-2 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-sky-300 border border-sky-500/30 hover:bg-sky-500/20 transition flex items-center gap-1 whitespace-nowrap" data-tip="切換放大內嵌文字與外圍拉線標註模式">
+            <button id="btn-leader-mode" type="button" class="apple-glass-pill px-2 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-medium text-slate-300 border border-slate-700 hover:bg-slate-800 transition flex items-center gap-1 whitespace-nowrap" data-tip="切換放大內嵌文字與外圍拉線標註模式">
               <i data-lucide="git-commit-horizontal" class="w-3.5 h-3.5"></i>
               <span id="leader-mode-label">標註: 智慧內嵌+拉線</span>
             </button>
@@ -211,10 +211,10 @@
         <div id="map-right-jump-bar" class="absolute top-20 sm:top-16 right-2.5 z-[440] flex flex-col items-end gap-1.5 pointer-events-none">
           <div class="apple-glass-pill rounded-2xl p-1 sm:p-1.5 flex flex-col gap-1 pointer-events-auto shadow-lg max-w-[260px] sm:max-w-[280px]">
             <div class="flex items-center justify-end gap-1">
-              <button id="btn-view-all" type="button" class="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-sky-500/25 hover:bg-sky-500 text-sky-200 hover:text-white border border-sky-400/40 transition flex items-center justify-center gap-1 whitespace-nowrap" data-tip="縮回整幅地圖全覽位置">
+              <button id="btn-view-all" type="button" class="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 transition flex items-center justify-center gap-1 whitespace-nowrap" data-tip="縮回整幅地圖全覽位置">
                 <span>🔄 縮回全台灣</span>
               </button>
-              <button id="btn-mobile-jump-toggle" type="button" class="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold bg-slate-800/95 hover:bg-slate-700 text-amber-300 border border-slate-700 transition whitespace-nowrap flex items-center gap-1" data-tip="展開/收合區域與縣市快速跳轉">
+              <button id="btn-mobile-jump-toggle" type="button" class="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold bg-slate-800/95 hover:bg-slate-700 text-slate-200 border border-slate-700 transition whitespace-nowrap flex items-center gap-1" data-tip="展開/收合區域與縣市快速跳轉">
                 <span>🧭 跳轉</span>
               </button>
             </div>
@@ -270,21 +270,21 @@
             </div>
             <div class="flex flex-wrap items-center gap-1.5 pl-4">
               <div id="target-dir-group" class="flex items-center bg-slate-900/90 rounded-lg p-0.5 border border-slate-700" data-tip="指定模式下點擊按鈕移動至相鄰未解鎖區塊或車站">
-                <button id="btn-dir-w" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-700 text-xs font-bold text-sky-300" title="往西移至相鄰目標 (←)">←</button>
-                <button id="btn-dir-n" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-700 text-xs font-bold text-sky-300" title="往北移至相鄰目標 (↑)">↑</button>
-                <button id="btn-dir-s" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-700 text-xs font-bold text-sky-300" title="往南移至相鄰目標 (↓)">↓</button>
-                <button id="btn-dir-e" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-700 text-xs font-bold text-sky-300" title="往東移至相鄰目標 (→)">→</button>
+                <button id="btn-dir-w" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-700 text-xs font-bold text-slate-200" title="往西移至相鄰目標 (←)">←</button>
+                <button id="btn-dir-n" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-700 text-xs font-bold text-slate-200" title="往北移至相鄰目標 (↑)">↑</button>
+                <button id="btn-dir-s" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-700 text-xs font-bold text-slate-200" title="往南移至相鄰目標 (↓)">↓</button>
+                <button id="btn-dir-e" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-700 text-xs font-bold text-slate-200" title="往東移至相鄰目標 (→)">→</button>
               </div>
-              <button id="btn-target-reveal-outline" type="button" class="hidden px-2 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 text-[11px] font-bold text-sky-200 border border-sky-400/50 transition whitespace-nowrap" data-tip="於衛星地圖上顯示目標行政區邊界輪廓（衛星提示 Level 1）">
+              <button id="btn-target-reveal-outline" type="button" class="hidden px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 border border-slate-600 transition whitespace-nowrap" data-tip="於衛星地圖上顯示目標行政區邊界輪廓（衛星提示 Level 1）">
                 👁️ 顯示輪廓
               </button>
-              <button id="btn-target-hint" type="button" class="hidden px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-amber-300 border border-amber-500/30 transition whitespace-nowrap" data-tip="查看目標提示（需於設定中開啟允許提示）">
+              <button id="btn-target-hint" type="button" class="hidden px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-600 transition whitespace-nowrap" data-tip="查看目標提示（需於設定中開啟允許提示）">
                 提示
               </button>
-              <button id="btn-target-pass" type="button" class="hidden px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] transition whitespace-nowrap" data-tip="略過此題（計為未答出並進入下一題）">
+              <button id="btn-target-pass" type="button" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 font-bold text-[11px] transition whitespace-nowrap" data-tip="略過此題（計為未答出並進入下一題）">
                 ⏭️ 略過 Pass
               </button>
-              <button id="btn-target-next" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[11px] transition whitespace-nowrap" data-tip="隨機挑選下一個未解鎖目標">
+              <button id="btn-target-next" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 font-bold text-[11px] transition whitespace-nowrap" data-tip="隨機挑選下一個未解鎖目標">
                 🎲 隨機下個
               </button>
               <button id="btn-target-exit" type="button" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 border border-rose-500/40 font-bold text-[11px] transition whitespace-nowrap" title="退出指定/隨機模式，切回一般自由輸入" data-tip="退出指定/隨機模式，切回一般自由作答模式">
@@ -406,7 +406,7 @@
                 👆 請先在地圖上點擊放置預覽圖釘
               </div>
               <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                <button id="btn-pindrop-finish-endless" type="button" class="hidden px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/50 font-bold text-xs transition whitespace-nowrap">
+                <button id="btn-pindrop-finish-endless" type="button" class="hidden px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 border border-rose-500/40 font-bold text-xs transition whitespace-nowrap">
                   🏁 結束並結算
                 </button>
                 <button id="btn-pindrop-confirm" type="button" disabled class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm shadow-lg transition whitespace-nowrap">
@@ -415,10 +415,10 @@
                 <button id="btn-pindrop-next" type="button" class="hidden px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs sm:text-sm shadow-lg transition whitespace-nowrap">
                   ➡️ 下一題 (Space / Enter)
                 </button>
-                <button id="btn-pindrop-view-summary" type="button" class="hidden px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/50 font-bold text-xs transition whitespace-nowrap">
+                <button id="btn-pindrop-view-summary" type="button" class="hidden px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition whitespace-nowrap">
                   🏆 查看結算
                 </button>
-                <button id="btn-pindrop-dock-reconfig" type="button" class="hidden px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition whitespace-nowrap">
+                <button id="btn-pindrop-dock-reconfig" type="button" class="hidden px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition whitespace-nowrap">
                   ⚙️ 重新設定
                 </button>
                 <button id="btn-pindrop-dock-replay" type="button" class="hidden px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs transition shadow-lg whitespace-nowrap">
@@ -433,7 +433,7 @@
                 📖 背題模式：已顯示所選範圍所有答案（正常顏色）
               </div>
               <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                <button id="btn-study-open-scope" type="button" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 border border-sky-400/50 font-bold text-xs transition whitespace-nowrap">
+                <button id="btn-study-open-scope" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition whitespace-nowrap">
                   ⚙️ 切換範圍
                 </button>
                 <button id="btn-study-start-quiz" type="button" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs transition shadow-lg whitespace-nowrap">
@@ -453,13 +453,13 @@
                   <input id="chk-auto-submit" type="checkbox" checked class="rounded bg-slate-800 border-slate-600 text-sky-500 focus:ring-0" />
                   <span>自動判定</span>
                 </label>
-                <button id="btn-study-mode" type="button" class="text-emerald-400 hover:text-emerald-300 font-semibold underline-offset-2 hover:underline transition" data-tip="不需作答，直接以正常顏色查看所選範圍所有答案">
+                <button id="btn-study-mode" type="button" class="text-slate-300 hover:text-white font-semibold underline-offset-2 hover:underline transition" data-tip="不需作答，直接以正常顏色查看所選範圍所有答案">
                   背題
                 </button>
                 <button id="btn-give-up" type="button" class="text-rose-400 hover:text-rose-300 font-semibold underline-offset-2 hover:underline transition">
                   結束看答案
                 </button>
-                <button id="btn-restart" type="button" class="text-sky-400 hover:text-sky-300 font-semibold underline-offset-2 hover:underline transition">
+                <button id="btn-restart" type="button" class="text-slate-300 hover:text-white font-semibold underline-offset-2 hover:underline transition">
                   重新開始
                 </button>
               </div>
@@ -1080,6 +1080,10 @@
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="預設開啟：搶答倒數下依 GeoGuessr 距離分數再加最高 +20% (+1,000 分) 速度加成">
                     <input id="chk-pindrop-countdown-bonus" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-orange-500 accent-orange-400 cursor-pointer" />
                     <span class="font-bold text-orange-200">🔥 倒數計分加成</span>
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="個人設定（預設關閉）：關閉時點兩下會正常放大地圖；開啟後點兩下直接送出座標（僅影響本機，不同步給其他人）">
+                    <input id="chk-pindrop-dblclick-submit" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+                    <span class="font-bold text-slate-200">🖱️ 雙擊直接送出（個人）</span>
                   </label>
                 </div>
                 <div id="pindrop-countdown-sec-row" class="hidden space-y-1.5 pt-1 border-t border-slate-800/80">
@@ -1963,6 +1967,14 @@
         <label class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between cursor-pointer select-none">
           <span class="font-bold text-slate-200">4. 精簡視覺特效模式（關閉毛玻璃模糊）</span>
           <input id="chk-perf-lite" type="checkbox" checked class="w-4 h-4 rounded bg-slate-800 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+        </label>
+
+        <label class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-2 cursor-pointer select-none" data-tip="預設關閉：點兩下改為正常放大地圖；開啟後在標座標模式中點兩下將直接送出座標">
+          <div class="space-y-0.5">
+            <span class="font-bold text-slate-200 block">5. 標座標模式：雙擊地圖直接送出（個人）</span>
+            <span class="text-[11px] text-slate-400 block">關閉時（預設）點兩下會放大地圖，避免誤送座標</span>
+          </div>
+          <input id="chk-perf-pindrop-dblclick" type="checkbox" class="w-4 h-4 shrink-0 rounded bg-slate-800 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
         </label>
       </div>
 

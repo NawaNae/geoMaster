@@ -1017,6 +1017,21 @@ function syncPinDropLayerLockUI() {
   }
 }
 
+function syncPinDropDoubleClickZoom() {
+  if (typeof map === "undefined" || !map || !map.doubleClickZoom) return;
+  const shouldDisableZoom = Boolean(
+    typeof state !== "undefined" &&
+      state &&
+      state.playMode === "pin_drop" &&
+      state.pinDropDoubleClickSubmit === true
+  );
+  if (shouldDisableZoom && typeof map.doubleClickZoom.disable === "function") {
+    map.doubleClickZoom.disable();
+  } else if (!shouldDisableZoom && typeof map.doubleClickZoom.enable === "function") {
+    map.doubleClickZoom.enable();
+  }
+}
+
 function ensurePinDropEnvironment() {
   if (typeof state === "undefined" || state.playMode !== "pin_drop") return;
 
@@ -1049,8 +1064,9 @@ function ensurePinDropEnvironment() {
   } else {
     state.showDistrictBorders = showBorders;
   }
-  if (typeof map !== "undefined" && map && map.doubleClickZoom && typeof map.doubleClickZoom.disable === "function") {
-    map.doubleClickZoom.disable();
+  syncPinDropDoubleClickZoom();
+  if (typeof renderDisputedBordersLayer === "function") {
+    renderDisputedBordersLayer();
   }
 
   // 3. Hide floating hover tooltips & declutter non-applicable Free-Mode toolbar/dashboard controls
@@ -1134,6 +1150,7 @@ function restorePinDropEnvironment() {
   }
   if (typeof updateRoadAndRailwayTileOverlays === "function") updateRoadAndRailwayTileOverlays();
   if (typeof refreshPoiMapLayer === "function") refreshPoiMapLayer();
+  if (typeof renderDisputedBordersLayer === "function") renderDisputedBordersLayer();
   if (typeof refreshAllPolygonStyles === "function") refreshAllPolygonStyles();
   if (typeof updateScoreAndProgressUI === "function") updateScoreAndProgressUI();
   if (typeof setFeedback === "function") {
@@ -1163,6 +1180,7 @@ function startPinDropGame() {
   state.playMode = "pin_drop";
   document.getElementById("modal-pindrop-summary")?.classList.add("hidden");
   if (typeof syncHistoricalBasemapControlUI === "function") syncHistoricalBasemapControlUI();
+  if (typeof renderDisputedBordersLayer === "function") renderDisputedBordersLayer();
   if (typeof syncStudyModeUI === "function") syncStudyModeUI();
 
   const pool = buildPinDropCandidatePool();
@@ -1247,13 +1265,17 @@ function beginPinDropRound() {
         ? `（⏳ ${state.questionCountdownSec || 15}秒一般倒數 · GeoGuessr 距離計分）`
         : `（⚡ ${state.questionCountdownSec || 15}秒倒數搶答${state.pinDropCountdownBonus !== false ? " · 越快越多加成" : ""}）`
       : "";
-    setFeedback(`📍 第 ${state.pinDrop.currentRound} 題：點擊地圖放預覽圖釘或雙擊直接送出${rushNote}`, "info");
+    const actionHint = state.pinDropDoubleClickSubmit
+      ? "點擊地圖放預覽圖釘或雙擊直接送出"
+      : "點擊地圖放預覽圖釘後按確認（雙擊可放大）";
+    setFeedback(`📍 第 ${state.pinDrop.currentRound} 題：${actionHint}${rushNote}`, "info");
   }
   return true;
 }
 
 function handlePinDropMapDoubleClick(latlng) {
   if (typeof state === "undefined" || state.playMode !== "pin_drop") return false;
+  if (state.pinDropDoubleClickSubmit !== true) return false;
   if (state.role === "spectator" || !state.pinDrop || state.pinDrop.phase !== "placing") return false;
   if (!handlePinDropMapClick(latlng)) return false;
   return confirmPinDropGuess();
@@ -1565,6 +1587,7 @@ function finishPinDropGame(reason = "complete") {
   state.isGameOver = true;
   state.finished = true;
   if (typeof syncHistoricalBasemapControlUI === "function") syncHistoricalBasemapControlUI();
+  if (typeof renderDisputedBordersLayer === "function") renderDisputedBordersLayer();
   if (wasPlacing) {
     clearPinDropLayers();
     state.pinDrop.guessLatLng = null;
@@ -1879,7 +1902,9 @@ function updatePinDropBannerAndDockUI() {
     if (pd.phase === "placing") {
       statusEl.textContent = pd.guessLatLng
         ? `📍 預覽座標：${pd.guessLatLng.lat.toFixed(4)}°N, ${pd.guessLatLng.lng.toFixed(4)}°E`
-        : "👆 點擊放預覽圖釘，或雙擊地圖直接送出";
+        : state.pinDropDoubleClickSubmit
+        ? "👆 點擊放預覽圖釘，或雙擊地圖直接送出"
+        : "👆 點擊地圖放預覽圖釘，確認後送出（雙擊可放大）";
     } else if (pd.phase === "revealed" && pd.lastReveal) {
       const r = pd.lastReveal;
       const isPolyReveal = r.kind === "town" || r.kind === "county";

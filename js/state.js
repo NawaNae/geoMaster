@@ -97,7 +97,8 @@ const state = {
     cnAllowSingleCharAlias: false,
     rocTerritoryVariant: "begonia_full",
     includeMunicipalities: true,
-    showDisputedBorders: true
+    showDisputedBorders: true,
+    showDisputedBordersInNoBorderMode: false
   },
   difficulty: "casual",       // 'casual' | 'county_only' | 'hard_suffix' | 'hard_full' | 'master_hierarchy'
   packLevels: {
@@ -199,6 +200,7 @@ const state = {
   minPolygonPixelSize: 22,    // Hide labels for polygons smaller than this when zoomed out
   perfLiteMode: true,         // Disable heavy CSS blurs by default for 60FPS
   mapFontScale: 1.0,          // Global map label font scale multiplier (0.7 - 2.0)
+  pinDropDoubleClickSubmit: false, // Personal pref: default OFF (double-click zooms instead of submitting in pin_drop)
   isImeComposing: false,      // Tracks Windows Bopomofo / IME dotted-underline state!
   selectedCounties: new Set((typeof getActiveGroups === "function" ? getActiveGroups() : TAIWAN_ADMIN_DATA).map((c) => c.name)),
   selectedTownIds: new Set((typeof getActiveItems === "function" ? getActiveItems() : ALL_TOWNS).map((t) => t.id)),
@@ -327,7 +329,8 @@ function saveDeviceDisplayPrefs() {
       showStationNames: Boolean(state.showStationNames),
       hideMrtLinesOnOpenRail: Boolean(state.hideMrtLinesOnOpenRail),
       showRawOpenRailwayTile: Boolean(state.showRawOpenRailwayTile),
-      soundEnabled: Boolean(state.soundEnabled)
+      soundEnabled: Boolean(state.soundEnabled),
+      pinDropDoubleClickSubmit: Boolean(state.pinDropDoubleClickSubmit)
     };
     localStorage.setItem(DISPLAY_PREFS_STORAGE_KEY, JSON.stringify(payload));
   } catch (_) {}
@@ -359,6 +362,7 @@ function loadDeviceDisplayPrefs() {
     if (typeof saved.hideMrtLinesOnOpenRail === "boolean") state.hideMrtLinesOnOpenRail = saved.hideMrtLinesOnOpenRail;
     if (typeof saved.showRawOpenRailwayTile === "boolean") state.showRawOpenRailwayTile = saved.showRawOpenRailwayTile;
     if (typeof saved.soundEnabled === "boolean") state.soundEnabled = saved.soundEnabled;
+    if (typeof saved.pinDropDoubleClickSubmit === "boolean") state.pinDropDoubleClickSubmit = saved.pinDropDoubleClickSubmit;
     return true;
   } catch (_) {
     return false;

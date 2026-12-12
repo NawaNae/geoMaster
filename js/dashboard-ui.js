@@ -782,6 +782,7 @@ function renderCountyProgressSidebar() {
   }
 
   let hiddenCount = 0;
+  let hasDirectGroupQuiz = state.difficulty === "county_only";
   if (scopeCounties.length > 0 && activeSt.length > 0) {
     const regHeader = document.createElement("div");
     regHeader.className = "text-[11px] font-extrabold text-sky-300 uppercase tracking-wider px-1 pt-2";
@@ -790,21 +791,34 @@ function renderCountyProgressSidebar() {
   }
 
   scopeCounties.forEach((c) => {
+    const countyItems = allItems.filter(
+      (t) => t.countyName === c.name && (typeof isTownInScope !== "function" || isTownInScope(t))
+    );
+    if (countyItems.length === 0 && state.difficulty !== "county_only") return;
+    const isDirectGroupAnswer =
+      state.difficulty === "county_only" ||
+      (countyItems.length === 1 &&
+        Boolean(countyItems[0]._isSyntheticTier) &&
+        (countyItems[0].townName === c.name || countyItems[0].fullCountyTown === c.name));
+    if (isDirectGroupAnswer) hasDirectGroupQuiz = true;
+
     const revealed = isCountyRevealed(c.name);
     if (!revealed) {
       hiddenCount++;
       return;
     }
 
-    const countyItems = allItems.filter((t) => t.countyName === c.name);
-    const totalInCounty = (Array.isArray(c.towns) && c.towns.length > 0) ? c.towns.length : countyItems.length;
+    const totalInCounty =
+      countyItems.length > 0
+        ? countyItems.length
+        : (Array.isArray(c.towns) && c.towns.length > 0 ? c.towns.length : 0);
     const unlockedInCounty = countyItems.filter((t) => vState.unlockedTowns.has(t.id)).length;
     const isCountyDone =
       state.difficulty === "county_only"
         ? vState.unlockedCounties.has(c.name)
         : totalInCounty > 0 && unlockedInCounty === totalInCounty;
     const pct =
-      state.difficulty === "county_only"
+      isDirectGroupAnswer
         ? isCountyDone ? 100 : 0
         : totalInCounty > 0
         ? Math.round((unlockedInCounty / totalInCounty) * 100)
@@ -818,14 +832,16 @@ function renderCountyProgressSidebar() {
         subTitle: c.province ? `(${c.province})` : "",
         badgeText: "📍點擊放大",
         badgeClass: "card-badge text-[10px] px-1.5 py-0.2 rounded bg-sky-500/15 text-sky-300 shrink-0",
-        statText: state.difficulty === "county_only" ? (isCountyDone ? "✓ 已解鎖 · 100%" : "0%") : `${unlockedInCounty} / ${totalInCounty} · ${pct}%`,
+        statText: isDirectGroupAnswer
+          ? (isCountyDone ? "✓ 已解鎖 · 100%" : "0%")
+          : `${unlockedInCounty} / ${totalInCounty} · ${pct}%`,
         isDone: isCountyDone,
         pct,
         color,
         borderClass: "p-2.5 rounded-xl bg-slate-900/75 hover:bg-slate-800/80 border border-slate-800 cursor-pointer transition flex flex-col gap-1",
         onClick: () => {
           zoomToCountyCenter(c.name);
-          if (!singleLayer && state.difficulty !== "county_only" && state.difficulty !== "casual" && state.role !== "spectator") {
+          if (!singleLayer && !isDirectGroupAnswer && state.difficulty !== "casual" && state.role !== "spectator") {
             const prefixSelect = document.getElementById("prefix-select");
             const targetVal =
               state.difficulty === "master_hierarchy"
@@ -850,7 +866,11 @@ function renderCountyProgressSidebar() {
       const tEl = frag.querySelector(".locked-title");
       const dEl = frag.querySelector(".locked-desc");
       const groupUnit = isTw ? "縣市" : unitLabels.group;
-      const modeName = state.difficulty === "county_only" ? `${groupUnit}挑戰` : state.difficulty === "master_hierarchy" ? "最難三階解鎖" : "困難全名";
+      const modeName = hasDirectGroupQuiz
+        ? `${groupUnit}挑戰`
+        : state.difficulty === "master_hierarchy"
+        ? "最難三階解鎖"
+        : "困難全名";
       if (tEl) tEl.textContent = `🔒 尚有 ${hiddenCount} 個未解鎖${groupUnit}已隱藏名稱 (防止劇透)`;
       if (dEl) dEl.textContent = `在「${modeName}」模式下，未解鎖的${groupUnit}不會提前顯示於列表；當猜出該${groupUnit}後，即會自動顯示進度並開放點擊放大定位！`;
       container.appendChild(frag);
@@ -921,6 +941,9 @@ function finishGame(reason = "victory") {
     clearSatelliteTargetMarker();
   }
   _dashUnlockViewport({ restoreLayers: false, clearMarker: true });
+  if (typeof renderDisputedBordersLayer === "function") {
+    renderDisputedBordersLayer();
+  }
 
   const allItems = _dashItems();
   const features = _dashFeatures();
@@ -2744,8 +2767,8 @@ function syncStudyModeUI() {
     topStudyBtn.classList.toggle("hidden", inRoomOrSpec);
     topStudyBtn.textContent = isStudy ? "📖 退出背題" : "📖 背題";
     topStudyBtn.className = isStudy
-      ? "px-2 py-0.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 border border-emerald-300 text-[10px] sm:text-[11px] font-black transition whitespace-nowrap shadow"
-      : "px-2 py-0.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-500/40 text-[10px] sm:text-[11px] font-bold transition whitespace-nowrap";
+      ? "px-2 py-0.5 rounded-lg bg-slate-200 hover:bg-white text-slate-950 border border-slate-300 text-[10px] sm:text-[11px] font-black transition whitespace-nowrap shadow"
+      : "px-2 py-0.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[10px] sm:text-[11px] font-bold transition whitespace-nowrap";
   }
   const topGiveUpBtn = document.getElementById("btn-top-give-up");
   if (topGiveUpBtn) {
@@ -2790,6 +2813,9 @@ function applyStudyModeReveals() {
     clearSatelliteTargetMarker();
   }
   _dashUnlockViewport({ restoreLayers: false, clearMarker: true });
+  if (typeof renderDisputedBordersLayer === "function") {
+    renderDisputedBordersLayer();
+  }
 
   const allItems = _dashItems();
   const features = _dashFeatures();

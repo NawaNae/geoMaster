@@ -939,7 +939,7 @@ function updateRoadAndRailwayTileOverlays() {
     }
     btn.className =
       mode !== "off"
-        ? "px-2 py-1 rounded-lg text-[11px] sm:text-xs font-semibold text-amber-300 bg-amber-500/20 transition flex items-center gap-1 whitespace-nowrap"
+        ? "px-2 py-1 rounded-lg text-[11px] sm:text-xs font-semibold text-white bg-slate-700/90 transition flex items-center gap-1 whitespace-nowrap"
         : "px-2 py-1 rounded-lg text-[11px] sm:text-xs font-medium text-slate-300 hover:bg-slate-800 transition flex items-center gap-1 whitespace-nowrap";
   }
 

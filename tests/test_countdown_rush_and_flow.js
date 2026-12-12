@@ -377,8 +377,10 @@ check(sandbox.state.questionTimer.active === true, "pin_drop starts per-question
 // Round 1: answer after 2 seconds (8s / 10s left -> +800 bonus on 5000 = 5800)
 sandbox.state.pinDrop.currentTarget = sandbox.buildPinDropTargetFromTown(fangyuan);
 fakeNow += 2000;
-sandbox.handlePinDropMapDoubleClick({ lat: 23.93, lng: 120.33 }); // double-click places & confirms immediately!
-check(sandbox.state.pinDrop.phase === "revealed", "double-click places pin and confirms immediately for fast flow");
+check(sandbox.handlePinDropMapDoubleClick({ lat: 23.93, lng: 120.33 }) === false, "double-click does NOT submit by default");
+sandbox.state.pinDropDoubleClickSubmit = true;
+sandbox.handlePinDropMapDoubleClick({ lat: 23.93, lng: 120.33 }); // double-click places & confirms immediately when enabled!
+check(sandbox.state.pinDrop.phase === "revealed", "double-click places pin and confirms immediately when personal pref enabled");
 check(sandbox.state.pinDrop.lastReveal.baseScore === 5000, "R1 baseScore=5000");
 check(sandbox.state.pinDrop.lastReveal.speedBonus === 800, `R1 speedBonus should be 800 (80% of 1000), got ${sandbox.state.pinDrop.lastReveal.speedBonus}`);
 check(sandbox.state.pinDrop.lastReveal.score === 5800, `R1 total score should be 5800, got ${sandbox.state.pinDrop.lastReveal.score}`);
