@@ -993,15 +993,15 @@
           <fieldset id="unified-settings-fieldset" class="space-y-2.5">
 
             <!-- Section 1: 🎯 玩法與計時 (Primary Setting — All maps support all play modes!) -->
-            <div id="playmode-timer-card" class="p-3 sm:p-3.5 rounded-2xl bg-slate-900/95 border border-emerald-500/35 space-y-2.5 shadow-sm">
+            <div id="playmode-timer-card" class="p-3 sm:p-3.5 rounded-2xl bg-slate-900/95 border border-slate-800 space-y-2.5 shadow-sm">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs sm:text-sm font-extrabold text-emerald-300 flex items-center gap-1.5">
+                <span class="text-xs sm:text-sm font-extrabold text-slate-200 flex items-center gap-1.5">
                   <span>🎯 玩法與計時</span>
                 </span>
                 <span class="text-[11px] text-slate-400">所有地圖皆適用</span>
               </div>
               <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                <button type="button" data-playmode="free" class="playmode-btn min-h-[54px] px-2 py-2 rounded-2xl border transition flex flex-col items-center justify-center gap-0.5 text-center bg-emerald-500/20 border-emerald-400 text-emerald-100 shadow" data-tip="自由輸入任意行政區、國家或地標">
+                <button type="button" data-playmode="free" class="playmode-btn min-h-[54px] px-2 py-2 rounded-2xl border transition flex flex-col items-center justify-center gap-0.5 text-center bg-sky-500/20 border-sky-400/80 text-white shadow" data-tip="自由輸入任意行政區、國家或地標">
                   <span class="text-sm sm:text-base leading-none">✍️</span>
                   <span class="text-xs font-extrabold leading-tight">自由</span>
                   <span class="text-[10px] opacity-75 leading-none">自由輸入</span>
@@ -1034,52 +1034,52 @@
               </div>
 
               <!-- Contextual: Pin-Drop Options (ONLY visible in pin_drop mode) -->
-              <div id="pindrop-quiz-options-panel" class="hidden p-2.5 rounded-xl bg-slate-950/85 border border-amber-500/35 space-y-2">
+              <div id="pindrop-quiz-options-panel" class="hidden p-2.5 rounded-xl bg-slate-950/85 border border-slate-800 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
-                  <span class="text-[11px] font-extrabold text-amber-300">回合數</span>
+                  <span class="text-[11px] font-extrabold text-slate-300">回合數</span>
                   <div class="flex flex-wrap items-center gap-1">
                     <button type="button" data-pindrop-rounds="5" class="pindrop-rounds-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">5 題</button>
-                    <button type="button" data-pindrop-rounds="10" class="pindrop-rounds-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-amber-500/25 border-amber-400 text-amber-200 shadow">10 題</button>
+                    <button type="button" data-pindrop-rounds="10" class="pindrop-rounds-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-sky-500/20 border-sky-400/80 text-white shadow">10 題</button>
                     <button type="button" data-pindrop-rounds="20" class="pindrop-rounds-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">20 題</button>
                     <button type="button" data-pindrop-rounds="0" class="pindrop-rounds-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">♾️ 無盡</button>
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-slate-800/80">
-                  <span class="text-[11px] font-extrabold text-sky-300">無字底圖</span>
+                  <span class="text-[11px] font-extrabold text-slate-300">無字底圖</span>
                   <div class="flex flex-wrap items-center gap-1">
-                    <button type="button" data-pindrop-layer="satellite" class="pindrop-layer-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-sky-500/25 border-sky-400 text-sky-200 shadow">🛰️ 衛星</button>
+                    <button type="button" data-pindrop-layer="satellite" class="pindrop-layer-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-sky-500/20 border-sky-400/80 text-white shadow">🛰️ 衛星</button>
                     <button type="button" data-pindrop-layer="terrain" class="pindrop-layer-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">⛰️ 地形</button>
                     <button type="button" data-pindrop-layer="vector" class="pindrop-layer-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">🗺️ 純輪廓</button>
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-3 pt-1 border-t border-slate-800/80 text-[11px]">
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="勾選後強制鎖定上方指定的底圖，作答期間不可自由切換">
-                    <input id="chk-pindrop-lock-layer" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-rose-500 accent-rose-400 cursor-pointer" />
-                    <span class="font-bold text-rose-200">🔒 鎖定底圖</span>
+                    <input id="chk-pindrop-lock-layer" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+                    <span class="font-bold text-slate-200">🔒 鎖定底圖</span>
                   </label>
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="預設開啟：只顯示目前要猜目標的形狀輪廓（不含地圖座標位置）">
-                    <input id="chk-pindrop-show-target-outline" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-cyan-500 accent-cyan-400 cursor-pointer" />
-                    <span class="font-bold text-cyan-200">🧭 顯示目標輪廓</span>
+                    <input id="chk-pindrop-show-target-outline" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+                    <span class="font-bold text-slate-200">🧭 顯示目標輪廓</span>
                   </label>
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="預設關閉：勾選後顯示所有行政區區塊邊界">
-                    <input id="chk-pindrop-show-borders" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-amber-500 accent-amber-400 cursor-pointer" />
-                    <span class="font-bold text-amber-200">📐 顯示區塊（所有）</span>
+                    <input id="chk-pindrop-show-borders" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+                    <span class="font-bold text-slate-200">📐 顯示區塊（所有）</span>
                   </label>
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="預設開啟：隱藏其他已猜過的地區與地標；取消勾選可保留已猜標記">
-                    <input id="chk-pindrop-hide-guessed" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-purple-500 accent-purple-400 cursor-pointer" />
-                    <span class="font-bold text-purple-200">🙈 隱藏已猜地區</span>
+                    <input id="chk-pindrop-hide-guessed" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+                    <span class="font-bold text-slate-200">🙈 隱藏已猜地區</span>
                   </label>
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="困難模式：關閉縣市名稱、只顯示鄉鎮市區；若重名（如中正區、東區）會自動指定縣市">
-                    <input id="chk-pindrop-hide-county" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-fuchsia-500 accent-fuchsia-400 cursor-pointer" />
-                    <span class="font-bold text-fuchsia-200">🔥 隱藏縣市（困難）</span>
+                    <input id="chk-pindrop-hide-county" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+                    <span class="font-bold text-slate-200">🔥 隱藏縣市（困難）</span>
                   </label>
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="開啟後每題限時倒數（可選一般倒數或搶答倒數），超時未標記記 0 分並視同 Pass">
-                    <input id="chk-pindrop-countdown-rush" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-emerald-500 accent-emerald-400 cursor-pointer" />
-                    <span class="font-bold text-emerald-200">⏱️ 每題倒數</span>
+                    <input id="chk-pindrop-countdown-rush" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+                    <span class="font-bold text-slate-200">⏱️ 每題倒數</span>
                   </label>
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="預設開啟：搶答倒數下依 GeoGuessr 距離分數再加最高 +20% (+1,000 分) 速度加成">
-                    <input id="chk-pindrop-countdown-bonus" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-orange-500 accent-orange-400 cursor-pointer" />
-                    <span class="font-bold text-orange-200">🔥 倒數計分加成</span>
+                    <input id="chk-pindrop-countdown-bonus" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+                    <span class="font-bold text-slate-200">🔥 倒數計分加成</span>
                   </label>
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="個人設定（預設關閉）：關閉時點兩下會正常放大地圖；開啟後點兩下直接送出座標（僅影響本機，不同步給其他人）">
                     <input id="chk-pindrop-dblclick-submit" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
@@ -1088,18 +1088,18 @@
                 </div>
                 <div id="pindrop-countdown-sec-row" class="hidden space-y-1.5 pt-1 border-t border-slate-800/80">
                   <div class="flex flex-wrap items-center justify-between gap-1.5">
-                    <span class="text-[11px] font-extrabold text-sky-300">倒數模式</span>
+                    <span class="text-[11px] font-extrabold text-slate-300">倒數模式</span>
                     <div class="inline-flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-700/80 gap-0.5">
                       <button type="button" data-qcd-mode="normal" class="question-countdown-mode-btn px-2 py-0.5 rounded-md text-[11px] font-bold border border-transparent text-slate-300 hover:text-white transition" data-tip="每題固定限時 N 秒，純依 GeoGuessr 距離計分（0–5,000 分），超時未標記 0 分算 Pass">⏳ 一般倒數</button>
-                      <button type="button" data-qcd-mode="rush" class="question-countdown-mode-btn px-2 py-0.5 rounded-md text-[11px] font-bold border transition bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow" data-tip="GeoGuessr 距離計分＋搶答速度加成；超時未標記 0 分算 Pass">⚡ 搶答倒數</button>
+                      <button type="button" data-qcd-mode="rush" class="question-countdown-mode-btn px-2 py-0.5 rounded-md text-[11px] font-bold border transition bg-sky-500/20 border-sky-400/80 text-white shadow" data-tip="GeoGuessr 距離計分＋搶答速度加成；超時未標記 0 分算 Pass">⚡ 搶答倒數</button>
                     </div>
                   </div>
                   <div class="flex flex-wrap items-center justify-between gap-1.5">
-                    <span class="text-[11px] font-extrabold text-emerald-300">⏱️ 每題限時秒數</span>
+                    <span class="text-[11px] font-extrabold text-slate-300">⏱️ 每題限時秒數</span>
                     <div class="flex flex-wrap items-center gap-1">
                       <button type="button" data-qcd-sec="5" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">5 秒</button>
                       <button type="button" data-qcd-sec="10" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">10 秒</button>
-                      <button type="button" data-qcd-sec="15" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow">15 秒</button>
+                      <button type="button" data-qcd-sec="15" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-sky-500/20 border-sky-400/80 text-white shadow">15 秒</button>
                       <button type="button" data-qcd-sec="20" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">20 秒</button>
                       <button type="button" data-qcd-sec="30" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">30 秒</button>
                     </div>
@@ -1108,11 +1108,11 @@
               </div>
 
               <!-- Contextual: Satellite Quiz Options (ONLY visible in satellite_quiz mode) -->
-              <div id="satellite-quiz-options-panel" class="hidden p-2.5 rounded-xl bg-slate-950/85 border border-sky-500/35 space-y-2">
+              <div id="satellite-quiz-options-panel" class="hidden p-2.5 rounded-xl bg-slate-950/85 border border-slate-800 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
-                  <span class="text-[11px] font-extrabold text-sky-300">影像風格</span>
+                  <span class="text-[11px] font-extrabold text-slate-300">影像風格</span>
                   <div class="flex flex-wrap items-center gap-1">
-                    <button id="btn-sat-style-day" type="button" data-sat-style="day" class="satellite-style-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-sky-500/25 border-sky-400 text-sky-200 shadow" data-tip="Esri 高解析度日間無字衛星影像">☀️ 日間</button>
+                    <button id="btn-sat-style-day" type="button" data-sat-style="day" class="satellite-style-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-sky-500/20 border-sky-400/80 text-white shadow" data-tip="Esri 高解析度日間無字衛星影像">☀️ 日間</button>
                     <button id="btn-sat-style-night" type="button" data-sat-style="night" class="satellite-style-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition" data-tip="NASA GIBS VIIRS Black Marble 夜間城市燈火">🌙 夜間</button>
                     <button id="btn-sat-style-hybrid" type="button" data-sat-style="hybrid" class="satellite-style-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition" data-tip="每題隨機以日間衛星或夜間燈火出題">🌓 混合</button>
                   </div>
@@ -1120,58 +1120,58 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80 text-[11px]">
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="開啟時答題期間自動鎖定目標視野與最小縮放層級，防止拉遠看海岸線作弊">
                     <input id="chk-satellite-lock-viewport" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
-                    <span class="font-bold text-sky-200">🔒 鎖定目標視野</span>
+                    <span class="font-bold text-slate-200">🔒 鎖定目標視野</span>
                   </label>
                 </div>
-                <div id="satellite-night-town-notice" class="hidden px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-[11px] font-semibold text-amber-200">
+                <div id="satellite-night-town-notice" class="hidden px-2 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-[11px] font-semibold text-slate-300">
                   ⚠️ 夜間解析度較低，鄉鎮模式屬高難度趣味挑戰
                 </div>
               </div>
 
               <!-- Contextual: Random & Satellite Quiz Limit / Pass / Hide Guessed Options -->
-              <div id="target-quiz-options-panel" class="hidden p-2.5 rounded-xl bg-slate-950/85 border border-emerald-500/35 space-y-2">
+              <div id="target-quiz-options-panel" class="hidden p-2.5 rounded-xl bg-slate-950/85 border border-slate-800 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
-                  <span class="text-[11px] font-extrabold text-emerald-300">題數限制</span>
+                  <span class="text-[11px] font-extrabold text-slate-300">題數限制</span>
                   <div class="flex flex-wrap items-center gap-1">
-                    <button type="button" data-target-limit="0" class="target-limit-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow">♾️ 全部</button>
+                    <button type="button" data-target-limit="0" class="target-limit-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-sky-500/20 border-sky-400/80 text-white shadow">♾️ 全部</button>
                     <button type="button" data-target-limit="5" class="target-limit-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">5 題</button>
                     <button type="button" data-target-limit="10" class="target-limit-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">10 題</button>
                     <button type="button" data-target-limit="20" class="target-limit-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">20 題</button>
                     <button type="button" data-target-limit="30" class="target-limit-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">30 題</button>
                     <label class="inline-flex items-center gap-1 text-[11px] text-slate-300 ml-1" data-tip="自訂要猜的題數（0 = 全部題庫）">
                       <span>自訂</span>
-                      <input id="input-target-question-limit" type="number" min="0" max="999" value="0" class="w-14 px-1.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-emerald-200 font-mono-num text-[11px] text-center focus:outline-none focus:border-emerald-400" />
+                      <input id="input-target-question-limit" type="number" min="0" max="999" value="0" class="w-14 px-1.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 font-mono-num text-[11px] text-center focus:outline-none focus:border-sky-400" />
                     </label>
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-3 pt-1 border-t border-slate-800/80 text-[11px]">
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="開啟後允許點擊 Pass 略過當前題目（計為未答出並進入下一題）">
-                    <input id="chk-allow-pass" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-amber-500 accent-amber-400 cursor-pointer" />
-                    <span class="font-bold text-amber-200">⏭️ 允許略過 (Pass)</span>
+                    <input id="chk-allow-pass" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+                    <span class="font-bold text-slate-200">⏭️ 允許略過 (Pass)</span>
                   </label>
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="限制 N 題時預設開啟：隱藏其他已猜過的區塊與地名，無法利用已猜過區域推估">
-                    <input id="chk-target-hide-guessed" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-purple-500 accent-purple-400 cursor-pointer" />
-                    <span class="font-bold text-purple-200">🙈 隱藏已猜區塊</span>
+                    <input id="chk-target-hide-guessed" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+                    <span class="font-bold text-slate-200">🙈 隱藏已猜區塊</span>
                   </label>
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="開啟後每題限時倒數（可選一般倒數或多人搶答倒數），時間到記 0 分視同 Pass 並進下一題">
-                    <input id="chk-target-countdown-rush" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-emerald-500 accent-emerald-400 cursor-pointer" />
-                    <span class="font-bold text-emerald-200">⏱️ 每題倒數</span>
+                    <input id="chk-target-countdown-rush" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+                    <span class="font-bold text-slate-200">⏱️ 每題倒數</span>
                   </label>
                 </div>
                 <div id="target-countdown-sec-row" class="hidden space-y-1.5 pt-1 border-t border-slate-800/80">
                   <div class="flex flex-wrap items-center justify-between gap-1.5">
-                    <span class="text-[11px] font-extrabold text-sky-300">倒數模式</span>
+                    <span class="text-[11px] font-extrabold text-slate-300">倒數模式</span>
                     <div class="inline-flex items-center bg-slate-900 p-0.5 rounded-lg border border-slate-700/80 gap-0.5">
                       <button type="button" data-qcd-mode="normal" class="question-countdown-mode-btn px-2 py-0.5 rounded-md text-[11px] font-bold border border-transparent text-slate-300 hover:text-white transition" data-tip="一般每題倒數：每人每題獨立限時 N 秒，答對得滿分，超時 0 分算 Pass">⏳ 一般倒數</button>
-                      <button type="button" data-qcd-mode="rush" class="question-countdown-mode-btn px-2 py-0.5 rounded-md text-[11px] font-bold border transition bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow" data-tip="多人搶答倒數：先答對得滿分並觸發緩衝倒數，對手慢答對仍可加分，超時才 0 分算 Pass">⚡ 搶答倒數</button>
+                      <button type="button" data-qcd-mode="rush" class="question-countdown-mode-btn px-2 py-0.5 rounded-md text-[11px] font-bold border transition bg-sky-500/20 border-sky-400/80 text-white shadow" data-tip="多人搶答倒數：先答對得滿分並觸發緩衝倒數，對手慢答對仍可加分，超時才 0 分算 Pass">⚡ 搶答倒數</button>
                     </div>
                   </div>
                   <div class="flex flex-wrap items-center justify-between gap-1.5">
-                    <span class="text-[11px] font-extrabold text-emerald-300">⏱️ 每題限時秒數</span>
+                    <span class="text-[11px] font-extrabold text-slate-300">⏱️ 每題限時秒數</span>
                     <div class="flex flex-wrap items-center gap-1">
                       <button type="button" data-qcd-sec="5" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">5 秒</button>
                       <button type="button" data-qcd-sec="10" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">10 秒</button>
-                      <button type="button" data-qcd-sec="15" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow">15 秒</button>
+                      <button type="button" data-qcd-sec="15" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-sky-500/20 border-sky-400/80 text-white shadow">15 秒</button>
                       <button type="button" data-qcd-sec="20" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">20 秒</button>
                       <button type="button" data-qcd-sec="30" class="question-countdown-sec-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition">30 秒</button>
                     </div>
@@ -1197,18 +1197,18 @@
                 <!-- Contextual: Target Hints Toggle (HIDDEN in free & pin_drop!) -->
                 <div id="wrap-allow-target-hints" class="hidden text-xs">
                   <label class="inline-flex items-center gap-1.5 text-slate-300 cursor-pointer select-none min-h-[34px]" data-tip="預設關閉。勾選後，在隨機、點選或衛星模式下顯示提示按鈕">
-                    <input id="chk-allow-target-hints" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-amber-500 accent-amber-400 cursor-pointer" />
-                    <span class="font-bold text-amber-200">💡 允許提示</span>
+                    <input id="chk-allow-target-hints" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+                    <span class="font-bold text-slate-200">💡 允許提示</span>
                   </label>
                 </div>
               </div>
             </div>
 
             <!-- Section 2: 🗺️ 地圖與行政層級 (Only CN/ROC mutually exclusive; World combinable with all!) -->
-            <div id="mappack-selector-section" class="hidden p-3 sm:p-3.5 rounded-2xl bg-slate-900/95 border border-indigo-500/35 space-y-2.5">
+            <div id="mappack-selector-section" class="hidden p-3 sm:p-3.5 rounded-2xl bg-slate-900/95 border border-slate-800 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <label class="text-xs sm:text-sm font-extrabold text-indigo-300">🗺️ 地圖與層級</label>
+                  <label class="text-xs sm:text-sm font-extrabold text-slate-200">🗺️ 地圖與層級</label>
                   <button id="mappack-combo-twjpcn" type="button" class="min-h-[28px] px-2.5 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-950/80 hover:bg-slate-800 text-slate-300 transition" data-tip="同時啟動現代臺灣 ＋ 日本 ＋ 中國">🇹🇼🇯🇵🇨🇳 台日中</button>
                   <button id="mappack-combo-twjproc" type="button" class="min-h-[28px] px-2.5 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-950/80 hover:bg-slate-800 text-slate-300 transition" data-tip="同時啟動現代臺灣（現代臺灣省去除六都＋六都）＋ 日本 ＋ 中華民國1945">🇹🇼🇯🇵🇹🇼 台日民國</button>
                   <span class="text-[11px] text-slate-400">點右側 + 可複選（僅中國與民國1945互斥 · 世界可搭配各區）</span>
@@ -1226,16 +1226,16 @@
             <!-- Section 3: 📊 難度規則 (Supports Unified / Auto-Hardest-Per-Map / Per-Map Custom!) -->
             <div id="difficulty-selector-card" class="p-3 sm:p-3.5 rounded-2xl bg-slate-900/95 border border-slate-800 space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <label class="text-xs sm:text-sm font-extrabold text-sky-300">📊 難度規則</label>
+                <label class="text-xs sm:text-sm font-extrabold text-slate-200">📊 難度規則</label>
                 <div id="difficulty-strategy-bar" class="hidden inline-flex items-center bg-slate-950 p-0.5 rounded-xl border border-slate-700/80 gap-0.5">
-                  <button type="button" data-diff-mode="unified" class="diff-strategy-btn min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-bold border border-sky-400 bg-sky-500/20 text-sky-100 transition" data-tip="全部所選地圖套用同一個難度">統一</button>
-                  <button type="button" data-diff-mode="max_per_pack" class="diff-strategy-btn min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-bold border border-transparent text-slate-300 hover:text-white transition" data-tip="自動為每個所選地圖套用各自支援的最難難度">⚡ 各圖最難</button>
+                  <button type="button" data-diff-mode="unified" class="diff-strategy-btn min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-bold border border-sky-400/80 bg-sky-500/20 text-white transition" data-tip="全部所選地圖套用同一個難度">統一</button>
+                  <button type="button" data-diff-mode="max_per_pack" class="diff-strategy-btn min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-bold border border-transparent text-slate-300 hover:text-white transition" data-tip="自動為每個所選地圖套用最細行政層級與各自支援的最難難度">⚡ 各圖最難</button>
                   <button type="button" data-diff-mode="custom" class="diff-strategy-btn min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-bold border border-transparent text-slate-300 hover:text-white transition" data-tip="針對每個所選地圖個別選擇難度">🎛️ 各自設定</button>
                 </div>
               </div>
               <div id="difficulty-buttons-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <button type="button" data-diff="casual" class="diff-btn min-h-[42px] p-2 rounded-xl border transition bg-sky-500/20 border-sky-400 text-white text-center" data-tip="免打單位後綴，同名一次解鎖；多層級時國與細分區皆可直接作答">
-                  <div class="text-xs font-extrabold">🟢 休閒</div>
+                <button type="button" data-diff="casual" class="diff-btn min-h-[42px] p-2 rounded-xl border transition bg-emerald-500/20 border-emerald-400/85 text-emerald-100 text-center" data-tip="免打單位後綴，同名一次解鎖；多層級時僅須作答所選層級（開世界地圖含國家）">
+                  <div class="text-xs font-extrabold text-emerald-300">🟢 休閒</div>
                 </button>
                 <button type="button" data-diff="hard_suffix" class="diff-btn min-h-[42px] p-2 rounded-xl border border-slate-700/80 bg-slate-900/60 hover:bg-slate-800 text-slate-300 transition text-center" data-tip="免前綴，但須輸入正確行政單位後綴（如鎮／區／府／縣／省）">
                   <div class="text-xs font-extrabold text-yellow-300">🟡 後綴</div>
@@ -1243,32 +1243,32 @@
                 <button type="button" data-diff="hard_full" class="diff-btn min-h-[42px] p-2 rounded-xl border border-slate-700/80 bg-slate-900/60 hover:bg-slate-800 text-slate-300 transition text-center" data-tip="須含完整縣市＋鄉鎮市區後綴，未解鎖縣市隱藏防劇透">
                   <div class="text-xs font-extrabold text-orange-300">🟠 全名</div>
                 </button>
-                <button type="button" data-diff="master_hierarchy" class="diff-btn min-h-[42px] p-2 rounded-xl border border-slate-700/80 bg-slate-900/60 hover:bg-slate-800 text-slate-300 transition text-center" data-tip="階層模式：須先解鎖上層（國／省／直轄市），再解鎖下層細分區域">
-                  <div class="text-xs font-extrabold text-amber-300">🔥 階層</div>
+                <button type="button" data-diff="master_hierarchy" class="diff-btn min-h-[42px] p-2 rounded-xl border border-slate-700/80 bg-slate-900/60 hover:bg-slate-800 text-slate-300 transition text-center" data-tip="階層模式：須依序由上層逐層解鎖至最細層級（開世界地圖時須先猜國）">
+                  <div class="text-xs font-extrabold text-rose-300">🔥 階層</div>
                 </button>
               </div>
               <div id="difficulty-max-summary-banner" class="hidden px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/35 text-xs text-amber-200 font-semibold leading-relaxed"></div>
               <div id="per-pack-difficulty-panel" class="hidden space-y-1.5"></div>
             </div>
 
-            <!-- Section 4: 🧩 題庫（僅台灣顯示；超精簡單行晶片） -->
-            <div id="topic-selector-card" class="p-2.5 sm:p-3 rounded-2xl bg-slate-900/90 border border-sky-500/30">
+            <!-- Section 4: 🧩 題庫（超精簡單行晶片 — 統一低飽和中性文字與單一選取色） -->
+            <div id="topic-selector-card" class="p-2.5 sm:p-3 rounded-2xl bg-slate-900/90 border border-slate-800">
               <div class="flex items-center justify-between gap-2 mb-2">
-                <label class="text-xs font-extrabold text-sky-300">🧩 題庫</label>
+                <label class="text-xs font-extrabold text-slate-200">🧩 題庫</label>
                 <span id="topic-region-meta" class="text-[11px] font-mono-num text-slate-400">22 縣市 / 368 區</span>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                 <div data-topic="region" data-accent="sky" data-state="on" class="topic-chip-btn geo-select-card" data-tip="猜台灣縣市與鄉鎮市區（點左單選 / 點右複選）">
                   <button type="button" class="geo-solo-btn" aria-label="單選🗺️ 行政區">
-                    <span class="text-xs font-extrabold text-sky-200">🗺️ 行政區</span>
+                    <span class="text-xs font-extrabold text-slate-200">🗺️ 行政區</span>
                   </button>
                   <button type="button" class="geo-union-btn" role="checkbox" aria-checked="true" aria-label="複選切換🗺️ 行政區">
                     <span class="geo-union-pill topic-check">✓</span>
                   </button>
                 </div>
-                <div data-topic="station" data-accent="pink" data-state="off" class="topic-chip-btn geo-select-card" data-tip="猜台鐵、高鐵、捷運與輕軌車站">
+                <div data-topic="station" data-accent="sky" data-state="off" class="topic-chip-btn geo-select-card" data-tip="猜台鐵、高鐵、捷運與輕軌車站">
                   <button type="button" class="geo-solo-btn" aria-label="單選🚉 車站">
-                    <span class="text-xs font-extrabold text-pink-300">🚉 車站</span>
+                    <span class="text-xs font-extrabold text-slate-200">🚉 車站</span>
                   </button>
                   <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false" aria-label="複選切換🚉 車站">
                     <span class="geo-union-pill topic-check">+</span>
@@ -1276,55 +1276,55 @@
                 </div>
                 <div data-topic="airport" data-accent="sky" data-state="off" class="topic-chip-btn geo-select-card" data-tip="猜台灣國際、國內與軍用機場（軍民合用自動去重）">
                   <button type="button" class="geo-solo-btn" aria-label="單選✈️ 機場">
-                    <span class="text-xs font-extrabold text-sky-300">✈️ 機場</span>
+                    <span class="text-xs font-extrabold text-slate-200">✈️ 機場</span>
                   </button>
                   <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false" aria-label="複選切換✈️ 機場">
                     <span class="geo-union-pill topic-check">+</span>
                   </button>
                 </div>
-                <div data-topic="port" data-accent="teal" data-state="off" class="topic-chip-btn geo-select-card" data-tip="猜台灣國際商港、國際輔助港與漁港（進階可選第二類漁港及工業/天然氣港）">
+                <div data-topic="port" data-accent="sky" data-state="off" class="topic-chip-btn geo-select-card" data-tip="猜台灣國際商港、國際輔助港與漁港（進階可選第二類漁港及工業/天然氣港）">
                   <button type="button" class="geo-solo-btn" aria-label="單選⚓ 港口">
-                    <span class="text-xs font-extrabold text-teal-300">⚓ 港口</span>
+                    <span class="text-xs font-extrabold text-slate-200">⚓ 港口</span>
                   </button>
                   <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false" aria-label="複選切換⚓ 港口">
                     <span class="geo-union-pill topic-check">+</span>
                   </button>
                 </div>
-                <div data-topic="reservoir" data-accent="blue" data-state="off" class="topic-chip-btn geo-select-card" data-tip="猜台灣主要、本島與離島水庫（與湖泊重疊自動去重）">
+                <div data-topic="reservoir" data-accent="sky" data-state="off" class="topic-chip-btn geo-select-card" data-tip="猜台灣主要、本島與離島水庫（與湖泊重疊自動去重）">
                   <button type="button" class="geo-solo-btn" aria-label="單選💧 水庫">
-                    <span class="text-xs font-extrabold text-blue-300">💧 水庫</span>
+                    <span class="text-xs font-extrabold text-slate-200">💧 水庫</span>
                   </button>
                   <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false" aria-label="複選切換💧 水庫">
                     <span class="geo-union-pill topic-check">+</span>
                   </button>
                 </div>
-                <div data-topic="lake" data-accent="emerald" data-state="off" class="topic-chip-btn geo-select-card" data-tip="猜台灣觀光平地與高山秘境湖泊（與水庫重疊自動去重）">
+                <div data-topic="lake" data-accent="sky" data-state="off" class="topic-chip-btn geo-select-card" data-tip="猜台灣觀光平地與高山秘境湖泊（與水庫重疊自動去重）">
                   <button type="button" class="geo-solo-btn" aria-label="單選🏞️ 湖泊">
-                    <span class="text-xs font-extrabold text-emerald-300">🏞️ 湖泊</span>
+                    <span class="text-xs font-extrabold text-slate-200">🏞️ 湖泊</span>
                   </button>
                   <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false" aria-label="複選切換🏞️ 湖泊">
                     <span class="geo-union-pill topic-check">+</span>
                   </button>
                 </div>
-                <div data-topic="settlement" data-accent="lime" data-state="off" class="topic-chip-btn geo-select-card" data-tip="猜省道／縣道綠牌常見聚落、歷史大字與原住民族傳統部落">
+                <div data-topic="settlement" data-accent="sky" data-state="off" class="topic-chip-btn geo-select-card" data-tip="猜省道／縣道綠牌常見聚落、歷史大字與原住民族傳統部落">
                   <button type="button" class="geo-solo-btn" aria-label="單選🪧 聚落">
-                    <span class="text-xs font-extrabold text-lime-300">🪧 聚落</span>
+                    <span class="text-xs font-extrabold text-slate-200">🪧 聚落</span>
                   </button>
                   <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false" aria-label="複選切換🪧 聚落">
                     <span class="geo-union-pill topic-check">+</span>
                   </button>
                 </div>
-                <div data-topic="capital" data-accent="amber" data-state="off" class="topic-chip-btn geo-select-card hidden" data-tip="猜世界各國首都或各省省會（點左單選 / 點右複選）">
+                <div data-topic="capital" data-accent="sky" data-state="off" class="topic-chip-btn geo-select-card hidden" data-tip="猜世界各國首都或各省省會（點左單選 / 點右複選）">
                   <button type="button" class="geo-solo-btn" aria-label="單選◎ 首都">
-                    <span class="capital-topic-label text-xs font-extrabold text-amber-300">◎ 首都</span>
+                    <span class="capital-topic-label text-xs font-extrabold text-slate-200">◎ 首都</span>
                   </button>
                   <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false" aria-label="複選切換◎ 首都">
                     <span class="geo-union-pill topic-check">+</span>
                   </button>
                 </div>
-                <div data-topic="landmark" data-accent="rose" data-state="off" class="topic-chip-btn geo-select-card hidden" data-tip="猜著名地標、歷史古蹟與自然奇觀（點左單選 / 點右複選）">
+                <div data-topic="landmark" data-accent="sky" data-state="off" class="topic-chip-btn geo-select-card hidden" data-tip="猜著名地標、歷史古蹟與自然奇觀（點左單選 / 點右複選）">
                   <button type="button" class="geo-solo-btn" aria-label="單選🏛️ 地標">
-                    <span class="landmark-topic-label text-xs font-extrabold text-rose-300">🏛️ 地標</span>
+                    <span class="landmark-topic-label text-xs font-extrabold text-slate-200">🏛️ 地標</span>
                   </button>
                   <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false" aria-label="複選切換🏛️ 地標">
                     <span class="geo-union-pill topic-check">+</span>
@@ -1332,8 +1332,8 @@
                 </div>
               </div>
               <div id="mixed-region-rail-switch-bar" class="hidden mt-2 pt-2 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-2">
-                <label class="inline-flex items-center gap-2 text-xs font-extrabold text-amber-200 cursor-pointer select-none" data-tip="開啟後僅出題位於所選行政區境內的車站與地標">
-                  <input id="chk-mixed-filter-station-region" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-amber-400 text-amber-500 accent-amber-400 cursor-pointer" />
+                <label class="inline-flex items-center gap-2 text-xs font-extrabold text-slate-200 cursor-pointer select-none" data-tip="開啟後僅出題位於所選行政區境內的車站與地標">
+                  <input id="chk-mixed-filter-station-region" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
                   <span>📍 僅限所選區域內</span>
                 </label>
                 <span id="mixed-filter-station-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
@@ -1347,45 +1347,45 @@
             <!-- =============================================================== -->
             <div id="settings-pane-simple" class="space-y-2.5">
               <!-- Pack-Specific Options Bar (ONLY visible for world_countries & cn_prov!) -->
-              <div id="pack-options-bar" class="hidden p-2.5 sm:p-3 rounded-2xl bg-slate-900/90 border border-cyan-500/30 flex flex-wrap items-center gap-2">
-                <label id="pack-opt-world-micro-wrap" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-cyan-500/40 text-xs font-bold text-cyan-200 cursor-pointer select-none hover:bg-slate-800/90 transition" data-tip="開啟包含梵蒂岡、摩納哥、新加坡、太平洋島國等微型國（完整 196 國）；關閉切換為排除微型國的標準版">
-                  <input id="chk-pack-world-microstates" type="checkbox" checked class="w-3.5 h-3.5 rounded bg-slate-950 border-cyan-400 text-cyan-500 accent-cyan-400 cursor-pointer" />
+              <div id="pack-options-bar" class="hidden p-2.5 sm:p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-wrap items-center gap-2">
+                <label id="pack-opt-world-micro-wrap" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-slate-700/90 text-xs font-bold text-slate-200 cursor-pointer select-none hover:bg-slate-800/90 transition" data-tip="開啟包含梵蒂岡、摩納哥、新加坡、太平洋島國等微型國（完整 196 國）；關閉切換為排除微型國的標準版">
+                  <input id="chk-pack-world-microstates" type="checkbox" checked class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
                   <span id="lbl-pack-world-microstates">🏝️ 含微型國（完整 196 國）</span>
                 </label>
-                <div id="pack-opt-world-locale-wrap" class="hidden inline-flex flex-wrap items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-950/90 border border-emerald-500/40 text-xs font-bold text-emerald-200" data-tip="教育用：限制世界各國答題與顯示採用的中文譯名標準（不限／台灣／中國／香港）">
-                  <span class="text-[11px] text-emerald-300/90 mr-0.5">🌐 譯名：</span>
-                  <button type="button" data-world-locale="all" class="world-locale-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-500/30 text-white border border-emerald-400/70 transition">不限</button>
+                <div id="pack-opt-world-locale-wrap" class="hidden inline-flex flex-wrap items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-950/90 border border-slate-700/90 text-xs font-bold text-slate-200" data-tip="教育用：限制世界各國答題與顯示採用的中文譯名標準（不限／台灣／中國／香港）">
+                  <span class="text-[11px] text-slate-400 mr-0.5">🌐 譯名：</span>
+                  <button type="button" data-world-locale="all" class="world-locale-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-sky-500/20 text-white border border-sky-400/80 transition">不限</button>
                   <button type="button" data-world-locale="tw" class="world-locale-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700/80 transition">🇹🇼 台灣</button>
                   <button type="button" data-world-locale="cn" class="world-locale-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700/80 transition">🇨🇳 中國</button>
                   <button type="button" data-world-locale="hk" class="world-locale-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700/80 transition">🇭🇰 香港</button>
                 </div>
-                <label id="pack-opt-world-fullname-wrap" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-amber-500/40 text-xs font-bold text-amber-200 cursor-pointer select-none hover:bg-slate-800/90 transition" data-tip="開啟後須輸入完整國名，不可使用簡稱或俗稱（例如不可用「大馬」、「聖多美」、「阿聯」、「波黑」、「巴紐」）">
-                  <input id="chk-pack-world-fullname" type="checkbox" class="w-3.5 h-3.5 rounded bg-slate-950 border-amber-400 text-amber-500 accent-amber-400 cursor-pointer" />
+                <label id="pack-opt-world-fullname-wrap" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-slate-700/90 text-xs font-bold text-slate-200 cursor-pointer select-none hover:bg-slate-800/90 transition" data-tip="開啟後須輸入完整國名，不可使用簡稱或俗稱（例如不可用「大馬」、「聖多美」、「阿聯」、「波黑」、「巴紐」）">
+                  <input id="chk-pack-world-fullname" type="checkbox" class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
                   <span>📝 限制全名（禁簡稱如大馬、聖多美）</span>
                 </label>
-                <label id="pack-opt-cn-singlechar-wrap" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-amber-500/40 text-xs font-bold text-amber-200 cursor-pointer select-none hover:bg-slate-800/90 transition" data-tip="預設關閉。開啟後可用「京、滬、粵、川、港、澳」等一字省級簡稱直接作答">
-                  <input id="chk-pack-cn-singlechar" type="checkbox" class="w-3.5 h-3.5 rounded bg-slate-950 border-amber-400 text-amber-500 accent-amber-400 cursor-pointer" />
+                <label id="pack-opt-cn-singlechar-wrap" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-slate-700/90 text-xs font-bold text-slate-200 cursor-pointer select-none hover:bg-slate-800/90 transition" data-tip="預設關閉。開啟後可用「京、滬、粵、川、港、澳」等一字省級簡稱直接作答">
+                  <input id="chk-pack-cn-singlechar" type="checkbox" class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
                   <span>🔤 允許一字簡稱（京/滬/粵）</span>
                 </label>
-                <label id="pack-opt-roc-mongolia-wrap" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-amber-500/40 text-xs font-bold text-amber-200 cursor-pointer select-none hover:bg-slate-800/90 transition" data-tip="預設開啟（中華民國1945 全境含蒙古地方）；關閉切換為不含蒙古地方版本">
-                  <input id="chk-pack-roc-mongolia" type="checkbox" checked class="w-3.5 h-3.5 rounded bg-slate-950 border-amber-400 text-amber-500 accent-amber-400 cursor-pointer" />
+                <label id="pack-opt-roc-mongolia-wrap" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-slate-700/90 text-xs font-bold text-slate-200 cursor-pointer select-none hover:bg-slate-800/90 transition" data-tip="預設開啟（中華民國1945 全境含蒙古地方）；關閉切換為不含蒙古地方版本">
+                  <input id="chk-pack-roc-mongolia" type="checkbox" checked class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
                   <span id="lbl-pack-roc-mongolia">🇹🇼 含蒙古地方（全境 50 區）</span>
                 </label>
-                <label id="pack-opt-roc-municipalities-wrap" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-cyan-500/40 text-xs font-bold text-cyan-200 cursor-pointer select-none hover:bg-slate-800/90 transition" data-tip="預設開啟（含南京、上海、北平等 12 院轄市）；關閉後僅出題 35 省 + 2 地方 + 1 特區">
-                  <input id="chk-pack-roc-municipalities" type="checkbox" checked class="w-3.5 h-3.5 rounded bg-slate-950 border-cyan-400 text-cyan-500 accent-cyan-400 cursor-pointer" />
+                <label id="pack-opt-roc-municipalities-wrap" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-slate-700/90 text-xs font-bold text-slate-200 cursor-pointer select-none hover:bg-slate-800/90 transition" data-tip="預設開啟（含南京、上海、北平等 12 院轄市）；關閉後僅出題 35 省 + 2 地方 + 1 特區">
+                  <input id="chk-pack-roc-municipalities" type="checkbox" checked class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
                   <span id="lbl-pack-roc-municipalities">🏙️ 含 12 院轄市</span>
                 </label>
-                <label id="pack-opt-roc-disputed-wrap" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-rose-500/40 text-xs font-bold text-rose-200 cursor-pointer select-none hover:bg-slate-800/90 transition" data-tip="預設開啟：以不可點擊虛線顯示帕米爾、藏南、阿克賽欽、江心坡、唐努烏梁海、黑瞎子島等歷史爭議邊界">
-                  <input id="chk-pack-roc-disputed" type="checkbox" checked class="w-3.5 h-3.5 rounded bg-slate-950 border-rose-400 text-rose-500 accent-rose-400 cursor-pointer" />
+                <label id="pack-opt-roc-disputed-wrap" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-slate-700/90 text-xs font-bold text-slate-200 cursor-pointer select-none hover:bg-slate-800/90 transition" data-tip="預設開啟：以不可點擊虛線顯示帕米爾、藏南、阿克賽欽、江心坡、唐努烏梁海、黑瞎子島等歷史爭議邊界">
+                  <input id="chk-pack-roc-disputed" type="checkbox" checked class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
                   <span>〰️ 顯示爭議邊界線</span>
                 </label>
               </div>
 
               <!-- Section 5: Region Scope Disclosure Row (Collapsed by default!) -->
-              <div id="simple-region-box" class="p-2.5 sm:p-3 rounded-2xl bg-slate-900/90 border border-amber-500/30 space-y-2">
+              <div id="simple-region-box" class="p-2.5 sm:p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
                 <button id="btn-toggle-scope-drawer" type="button" aria-expanded="false" class="w-full flex items-center justify-between gap-2 text-left transition hover:opacity-90">
-                  <span id="scope-drawer-summary-text" class="text-xs sm:text-sm font-extrabold text-amber-200 truncate">📍 範圍：全台 368 區</span>
-                  <span id="scope-drawer-chevron" class="text-xs font-bold px-2.5 py-1 rounded-xl bg-slate-800 text-amber-300 border border-slate-700 shrink-0">調整 ▾</span>
+                  <span id="scope-drawer-summary-text" class="text-xs sm:text-sm font-extrabold text-slate-200 truncate">📍 範圍：全台 368 區</span>
+                  <span id="scope-drawer-chevron" class="text-xs font-bold px-2.5 py-1 rounded-xl bg-slate-800 text-slate-300 border border-slate-700 shrink-0">調整 ▾</span>
                 </button>
                 <div id="simple-region-drawer-body" class="hidden pt-2 border-t border-slate-800/80 space-y-2">
                   <div class="flex items-center justify-end gap-1.5">
@@ -1443,25 +1443,25 @@
               </div>
 
               <!-- Simple Station Selection (Hidden unless Station topic is ON) -->
-              <div id="simple-station-box" class="hidden p-3 rounded-2xl bg-slate-900/90 border border-pink-500/30 space-y-2">
+              <div id="simple-station-box" class="hidden p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <label class="text-xs font-extrabold text-pink-300">🚉 車站範圍</label>
+                  <label class="text-xs font-extrabold text-slate-200">🚉 車站範圍</label>
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <label id="wrap-simple-filter-st-region" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-200 cursor-pointer select-none text-[11px] font-bold transition hover:bg-amber-500/25" data-tip="開啟後僅出題位於所選行政區境內的鐵道與捷運車站">
-                      <input id="chk-simple-filter-station-region" type="checkbox" class="w-3.5 h-3.5 rounded bg-slate-900 border-amber-400 text-amber-500 accent-amber-400 cursor-pointer" />
+                    <label id="wrap-simple-filter-st-region" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700 text-slate-200 cursor-pointer select-none text-[11px] font-bold transition hover:bg-slate-700" data-tip="開啟後僅出題位於所選行政區境內的鐵道與捷運車站">
+                      <input id="chk-simple-filter-station-region" type="checkbox" class="w-3.5 h-3.5 rounded bg-slate-900 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
                       <span>📍 僅限所選區</span>
                     </label>
-                    <button type="button" data-scope-action="select-all" data-scope-target="station" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-[11px] font-bold transition">全選</button>
-                    <button type="button" data-scope-action="clear" data-scope-target="station" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[11px] font-bold transition">清除</button>
+                    <button type="button" data-scope-action="select-all" data-scope-target="station" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold transition">全選</button>
+                    <button type="button" data-scope-action="clear" data-scope-target="station" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-bold transition">清除</button>
                   </div>
                 </div>
                 <div id="simple-tw-station-presets" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                  <div data-simple-station="all_mrt" data-accent="pink" data-state="off" class="simple-station-btn geo-select-card col-span-2" data-tip="一鍵全選雙北、桃園、臺中、高雄全部捷運路線">
-                    <button type="button" class="geo-solo-btn"><span class="text-xs font-bold text-pink-200">🚇 全捷運（快捷全選）</span></button>
+                  <div data-simple-station="all_mrt" data-accent="sky" data-state="off" class="simple-station-btn geo-select-card col-span-2" data-tip="一鍵全選雙北、桃園、臺中、高雄全部捷運路線">
+                    <button type="button" class="geo-solo-btn"><span class="text-xs font-bold text-slate-200">🚇 全捷運（快捷全選）</span></button>
                     <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button>
                   </div>
-                  <div data-simple-station="tra_all" data-accent="pink" data-state="off" class="simple-station-btn geo-select-card col-span-2" data-tip="一鍵全選台鐵西部、東部主線與所有支線">
-                    <button type="button" class="geo-solo-btn"><span class="text-xs font-bold text-sky-200">🚆 全台鐵（快捷全選）</span></button>
+                  <div data-simple-station="tra_all" data-accent="sky" data-state="off" class="simple-station-btn geo-select-card col-span-2" data-tip="一鍵全選台鐵西部、東部主線與所有支線">
+                    <button type="button" class="geo-solo-btn"><span class="text-xs font-bold text-slate-200">🚆 全台鐵（快捷全選）</span></button>
                     <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button>
                   </div>
                   <div data-simple-station="tpemrt" data-accent="pink" data-state="off" class="simple-station-btn geo-select-card" data-tip="雙北捷運：淡水信義、板南、松山新店、中和新蘆、文湖、環狀、三鶯線">
@@ -1500,8 +1500,8 @@
                     <button type="button" class="geo-solo-btn"><span class="text-xs font-bold">🚄 高鐵</span></button>
                     <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button>
                   </div>
-                  <div data-simple-station="all_main" data-accent="pink" data-state="off" class="simple-station-btn geo-select-card col-span-2 sm:col-span-3" data-tip="全台高鐵、台鐵、捷運、輕軌（不含纜車、林鐵、糖鐵）">
-                    <button type="button" class="geo-solo-btn"><span class="text-xs font-bold text-amber-200">✅ 全部主線（不含纜車觀光鐵道）</span></button>
+                  <div data-simple-station="all_main" data-accent="sky" data-state="off" class="simple-station-btn geo-select-card col-span-2 sm:col-span-3" data-tip="全台高鐵、台鐵、捷運、輕軌（不含纜車、林鐵、糖鐵）">
+                    <button type="button" class="geo-solo-btn"><span class="text-xs font-bold text-slate-200">✅ 全部主線（不含纜車觀光鐵道）</span></button>
                     <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill">+</span></button>
                   </div>
                 </div>
@@ -1509,15 +1509,15 @@
               </div>
 
               <!-- Simple Airport Box -->
-              <div id="simple-airport-box" class="hidden p-3 rounded-2xl bg-slate-900/90 border border-sky-500/30 space-y-2">
+              <div id="simple-airport-box" class="hidden p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
-                  <label class="text-xs font-extrabold text-sky-300">✈️ 機場分類</label>
+                  <label class="text-xs font-extrabold text-slate-200">✈️ 機場分類</label>
                   <div class="flex items-center gap-1.5">
-                    <span id="simple-airport-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-sky-500/15 text-sky-200 border border-sky-400/40 font-mono-num">
+                    <span id="simple-airport-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-mono-num">
                       24 座
                     </span>
-                    <button type="button" data-scope-action="select-all" data-scope-target="airport" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-[11px] font-bold transition">全選</button>
-                    <button type="button" data-scope-action="clear" data-scope-target="airport" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[11px] font-bold transition">清除</button>
+                    <button type="button" data-scope-action="select-all" data-scope-target="airport" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold transition">全選</button>
+                    <button type="button" data-scope-action="clear" data-scope-target="airport" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-bold transition">清除</button>
                   </div>
                 </div>
                 <div class="grid grid-cols-3 gap-1.5">
@@ -1537,18 +1537,18 @@
               </div>
 
               <!-- Simple Port Box -->
-              <div id="simple-port-box" class="hidden p-3 rounded-2xl bg-slate-900/90 border border-teal-500/30 space-y-2">
+              <div id="simple-port-box" class="hidden p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
-                  <label class="text-xs font-extrabold text-teal-300">⚓ 港口分類</label>
+                  <label class="text-xs font-extrabold text-slate-200">⚓ 港口分類</label>
                   <div class="flex items-center gap-1.5">
-                    <span id="simple-port-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-teal-500/15 text-teal-200 border border-teal-400/40 font-mono-num">
+                    <span id="simple-port-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-mono-num">
                       16 座
                     </span>
-                    <button id="btn-jump-port-advanced" type="button" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-teal-300 font-bold text-[11px] border border-teal-500/30 transition" data-tip="開啟第二類漁港、工業港與天然氣港">
+                    <button id="btn-jump-port-advanced" type="button" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[11px] border border-slate-700 transition" data-tip="開啟第二類漁港、工業港與天然氣港">
                       🛠️ 更多
                     </button>
-                    <button type="button" data-scope-action="select-all" data-scope-target="port" data-scope-mode="simple" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-[11px] font-bold transition">全選</button>
-                    <button type="button" data-scope-action="clear" data-scope-target="port" data-scope-mode="simple" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[11px] font-bold transition">清除</button>
+                    <button type="button" data-scope-action="select-all" data-scope-target="port" data-scope-mode="simple" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold transition">全選</button>
+                    <button type="button" data-scope-action="clear" data-scope-target="port" data-scope-mode="simple" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-bold transition">清除</button>
                   </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
@@ -1565,22 +1565,22 @@
                     <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill"><span class="poi-sub-state">+</span><span class="poi-sub-count font-mono-num">9</span></span></button>
                   </div>
                 </div>
-                <span id="simple-port-adv-hint" class="hidden text-[11px] text-teal-300/90 block"></span>
+                <span id="simple-port-adv-hint" class="hidden text-[11px] text-slate-400 block"></span>
               </div>
 
               <!-- Simple Reservoir Box -->
-              <div id="simple-reservoir-box" class="hidden p-3 rounded-2xl bg-slate-900/90 border border-blue-500/30 space-y-2">
+              <div id="simple-reservoir-box" class="hidden p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
-                  <label class="text-xs font-extrabold text-blue-300">💧 水庫分類</label>
+                  <label class="text-xs font-extrabold text-slate-200">💧 水庫分類</label>
                   <div class="flex items-center gap-1.5">
-                    <span id="simple-reservoir-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-blue-500/15 text-blue-200 border border-blue-400/40 font-mono-num">
+                    <span id="simple-reservoir-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-mono-num">
                       21 座
                     </span>
-                    <button id="btn-jump-reservoir-advanced" type="button" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-blue-300 font-bold text-[11px] border border-blue-500/30 transition" data-tip="前往進階水庫細選">
+                    <button id="btn-jump-reservoir-advanced" type="button" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[11px] border border-slate-700 transition" data-tip="前往進階水庫細選">
                       🛠️ 更多
                     </button>
-                    <button type="button" data-scope-action="select-all" data-scope-target="reservoir" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-[11px] font-bold transition">全選</button>
-                    <button type="button" data-scope-action="clear" data-scope-target="reservoir" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[11px] font-bold transition">清除</button>
+                    <button type="button" data-scope-action="select-all" data-scope-target="reservoir" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold transition">全選</button>
+                    <button type="button" data-scope-action="clear" data-scope-target="reservoir" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-bold transition">清除</button>
                   </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
@@ -1597,22 +1597,22 @@
                     <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill"><span class="poi-sub-state">+</span><span class="poi-sub-count font-mono-num">6</span></span></button>
                   </div>
                 </div>
-                <span id="simple-reservoir-adv-hint" class="hidden text-[11px] text-blue-300/90 block"></span>
+                <span id="simple-reservoir-adv-hint" class="hidden text-[11px] text-slate-400 block"></span>
               </div>
 
               <!-- Simple Lake Box -->
-              <div id="simple-lake-box" class="hidden p-3 rounded-2xl bg-slate-900/90 border border-emerald-500/30 space-y-2">
+              <div id="simple-lake-box" class="hidden p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
-                  <label class="text-xs font-extrabold text-emerald-300">🏞️ 湖泊分類</label>
+                  <label class="text-xs font-extrabold text-slate-200">🏞️ 湖泊分類</label>
                   <div class="flex items-center gap-1.5">
-                    <span id="simple-lake-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-200 border border-emerald-400/40 font-mono-num">
+                    <span id="simple-lake-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-mono-num">
                       22 座
                     </span>
-                    <button id="btn-jump-lake-advanced" type="button" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold text-[11px] border border-emerald-500/30 transition" data-tip="前往進階湖泊細選">
+                    <button id="btn-jump-lake-advanced" type="button" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[11px] border border-slate-700 transition" data-tip="前往進階湖泊細選">
                       🛠️ 更多
                     </button>
-                    <button type="button" data-scope-action="select-all" data-scope-target="lake" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-[11px] font-bold transition">全選</button>
-                    <button type="button" data-scope-action="clear" data-scope-target="lake" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[11px] font-bold transition">清除</button>
+                    <button type="button" data-scope-action="select-all" data-scope-target="lake" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold transition">全選</button>
+                    <button type="button" data-scope-action="clear" data-scope-target="lake" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-bold transition">清除</button>
                   </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -1625,22 +1625,22 @@
                     <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill"><span class="poi-sub-state">+</span><span class="poi-sub-count font-mono-num">12</span></span></button>
                   </div>
                 </div>
-                <span id="simple-lake-adv-hint" class="hidden text-[11px] text-emerald-300/90 block"></span>
+                <span id="simple-lake-adv-hint" class="hidden text-[11px] text-slate-400 block"></span>
               </div>
 
               <!-- Simple Settlement Box -->
-              <div id="simple-settlement-box" class="hidden p-3 rounded-2xl bg-slate-900/90 border border-lime-500/30 space-y-2">
+              <div id="simple-settlement-box" class="hidden p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
-                  <label class="text-xs font-extrabold text-lime-300">🪧 聚落分類</label>
+                  <label class="text-xs font-extrabold text-slate-200">🪧 聚落分類</label>
                   <div class="flex items-center gap-1.5">
-                    <span id="simple-settlement-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-lime-500/15 text-lime-200 border border-lime-400/40 font-mono-num">
+                    <span id="simple-settlement-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-mono-num">
                       117 處
                     </span>
-                    <button id="btn-jump-settlement-advanced" type="button" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-lime-300 font-bold text-[11px] border border-lime-500/30 transition" data-tip="前往進階聚落細選">
+                    <button id="btn-jump-settlement-advanced" type="button" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[11px] border border-slate-700 transition" data-tip="前往進階聚落細選">
                       🛠️ 更多
                     </button>
-                    <button type="button" data-scope-action="select-all" data-scope-target="settlement" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-[11px] font-bold transition">全選</button>
-                    <button type="button" data-scope-action="clear" data-scope-target="settlement" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[11px] font-bold transition">清除</button>
+                    <button type="button" data-scope-action="select-all" data-scope-target="settlement" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold transition">全選</button>
+                    <button type="button" data-scope-action="clear" data-scope-target="settlement" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-bold transition">清除</button>
                   </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -1653,7 +1653,7 @@
                     <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill"><span class="poi-sub-state">+</span><span class="poi-sub-count font-mono-num">94</span></span></button>
                   </div>
                 </div>
-                <span id="simple-settlement-adv-hint" class="hidden text-[11px] text-lime-300/90 block"></span>
+                <span id="simple-settlement-adv-hint" class="hidden text-[11px] text-slate-400 block"></span>
               </div>
             </div>
 
@@ -1664,14 +1664,14 @@
               <!-- Advanced Step 3: Regional Scope Presets + 22 Counties Grid -->
               <div id="scope-region-section" class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <label class="text-xs font-bold text-amber-300">
+                  <label class="text-xs font-bold text-slate-200">
                     📍 行政區細選
                   </label>
                   <div class="flex items-center gap-1.5">
-                    <button id="btn-scope-random-one" type="button" class="px-2.5 py-1 rounded-lg bg-fuchsia-500/20 hover:bg-fuchsia-500/30 text-fuchsia-300 border border-fuchsia-500/40 text-[11px] font-bold transition">
+                    <button id="btn-scope-random-one" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold transition">
                       🎲 隨機單一縣市
                     </button>
-                    <button id="btn-scope-clear" type="button" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[11px] font-bold transition">
+                    <button id="btn-scope-clear" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-bold transition">
                       清除
                     </button>
                   </div>
@@ -1700,22 +1700,22 @@
               <!-- Advanced Step 4: Full Station & Transit Lines Selector -->
               <div id="scope-station-section" class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <label class="text-xs font-bold text-pink-300">
+                  <label class="text-xs font-bold text-slate-200">
                     進階車站與軌道支線細選
                   </label>
                   <div class="flex flex-wrap items-center gap-2">
-                    <label id="wrap-adv-filter-st-region" class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-200 cursor-pointer text-[11px] font-extrabold transition hover:bg-amber-500/25" data-tip="開啟後，在混合模式下只會出題位於目前已選行政區境內的鐵道與捷運車站">
-                      <input id="chk-adv-filter-station-region" type="checkbox" class="w-3.5 h-3.5 rounded bg-slate-800 border-amber-400 text-amber-500 accent-amber-400 cursor-pointer" />
+                    <label id="wrap-adv-filter-st-region" class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700 text-slate-200 cursor-pointer text-[11px] font-extrabold transition hover:bg-slate-700" data-tip="開啟後，在混合模式下只會出題位於目前已選行政區境內的鐵道與捷運車站">
+                      <input id="chk-adv-filter-station-region" type="checkbox" class="w-3.5 h-3.5 rounded bg-slate-800 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
                       <span>📍 僅猜所選區域內的鐵道</span>
                     </label>
                     <label class="flex items-center gap-1 text-slate-300 cursor-pointer text-[11px]" data-tip="勾選後於路線清單與題目提示中顯示起訖端點站（如淡水—象山）">
-                      <input id="chk-station-terminus-hints" type="checkbox" class="w-3.5 h-3.5 rounded bg-slate-800 border-slate-600 text-pink-500" />
-                      <span class="text-pink-300 font-semibold">顯示端點提示</span>
+                      <input id="chk-station-terminus-hints" type="checkbox" class="w-3.5 h-3.5 rounded bg-slate-800 border-slate-600 text-sky-500 accent-sky-400" />
+                      <span class="text-slate-300 font-semibold">顯示端點提示</span>
                     </label>
                     <span id="scope-station-status-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300">
                       不猜車站
                     </span>
-                    <button type="button" data-scope-action="select-all" data-scope-target="station" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-[11px] font-bold transition">全選</button><button type="button" data-scope-action="clear" data-scope-target="station" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[11px] font-bold transition">清除</button>
+                    <button type="button" data-scope-action="select-all" data-scope-target="station" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold transition">全選</button><button type="button" data-scope-action="clear" data-scope-target="station" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-bold transition">清除</button>
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -1745,14 +1745,14 @@
               </div>
 
               <!-- Advanced Airport Section -->
-              <div id="scope-airport-section" class="hidden p-3.5 rounded-2xl bg-slate-900/90 border border-sky-500/30 space-y-2.5">
+              <div id="scope-airport-section" class="hidden p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <label class="text-xs font-bold text-sky-300">✈️ 機場細選</label>
+                  <label class="text-xs font-bold text-slate-200">✈️ 機場細選</label>
                   <div class="flex items-center gap-1.5">
-                    <span id="adv-airport-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-sky-500/15 text-sky-200 border border-sky-400/40 font-mono-num">
+                    <span id="adv-airport-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-mono-num">
                       去重總計：24 座
                     </span>
-                    <button type="button" data-scope-action="select-all" data-scope-target="airport" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-[11px] font-bold transition">全選</button><button type="button" data-scope-action="clear" data-scope-target="airport" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[11px] font-bold transition">清除</button>
+                    <button type="button" data-scope-action="select-all" data-scope-target="airport" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold transition">全選</button><button type="button" data-scope-action="clear" data-scope-target="airport" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-bold transition">清除</button>
                   </div>
                 </div>
                 <div class="grid grid-cols-3 gap-2">
@@ -1772,14 +1772,14 @@
               </div>
 
               <!-- Advanced Port Section -->
-              <div id="scope-port-section" class="hidden p-3.5 rounded-2xl bg-slate-900/90 border border-teal-500/30 space-y-2.5">
+              <div id="scope-port-section" class="hidden p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <label class="text-xs font-bold text-teal-300">⚓ 港口細選</label>
+                  <label class="text-xs font-bold text-slate-200">⚓ 港口細選</label>
                   <div class="flex items-center gap-1.5">
-                    <span id="adv-port-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-teal-500/15 text-teal-200 border border-teal-400/40 font-mono-num">
+                    <span id="adv-port-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-mono-num">
                       去重總計：16 座
                     </span>
-                    <button type="button" data-scope-action="select-all" data-scope-target="port" data-scope-mode="adv" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-[11px] font-bold transition">全選</button><button type="button" data-scope-action="clear" data-scope-target="port" data-scope-mode="adv" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[11px] font-bold transition">清除</button>
+                    <button type="button" data-scope-action="select-all" data-scope-target="port" data-scope-mode="adv" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold transition">全選</button><button type="button" data-scope-action="clear" data-scope-target="port" data-scope-mode="adv" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-bold transition">清除</button>
                   </div>
                 </div>
                 <div class="text-[11px] font-bold text-slate-400">預設港類</div>
@@ -1797,7 +1797,7 @@
                     <button type="button" class="geo-union-btn" role="checkbox" aria-checked="false"><span class="geo-union-pill"><span class="poi-sub-state">+</span><span class="poi-sub-count font-mono-num">9</span></span></button>
                   </div>
                 </div>
-                <div class="text-[11px] font-bold text-amber-300 pt-1">進階港類（預設關閉）</div>
+                <div class="text-[11px] font-bold text-slate-400 pt-1">進階港類（預設關閉）</div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div data-poi-cat="port" data-poi-sub="fishery_cat2" data-accent="teal" data-state="off" class="poi-subtype-btn geo-select-card" data-tip="農業部113年公告全台共 212 處第二類漁港；本項精選 24 處知名漁港（含本島與離島），搭配「其餘」即為完整 212 處">
                     <button type="button" class="geo-solo-btn"><span class="text-xs font-bold">🎣 第二類漁港(精選)</span></button>
@@ -1819,14 +1819,14 @@
               </div>
 
               <!-- Advanced Reservoir Section -->
-              <div id="scope-reservoir-section" class="hidden p-3.5 rounded-2xl bg-slate-900/90 border border-blue-500/30 space-y-2.5">
+              <div id="scope-reservoir-section" class="hidden p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <label class="text-xs font-bold text-blue-300">💧 水庫細選</label>
+                  <label class="text-xs font-bold text-slate-200">💧 水庫細選</label>
                   <div class="flex items-center gap-1.5">
-                    <span id="adv-reservoir-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-blue-500/15 text-blue-200 border border-blue-400/40 font-mono-num">
+                    <span id="adv-reservoir-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-mono-num">
                       已選：21 座
                     </span>
-                    <button type="button" data-scope-action="select-all" data-scope-target="reservoir" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-[11px] font-bold transition">全選</button><button type="button" data-scope-action="clear" data-scope-target="reservoir" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[11px] font-bold transition">清除</button>
+                    <button type="button" data-scope-action="select-all" data-scope-target="reservoir" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold transition">全選</button><button type="button" data-scope-action="clear" data-scope-target="reservoir" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-bold transition">清除</button>
                   </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1846,14 +1846,14 @@
               </div>
 
               <!-- Advanced Lake Section -->
-              <div id="scope-lake-section" class="hidden p-3.5 rounded-2xl bg-slate-900/90 border border-emerald-500/30 space-y-2.5">
+              <div id="scope-lake-section" class="hidden p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <label class="text-xs font-bold text-emerald-300">🏞️ 湖泊細選</label>
+                  <label class="text-xs font-bold text-slate-200">🏞️ 湖泊細選</label>
                   <div class="flex items-center gap-1.5">
-                    <span id="adv-lake-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-200 border border-emerald-400/40 font-mono-num">
+                    <span id="adv-lake-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-mono-num">
                       已選：22 座
                     </span>
-                    <button type="button" data-scope-action="select-all" data-scope-target="lake" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-[11px] font-bold transition">全選</button><button type="button" data-scope-action="clear" data-scope-target="lake" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[11px] font-bold transition">清除</button>
+                    <button type="button" data-scope-action="select-all" data-scope-target="lake" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold transition">全選</button><button type="button" data-scope-action="clear" data-scope-target="lake" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-bold transition">清除</button>
                   </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1869,14 +1869,14 @@
               </div>
 
               <!-- Advanced Settlement Section -->
-              <div id="scope-settlement-section" class="hidden p-3.5 rounded-2xl bg-slate-900/90 border border-lime-500/30 space-y-2.5">
+              <div id="scope-settlement-section" class="hidden p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <label class="text-xs font-bold text-lime-300">🪧 聚落細選</label>
+                  <label class="text-xs font-bold text-slate-200">🪧 聚落細選</label>
                   <div class="flex items-center gap-1.5">
-                    <span id="adv-settlement-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-lime-500/15 text-lime-200 border border-lime-400/40 font-mono-num">
+                    <span id="adv-settlement-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-mono-num">
                       已選：117 處
                     </span>
-                    <button type="button" data-scope-action="select-all" data-scope-target="settlement" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-[11px] font-bold transition">全選</button><button type="button" data-scope-action="clear" data-scope-target="settlement" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[11px] font-bold transition">清除</button>
+                    <button type="button" data-scope-action="select-all" data-scope-target="settlement" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold transition">全選</button><button type="button" data-scope-action="clear" data-scope-target="settlement" class="scope-bulk-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-bold transition">清除</button>
                   </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1897,11 +1897,11 @@
 
       <!-- Sticky Bottom Action Footer -->
       <div class="pt-2.5 mt-1 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div id="scope-modal-counter" class="text-xs sm:text-sm font-bold text-emerald-400">
+        <div id="scope-modal-counter" class="text-xs sm:text-sm font-bold text-slate-200">
           已選擇 22 縣市 · 共 368 鄉鎮市區
         </div>
         <div class="flex items-center gap-2">
-          <button id="btn-copy-preset-url" type="button" class="px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-sky-300 border border-sky-500/40 font-bold text-xs shadow transition" data-tip="複製目前國家／模式／選項的專屬網址，打開連結即可直接套用相同設定">
+          <button id="btn-copy-preset-url" type="button" class="px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs shadow transition" data-tip="複製目前國家／模式／選項的專屬網址，打開連結即可直接套用相同設定">
             🔗 複製設定連結
           </button>
           <button id="btn-apply-scope" type="button" class="px-5 sm:px-6 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-black text-xs sm:text-sm shadow-lg transition">

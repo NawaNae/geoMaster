@@ -1063,51 +1063,34 @@ body.perf-lite .tw-poi-state-missed {
   font-size: 10px;
 }
 
-/* Active (ON / All selected) states by accent */
+/* Active (ON / All selected) states — unified calm accent */
 .geo-select-card[data-state="on"] {
-  color: #ffffff;
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.78);
+  color: #f8fafc;
   box-shadow: 0 4px 14px rgba(2, 6, 23, 0.35);
 }
+.geo-select-card[data-state="partial"] {
+  background: rgba(56, 189, 248, 0.08);
+  border-color: rgba(56, 189, 248, 0.42);
+  color: #e2e8f0;
+}
 .geo-select-card[data-state="on"] .geo-union-btn {
-  background: rgba(16, 185, 129, 0.14);
-  border-left-color: rgba(255, 255, 255, 0.18);
+  background: rgba(56, 189, 248, 0.14);
+  border-left-color: rgba(56, 189, 248, 0.28);
 }
 .geo-select-card[data-state="on"] .geo-union-pill {
-  background: rgba(52, 211, 153, 0.24);
-  color: #a7f3d0;
+  background: rgba(56, 189, 248, 0.24);
+  color: #e0f2fe;
 }
 .geo-select-card[data-state="partial"] .geo-union-btn {
-  background: rgba(56, 189, 248, 0.12);
-  border-left-color: rgba(56, 189, 248, 0.25);
+  background: rgba(56, 189, 248, 0.10);
+  border-left-color: rgba(56, 189, 248, 0.22);
 }
 .geo-select-card[data-state="partial"] .geo-union-pill {
-  background: rgba(56, 189, 248, 0.22);
+  background: rgba(56, 189, 248, 0.18);
   color: #bae6fd;
 }
-
-.geo-select-card[data-accent="sky"][data-state="on"] { background: rgba(14, 165, 233, 0.22); border-color: #38bdf8; }
-.geo-select-card[data-accent="sky"][data-state="partial"] { background: rgba(14, 165, 233, 0.10); border-color: rgba(56, 189, 248, 0.45); color: #bae6fd; }
-
-.geo-select-card[data-accent="pink"][data-state="on"] { background: rgba(236, 72, 153, 0.22); border-color: #f472b6; }
-.geo-select-card[data-accent="pink"][data-state="partial"] { background: rgba(236, 72, 153, 0.10); border-color: rgba(244, 114, 182, 0.45); color: #fbcfe8; }
-
-.geo-select-card[data-accent="teal"][data-state="on"] { background: rgba(20, 184, 166, 0.22); border-color: #2dd4bf; }
-.geo-select-card[data-accent="teal"][data-state="partial"] { background: rgba(20, 184, 166, 0.10); border-color: rgba(45, 212, 191, 0.45); color: #99f6e4; }
-
-.geo-select-card[data-accent="blue"][data-state="on"] { background: rgba(59, 130, 246, 0.22); border-color: #60a5fa; }
-.geo-select-card[data-accent="blue"][data-state="partial"] { background: rgba(59, 130, 246, 0.10); border-color: rgba(96, 165, 250, 0.45); color: #bfdbfe; }
-
-.geo-select-card[data-accent="emerald"][data-state="on"] { background: rgba(16, 185, 129, 0.22); border-color: #34d399; }
-.geo-select-card[data-accent="emerald"][data-state="partial"] { background: rgba(16, 185, 129, 0.10); border-color: rgba(52, 211, 153, 0.45); color: #a7f3d0; }
-
-.geo-select-card[data-accent="amber"][data-state="on"] { background: rgba(245, 158, 11, 0.22); border-color: #fbbf24; }
-.geo-select-card[data-accent="amber"][data-state="partial"] { background: rgba(245, 158, 11, 0.10); border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
-
-.geo-select-card[data-accent="lime"][data-state="on"] { background: rgba(132, 204, 22, 0.22); border-color: #84cc16; }
-.geo-select-card[data-accent="lime"][data-state="partial"] { background: rgba(132, 204, 22, 0.10); border-color: rgba(132, 204, 22, 0.45); color: #d9f99d; }
-
-.geo-select-card[data-accent="rose"][data-state="on"] { background: rgba(244, 63, 94, 0.22); border-color: #fb7185; }
-.geo-select-card[data-accent="rose"][data-state="partial"] { background: rgba(244, 63, 94, 0.10); border-color: rgba(251, 113, 133, 0.45); color: #fecdd3; }
 
 /* ============================================================================
    SATELLITE QUIZ NIGHT BLEND & TARGET PIN MARKER

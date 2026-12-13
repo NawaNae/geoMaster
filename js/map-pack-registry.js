@@ -115,6 +115,11 @@ function getPackLevelSpecs(packId) {
   return MAP_PACK_LEVEL_SPECS[packId] || [];
 }
 
+function getFinestPackLevel(packId) {
+  const specs = getPackLevelSpecs(packId);
+  return specs.length > 0 ? specs[specs.length - 1].id : null;
+}
+
 function getPackActiveLevels(packId, st = null) {
   const specs = getPackLevelSpecs(packId);
   if (specs.length === 0) return [];
@@ -130,6 +135,32 @@ function getPackActiveLevels(packId, st = null) {
   return filtered;
 }
 
+// Upward ancestor levels implied when selecting a finer level.
+// Country tier is only auto-included when World Map is active (or explicitly selected).
+function getUpwardAncestorLevels(packId, baseLevels, opts = {}) {
+  const specs = getPackLevelSpecs(packId);
+  if (specs.length === 0) return [];
+  const validOrder = specs.map((s) => s.id);
+  const base = Array.isArray(baseLevels) && baseLevels.length > 0 ? baseLevels : getPackActiveLevels(packId);
+  const includeCountry = Boolean(opts.includeCountry);
+  let maxIdx = -1;
+  base.forEach((id) => {
+    const idx = validOrder.indexOf(id);
+    if (idx > maxIdx) maxIdx = idx;
+  });
+  if (maxIdx < 0) return [...base];
+  const out = new Set(base);
+  for (let i = 0; i < maxIdx; i++) {
+    const lvlId = validOrder[i];
+    if (lvlId === "country" && !includeCountry) continue;
+    out.add(lvlId);
+  }
+  if (includeCountry && validOrder.includes("country")) {
+    out.add("country");
+  }
+  return validOrder.filter((id) => out.has(id));
+}
+
 function isPackUsingDefaultLevels(packId, st = null) {
   const cur = getPackActiveLevels(packId, st);
   const def = DEFAULT_PACK_LEVELS[packId] || [];
@@ -143,7 +174,9 @@ function getMaxDifficultyForPack(packId, st = null, activeMemberIds = null) {
     ? activeMemberIds
     : (typeof getActiveMapPackIds === "function" ? getActiveMapPackIds() : [packId]);
   if (packId === "tw_modern") {
-    if (levels.includes("town") || levels.length > 1) return "master_hierarchy";
+    if (levels.includes("town") || levels.includes("county") || levels.length > 1 || members.includes("world_countries")) {
+      return "master_hierarchy";
+    }
     return "hard_suffix";
   }
   if (packId === "world_countries") {
@@ -165,7 +198,7 @@ function getSupportedDifficultiesForPack(packId, st = null, activeMemberIds = nu
     if (levels.includes("town")) {
       return ["casual", "hard_suffix", "hard_full", "master_hierarchy"];
     }
-    if (levels.length > 1) {
+    if (levels.includes("county") || levels.length > 1 || members.includes("world_countries")) {
       return ["casual", "hard_suffix", "master_hierarchy"];
     }
     return ["casual", "hard_suffix"];
@@ -177,10 +210,10 @@ function getSupportedDifficultiesForPack(packId, st = null, activeMemberIds = nu
   return hasMultiTier ? ["casual", "hard_suffix", "hard_full", "master_hierarchy"] : ["casual", "hard_suffix"];
 }
 
-function getEffectiveDifficultyForPack(packId, st = null) {
+function getEffectiveDifficultyForPack(packId, st = null, activeMemberIds = null) {
   const targetState = _safeGetGlobalState(st);
   if (!targetState) return "casual";
-  const members = getActiveMapPackIds();
+  const members = Array.isArray(activeMemberIds) ? activeMemberIds : getActiveMapPackIds();
   const mode = targetState.packDifficultyMode || "unified";
   if (mode === "max_per_pack") {
     return getMaxDifficultyForPack(packId, targetState, members);
@@ -198,6 +231,35 @@ function getEffectiveDifficultyForPack(packId, st = null) {
   return supported[0] || "casual";
 }
 
+// Effective levels actually materialized as quiz items for a pack:
+// - Casual / Suffix / Full: only user-selected level(s) (upper ancestors are pre-unlocked/implied; World supplies country when active)
+// - Master Hierarchy: auto-expands sub-national ancestor levels upward so player unlocks layer by layer
+//   (Note: solo tw_modern ["town"] keeps native Case C 3-tier unlock without synthetic overlay duplication)
+function getEffectivePackLevels(packId, st = null, activeMemberIds = null) {
+  const targetState = _safeGetGlobalState(st);
+  const baseLevels = getPackActiveLevels(packId, targetState);
+  if (!targetState || packId === "world_countries") return baseLevels;
+  const members = Array.isArray(activeMemberIds)
+    ? activeMemberIds
+    : (typeof getActiveMapPackIds === "function" ? getActiveMapPackIds() : [packId]);
+  const effDiff = getEffectiveDifficultyForPack(packId, targetState, members);
+  if (effDiff !== "master_hierarchy") return baseLevels;
+
+  const isSoloTwTown =
+    packId === "tw_modern" &&
+    members.length === 1 &&
+    members[0] === "tw_modern" &&
+    baseLevels.length === 1 &&
+    baseLevels[0] === "town";
+  if (isSoloTwTown) return baseLevels;
+
+  // Expand sub-national ancestors upward; country tier is handled by world_countries when active
+  // (or preserved if user explicitly selected "country").
+  return getUpwardAncestorLevels(packId, baseLevels, {
+    includeCountry: baseLevels.includes("country")
+  });
+}
+
 function getEffectiveDifficultyForItem(item, st = null) {
   const targetState = _safeGetGlobalState(st);
   if (!targetState) return "casual";
@@ -210,7 +272,7 @@ function getEffectiveDifficultyForItem(item, st = null) {
 
 function _buildLevelsCacheSignature(memberIds, st = null) {
   const targetState = _safeGetGlobalState(st);
-  return memberIds.map((id) => `${id}:${getPackActiveLevels(id, targetState).join(",")}`).join("|");
+  return memberIds.map((id) => `${id}:${getEffectivePackLevels(id, targetState, memberIds).join(",")}`).join("|");
 }
 
 function _mergeFeatureGeometriesToMultiPolygon(features) {
@@ -660,10 +722,12 @@ function _getCompositeShortLabel(memberIds, members) {
 function buildLeveledSinglePack(basePack, st = null) {
   if (!basePack || !basePack.id) return basePack;
   const pid = basePack.id;
-  if (pid === "world_countries" || isPackUsingDefaultLevels(pid, st)) {
+  const levels = getEffectivePackLevels(pid, st, [pid]);
+  const def = DEFAULT_PACK_LEVELS[pid] || [];
+  const isDefaultEff = levels.length === def.length && levels.every((v, i) => v === def[i]);
+  if (pid === "world_countries" || isDefaultEff) {
     return basePack;
   }
-  const levels = getPackActiveLevels(pid, st);
   const cacheKey = `${pid}|${levels.join(",")}|${basePack._isFullPack ? "1" : "0"}`;
   if (_leveledSinglePackCache.has(cacheKey)) {
     return _leveledSinglePackCache.get(cacheKey);
@@ -934,7 +998,7 @@ function buildCompositeMapPack(rawPackIds) {
     const rawItems = typeof m.getItems === "function" ? m.getItems() : [];
     const groupRenameMap = new Map();
     const prefix = MULTI_PACK_DISAMBIG_PREFIX[m.id] || m.shortLabel || m.id;
-    const levels = getPackActiveLevels(m.id);
+    const levels = getEffectivePackLevels(m.id, null, memberIds);
 
     rawGroups.forEach((g) => {
       if (!g || !g.name) return;
@@ -1340,7 +1404,7 @@ function buildCompositeMapPack(rawPackIds) {
         const id = drawOrder[i];
         const mp = window.GEOMASTER_PACKS[id];
         if (!mp) continue;
-        const levels = getPackActiveLevels(id);
+        const levels = getEffectivePackLevels(id, null, memberIds);
         let rawTopo = mp.topoData || null;
         if (!rawTopo && typeof getCachedPackTopoData === "function") {
           rawTopo = getCachedPackTopoData(id);

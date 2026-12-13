@@ -17,37 +17,26 @@ function check(cond, name, msg = "") {
 }
 
 // ---------------------------------------------------------------------------
-// 1. Issue 1: Landmark (data-accent="rose") CSS highlight rule
+// 1. Issue 1: Landmark card & unified .geo-select-card CSS highlight rule
 // ---------------------------------------------------------------------------
 const cssText = fs.readFileSync(path.join(ROOT, "css", "styles.css"), "utf8");
 const htmlText = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 
 check(
-  htmlText.includes('data-topic="landmark"') && htmlText.includes('data-accent="rose"'),
-  "1a.LandmarkHtmlAccent",
-  "index.html landmark card should use data-accent='rose'"
+  htmlText.includes('data-topic="landmark"'),
+  "1a.LandmarkHtmlCard",
+  "index.html must include landmark topic card"
 );
 check(
-  cssText.includes('.geo-select-card[data-accent="rose"][data-state="on"]'),
-  "1b.LandmarkRoseOnCss",
-  "css/styles.css must define [data-accent='rose'][data-state='on']"
+  /\.geo-select-card\[data-state="on"\]\s*\{[\s\S]*?background:\s*rgba\(/.test(cssText),
+  "1b.UnifiedSelectCardOnCss",
+  "css/styles.css must define unified .geo-select-card[data-state='on'] background highlight"
 );
 check(
-  cssText.includes('.geo-select-card[data-accent="rose"][data-state="partial"]'),
-  "1c.LandmarkRosePartialCss",
-  "css/styles.css must define [data-accent='rose'][data-state='partial']"
+  /\.geo-select-card\[data-state="partial"\]\s*\{[\s\S]*?background:\s*rgba\(/.test(cssText),
+  "1c.UnifiedSelectCardPartialCss",
+  "css/styles.css must define unified .geo-select-card[data-state='partial'] background highlight"
 );
-
-// Ensure every data-accent used on .geo-select-card in index.html has a CSS [data-state="on"] rule
-const accentMatches = [...htmlText.matchAll(/data-accent="([a-z]+)"/g)].map((m) => m[1]);
-const uniqueAccents = [...new Set(accentMatches)];
-uniqueAccents.forEach((acc) => {
-  check(
-    cssText.includes(`.geo-select-card[data-accent="${acc}"][data-state="on"]`),
-    `1d.AllAccentsCovered.${acc}`,
-    `Missing CSS [data-state="on"] for data-accent="${acc}"`
-  );
-});
 
 // ---------------------------------------------------------------------------
 // 2. Issue 2 & 3: HTML modal parity & JS runtime verification in VM

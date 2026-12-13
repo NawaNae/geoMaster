@@ -3924,7 +3924,22 @@ function applyRemoteSyncConfig(cfg, fromCountdown = false, isAuthorized = false)
   }
 
   const curPackId = state.activeMapPackId || "tw_modern";
+  const prevMemberIds =
+    typeof parseMapPackIds === "function" ? parseMapPackIds(curPackId) : [curPackId];
+  const prevEffLevelsSig =
+    typeof _buildLevelsCacheSignature === "function"
+      ? _buildLevelsCacheSignature(prevMemberIds, state)
+      : "";
   let levelsChanged = false;
+  if (cfg.difficulty && ["casual", "county_only", "hard_suffix", "hard_full", "master_hierarchy"].includes(cfg.difficulty)) {
+    state.difficulty = cfg.difficulty;
+  }
+  if (cfg.packDifficultyMode && ["unified", "max_per_pack", "custom"].includes(cfg.packDifficultyMode)) {
+    state.packDifficultyMode = cfg.packDifficultyMode;
+  }
+  if (cfg.packDifficulties && typeof cfg.packDifficulties === "object") {
+    state.packDifficulties = { ...(state.packDifficulties || {}), ...cfg.packDifficulties };
+  }
   if (cfg.packLevels && typeof cfg.packLevels === "object") {
     const prevJson = JSON.stringify(state.packLevels || {});
     state.packLevels = { ...(state.packLevels || {}) };
@@ -3935,12 +3950,25 @@ function applyRemoteSyncConfig(cfg, fromCountdown = false, isAuthorized = false)
     });
     if (JSON.stringify(state.packLevels) !== prevJson) {
       levelsChanged = true;
-      if (typeof _leveledSinglePackCache !== "undefined" && _leveledSinglePackCache && typeof _leveledSinglePackCache.clear === "function") {
-        _leveledSinglePackCache.clear();
-      }
-      if (typeof _compositePackCache !== "undefined" && _compositePackCache && typeof _compositePackCache.clear === "function") {
-        _compositePackCache.clear();
-      }
+    }
+  }
+  const nextMemberIds =
+    typeof parseMapPackIds === "function"
+      ? parseMapPackIds(cfg.mapPackId || curPackId)
+      : [cfg.mapPackId || curPackId];
+  const nextEffLevelsSig =
+    typeof _buildLevelsCacheSignature === "function"
+      ? _buildLevelsCacheSignature(nextMemberIds, state)
+      : "";
+  if (nextEffLevelsSig !== prevEffLevelsSig) {
+    levelsChanged = true;
+  }
+  if (levelsChanged) {
+    if (typeof _leveledSinglePackCache !== "undefined" && _leveledSinglePackCache && typeof _leveledSinglePackCache.clear === "function") {
+      _leveledSinglePackCache.clear();
+    }
+    if (typeof _compositePackCache !== "undefined" && _compositePackCache && typeof _compositePackCache.clear === "function") {
+      _compositePackCache.clear();
     }
   }
   const targetPack =

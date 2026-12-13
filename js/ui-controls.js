@@ -237,7 +237,7 @@ function syncPackOptionsUI() {
     const locVal = btn.getAttribute("data-world-locale") || "all";
     const isAct = locVal === activeWorldLocale;
     btn.className = isAct
-      ? "world-locale-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-500/30 text-white border border-emerald-400/70 transition"
+      ? "world-locale-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-sky-500/20 text-white border border-sky-400/80 transition"
       : "world-locale-btn px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700/80 transition";
     btn.setAttribute("aria-pressed", isAct ? "true" : "false");
   });
@@ -461,7 +461,7 @@ function renderMapPackSwitcherUI() {
       }
       const badgeEl = document.createElement("span");
       badgeEl.className = isActive
-        ? "text-[10px] font-mono-num font-bold px-1.5 py-0.5 rounded-md bg-indigo-400/25 text-indigo-100 shrink-0"
+        ? "text-[10px] font-mono-num font-bold px-1.5 py-0.5 rounded-md bg-sky-400/20 text-sky-100 shrink-0"
         : "text-[10px] font-mono-num font-bold px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400 shrink-0";
       let badgeStr = pack.badgeText || "";
       if (!badgeStr) {
@@ -491,7 +491,7 @@ function renderMapPackSwitcherUI() {
       card.className = isLoading
         ? "min-h-[42px] rounded-xl border border-sky-400 bg-sky-500/20 text-white transition shadow flex items-stretch overflow-hidden mappack-card-loading"
         : isActive
-        ? "min-h-[42px] rounded-xl border border-indigo-400 bg-indigo-500/25 text-white transition shadow flex items-stretch overflow-hidden"
+        ? "min-h-[42px] rounded-xl border border-sky-400/80 bg-sky-500/20 text-white transition shadow flex items-stretch overflow-hidden"
         : "min-h-[42px] rounded-xl border border-slate-700/80 bg-slate-950/70 hover:bg-slate-800 text-slate-300 transition flex items-stretch overflow-hidden";
 
       const soloBtn = document.createElement("button");
@@ -514,8 +514,8 @@ function renderMapPackSwitcherUI() {
       unionBtn.setAttribute("aria-checked", isActive ? "true" : "false");
       unionBtn.setAttribute("aria-label", `複選切換 ${pack.shortLabel || pack.id}`);
       unionBtn.className = isActive
-        ? "min-w-[28px] px-1.5 sm:px-2 border-l border-indigo-400/40 bg-indigo-500/30 hover:bg-indigo-500/45 text-indigo-100 text-sm font-black flex items-center justify-center shrink-0 transition"
-        : "min-w-[28px] px-1.5 sm:px-2 border-l border-slate-700/80 bg-slate-900/80 hover:bg-indigo-500/30 text-slate-400 hover:text-white text-sm font-black flex items-center justify-center shrink-0 transition";
+        ? "min-w-[28px] px-1.5 sm:px-2 border-l border-sky-400/35 bg-sky-500/25 hover:bg-sky-500/35 text-sky-100 text-sm font-black flex items-center justify-center shrink-0 transition"
+        : "min-w-[28px] px-1.5 sm:px-2 border-l border-slate-700/80 bg-slate-900/80 hover:bg-sky-500/20 text-slate-400 hover:text-white text-sm font-black flex items-center justify-center shrink-0 transition";
       unionBtn.textContent = isActive ? "✓" : "+";
       unionBtn.addEventListener("click", (ev) => {
         if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
@@ -538,7 +538,7 @@ function renderMapPackSwitcherUI() {
     btn.className = isLoading
       ? "px-2.5 py-2 rounded-xl border border-sky-400 bg-sky-500/20 text-white text-left transition shadow flex items-center justify-between gap-1.5 mappack-card-loading"
       : isActive
-      ? "px-2.5 py-2 rounded-xl border border-indigo-400 bg-indigo-500/25 text-white text-left transition shadow flex items-center justify-between gap-1.5"
+      ? "px-2.5 py-2 rounded-xl border border-sky-400/80 bg-sky-500/20 text-white text-left transition shadow flex items-center justify-between gap-1.5"
       : "px-2.5 py-2 rounded-xl border border-slate-700/80 bg-slate-950/70 hover:bg-slate-800 text-slate-300 text-left transition flex items-center justify-between gap-1.5";
 
     const titleEl = document.createElement("span");
@@ -574,19 +574,99 @@ function renderMapPackSwitcherUI() {
     btnTwJpCn.classList.toggle("hidden", !hasTwJpCn);
     const on = !loadingId && activeId === "tw_modern+jp_pref+cn_prov";
     btnTwJpCn.className = on
-      ? "px-2 py-0.5 rounded-lg text-[10px] font-extrabold border border-indigo-400 bg-indigo-500/30 text-white transition"
-      : "px-2 py-0.5 rounded-lg text-[10px] font-bold border border-slate-700 bg-slate-950/80 hover:bg-slate-800 text-slate-300 transition";
+      ? "min-h-[28px] px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold border border-sky-400/80 bg-sky-500/20 text-white transition"
+      : "min-h-[28px] px-2.5 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-950/80 hover:bg-slate-800 text-slate-300 transition";
   }
   const btnTwJpRoc = document.getElementById("mappack-combo-twjproc");
   if (btnTwJpRoc) {
     btnTwJpRoc.classList.toggle("hidden", !hasTwJpRoc);
     const on = !loadingId && activeId === "tw_modern+jp_pref+roc_1949";
     btnTwJpRoc.className = on
-      ? "min-h-[28px] px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold border border-indigo-400 bg-indigo-500/30 text-white transition"
+      ? "min-h-[28px] px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold border border-sky-400/80 bg-sky-500/20 text-white transition"
       : "min-h-[28px] px-2.5 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-950/80 hover:bg-slate-800 text-slate-300 transition";
   }
 
   renderMapPackLevelsBarUI();
+}
+
+function _buildFinestPackLevelsMap(activeIds) {
+  const nextPackLevels = { ...(state.packLevels || {}) };
+  (activeIds || []).forEach((pid) => {
+    const finest = typeof getFinestPackLevel === "function" ? getFinestPackLevel(pid) : null;
+    if (finest) nextPackLevels[pid] = [finest];
+  });
+  return nextPackLevels;
+}
+
+function _isAllActivePacksAtFinestAndHardest(activeIds) {
+  if (!Array.isArray(activeIds) || activeIds.length === 0) return false;
+  const allFinest = activeIds.every((pid) => {
+    const finest = typeof getFinestPackLevel === "function" ? getFinestPackLevel(pid) : null;
+    const cur = typeof getPackActiveLevels === "function" ? getPackActiveLevels(pid, state) : [];
+    return !finest || cur.includes(finest);
+  });
+  if (!allFinest) return false;
+  if (activeIds.length > 1) {
+    return state.packDifficultyMode === "max_per_pack";
+  }
+  const pid = activeIds[0];
+  const maxD = typeof getMaxDifficultyForPack === "function" ? getMaxDifficultyForPack(pid, state, activeIds) : "casual";
+  return state.difficulty === maxD;
+}
+
+function applyFinestLevelsAndHardestDifficulty() {
+  if (typeof canLocalModifyGameConfig === "function" && !canLocalModifyGameConfig()) {
+    setFeedback("🔒 僅房主可調整行政層級與難度！", "warn");
+    if (typeof playTone === "function") playTone("error");
+    return;
+  }
+  const activeIds =
+    typeof getActiveMapPackIds === "function"
+      ? getActiveMapPackIds()
+      : [state.activeMapPackId || "tw_modern"];
+  const nextPackLevels = _buildFinestPackLevelsMap(activeIds);
+  const isMulti = activeIds.length > 1;
+  const tempState = { ...state, packLevels: nextPackLevels };
+  const nextDiffMode = isMulti ? "max_per_pack" : "unified";
+  const nextDiff = isMulti
+    ? state.difficulty
+    : (typeof getMaxDifficultyForPack === "function" ? getMaxDifficultyForPack(activeIds[0], tempState, activeIds) : "master_hierarchy");
+
+  if (state.isHost && state.roomCode && typeof requestOrApplyConfigChange === "function") {
+    const patch = { packLevels: nextPackLevels, packDifficultyMode: nextDiffMode };
+    if (!isMulti) patch.difficulty = nextDiff;
+    requestOrApplyConfigChange(patch, "最細行政層級與最難難度");
+    return;
+  }
+
+  state.packLevels = nextPackLevels;
+  state.packDifficultyMode = nextDiffMode;
+  if (!isMulti) state.difficulty = nextDiff;
+
+  if (typeof _leveledSinglePackCache !== "undefined" && _leveledSinglePackCache && typeof _leveledSinglePackCache.clear === "function") {
+    _leveledSinglePackCache.clear();
+  }
+  if (typeof _compositePackCache !== "undefined" && _compositePackCache && typeof _compositePackCache.clear === "function") {
+    _compositePackCache.clear();
+  }
+  if (typeof switchActiveMapPack === "function") {
+    Promise.resolve(
+      switchActiveMapPack(state.activeMapPackId || activeIds[0], {
+        keepExplicitLevels: true,
+        flyToFullView: false
+      })
+    ).then(() => {
+      renderMapPackLevelsBarUI();
+      syncConfigButtonsUI();
+      if (typeof updateModeBadgeText === "function") updateModeBadgeText();
+      if (typeof renderRoomConciseSettingsSummary === "function") renderRoomConciseSettingsSummary();
+    });
+  } else {
+    renderMapPackLevelsBarUI();
+    syncConfigButtonsUI();
+    if (typeof updateModeBadgeText === "function") updateModeBadgeText();
+    if (typeof resetGame === "function") resetGame();
+  }
 }
 
 function handlePackLevelToggle(packId, levelId) {
@@ -599,19 +679,23 @@ function handlePackLevelToggle(packId, levelId) {
   }
   const specs = typeof getPackLevelSpecs === "function" ? getPackLevelSpecs(packId) : [];
   if (specs.length <= 1) return;
-  const curLevels = typeof getPackActiveLevels === "function" ? getPackActiveLevels(packId, state) : [];
-  const nextSet = new Set(curLevels);
-  if (nextSet.has(levelId)) {
-    if (nextSet.size <= 1) {
-      setFeedback("至少需保留一個行政層級！", "warn");
-      if (typeof playTone === "function") playTone("error");
-      return;
-    }
-    nextSet.delete(levelId);
-  } else {
-    nextSet.add(levelId);
+
+  const activeIds =
+    typeof getActiveMapPackIds === "function"
+      ? getActiveMapPackIds()
+      : [state.activeMapPackId || packId];
+  const hasWorld = activeIds.includes("world_countries");
+  if (hasWorld && levelId === "country" && packId !== "world_countries") {
+    setFeedback("已開啟世界地圖，國家層級由世界地圖自動涵蓋；點選右側可調整細分層級", "info");
+    return;
   }
-  const orderedNext = specs.map((s) => s.id).filter((id) => nextSet.has(id));
+
+  const curLevels = typeof getPackActiveLevels === "function" ? getPackActiveLevels(packId, state) : [];
+  // Selecting a level sets the target depth directly (ancestors above it are pre-selected upward automatically!)
+  const orderedNext = [levelId];
+  if (curLevels.length === 1 && curLevels[0] === levelId) {
+    return;
+  }
   const nextPackLevels = { ...(state.packLevels || {}), [packId]: orderedNext };
 
   if (state.isHost && state.roomCode && typeof requestOrApplyConfigChange === "function") {
@@ -665,17 +749,30 @@ function renderMapPackLevelsBarUI() {
 
   bar.classList.remove("hidden");
   const fragNodes = [];
+  const hasWorld = activeIds.includes("world_countries");
+  const isAllMaxFinest = _isAllActivePacksAtFinestAndHardest(activeIds);
 
   const headerRow = document.createElement("div");
   headerRow.className = "flex flex-wrap items-center justify-between gap-1.5";
   const hdrTitle = document.createElement("span");
-  hdrTitle.className = "text-[11px] font-extrabold text-cyan-300";
-  hdrTitle.textContent = "🪜 行政層級（可複選）";
-  const hdrHint = document.createElement("span");
-  hdrHint.className = "text-[10px] text-slate-400";
-  hdrHint.textContent = "各圖獨立勾選，至少保留一層";
+  hdrTitle.className = "text-[11px] font-extrabold text-slate-300";
+  hdrTitle.textContent = "🪜 行政層級";
+
+  const hdrRight = document.createElement("div");
+  hdrRight.className = "flex flex-wrap items-center gap-1.5";
+  const syncMaxBtn = document.createElement("button");
+  syncMaxBtn.id = "btn-levels-sync-hardest";
+  syncMaxBtn.type = "button";
+  syncMaxBtn.className = isAllMaxFinest
+    ? "min-h-[26px] px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold border border-sky-400/80 bg-sky-500/20 text-white transition cursor-pointer"
+    : "min-h-[26px] px-2.5 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer";
+  syncMaxBtn.textContent = "⚡ 最細行政區＋最難";
+  syncMaxBtn.setAttribute("data-tip", "同步將所有已選地圖切換至有圖資的最細行政層級，並套用最難難度");
+  syncMaxBtn.addEventListener("click", () => applyFinestLevelsAndHardestDifficulty());
+  hdrRight.appendChild(syncMaxBtn);
+
   headerRow.appendChild(hdrTitle);
-  headerRow.appendChild(hdrHint);
+  headerRow.appendChild(hdrRight);
   fragNodes.push(headerRow);
 
   const rowsWrap = document.createElement("div");
@@ -684,7 +781,20 @@ function renderMapPackLevelsBarUI() {
   activeIds.forEach((pid) => {
     const specs = getPackLevelSpecs(pid);
     if (!specs || specs.length === 0) return;
-    const activeLvls = new Set(getPackActiveLevels(pid, state));
+    const baseLvls = getPackActiveLevels(pid, state);
+    const activeSet = new Set(baseLvls);
+    const validOrder = specs.map((s) => s.id);
+    let finestIdx = -1;
+    baseLvls.forEach((id) => {
+      const idx = validOrder.indexOf(id);
+      if (idx > finestIdx) finestIdx = idx;
+    });
+    const effDiff =
+      typeof getEffectiveDifficultyForPack === "function"
+        ? getEffectiveDifficultyForPack(pid, state, activeIds)
+        : (state.difficulty || "casual");
+    const isHierarchyMode = effDiff === "master_hierarchy";
+
     const basePack = typeof getMapPackById === "function" ? getMapPackById(pid) : null;
     const packLabel = (basePack && (basePack.shortLabel || basePack.displayName)) || pid;
 
@@ -698,25 +808,55 @@ function renderMapPackLevelsBarUI() {
     row.appendChild(lbl);
 
     const pills = document.createElement("div");
-    pills.className = "flex flex-wrap items-center gap-1.5";
+    pills.className = "flex flex-wrap items-center gap-1";
 
-    specs.forEach((sp) => {
-      const isOn = activeLvls.has(sp.id);
+    specs.forEach((sp, spIdx) => {
+      if (spIdx > 0) {
+        const sep = document.createElement("span");
+        sep.className = "text-[10px] text-slate-600 select-none px-0.5";
+        sep.textContent = "›";
+        pills.appendChild(sep);
+      }
+      const isTargetOn = activeSet.has(sp.id);
+      const isWorldCountry = sp.id === "country" && hasWorld && pid !== "world_countries";
+      const isUpwardPreSelected = spIdx < finestIdx && sp.id !== "country";
+      const isActiveLayer = isTargetOn || isWorldCountry || (isUpwardPreSelected && isHierarchyMode);
+      const isMutedPreSelected = isUpwardPreSelected && !isTargetOn && !isHierarchyMode;
       const isLockedSingle = specs.length === 1;
+
       const btn = document.createElement("button");
       btn.type = "button";
       btn.setAttribute("data-pack-level-pack", pid);
       btn.setAttribute("data-pack-level-id", sp.id);
-      btn.setAttribute("aria-pressed", isOn ? "true" : "false");
+      btn.setAttribute("aria-pressed", isActiveLayer || isMutedPreSelected ? "true" : "false");
+      if (isMutedPreSelected) btn.setAttribute("data-level-preselected", "upward");
       if (isLockedSingle) btn.disabled = true;
+
       btn.className = isLockedSingle
-        ? "min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-bold border border-cyan-500/35 bg-cyan-500/15 text-cyan-200 cursor-default"
-        : isOn
-        ? "min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-extrabold border border-cyan-400 bg-cyan-500/25 text-white shadow-sm transition cursor-pointer"
-        : "min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700/90 bg-slate-900 text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition cursor-pointer";
+        ? "min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-bold border border-sky-400/50 bg-sky-500/15 text-slate-200 cursor-default"
+        : isActiveLayer
+        ? "min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-extrabold border border-sky-400/80 bg-sky-500/20 text-white shadow-sm transition cursor-pointer"
+        : isMutedPreSelected
+        ? "min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-bold border border-sky-400/30 bg-sky-500/10 text-slate-300 hover:bg-sky-500/20 hover:text-white transition cursor-pointer"
+        : "min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700/90 bg-slate-900 text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition cursor-pointer";
+
       const spText = sp.shortLabel || sp.label || sp.id;
-      btn.textContent = isOn ? `✓ ${spText}` : `+ ${spText}`;
-      if (sp.tip) btn.setAttribute("data-tip", sp.tip);
+      btn.textContent = isActiveLayer
+        ? `✓ ${spText}`
+        : isMutedPreSelected
+        ? `· ${spText}`
+        : spText;
+
+      if (isWorldCountry) {
+        btn.setAttribute("data-tip", "已開世界地圖：會猜國家；階層模式下須先猜國再解鎖下層");
+      } else if (isMutedPreSelected) {
+        btn.setAttribute("data-tip", `${sp.tip || spText}（已自動預選上層；一般模式免逐層作答，切至「階層」時須逐層解開）`);
+      } else if (isUpwardPreSelected && isHierarchyMode) {
+        btn.setAttribute("data-tip", `${sp.tip || spText}（階層模式：須先解鎖此層才能解鎖下層）`);
+      } else if (sp.tip) {
+        btn.setAttribute("data-tip", sp.tip);
+      }
+
       if (!isLockedSingle) {
         btn.addEventListener("click", () => handlePackLevelToggle(pid, sp.id));
       }
@@ -730,33 +870,76 @@ function renderMapPackLevelsBarUI() {
   fragNodes.push(rowsWrap);
 
   const hasRocTw = activeIds.includes("roc_1949") && activeIds.includes("tw_modern");
-  const hasWorldPlusSub = activeIds.includes("world_countries") && activeIds.length > 1;
-  const hasAnyMultiLevel = activeIds.some((pid) => getPackActiveLevels(pid, state).length > 1);
-
   if (hasRocTw) {
     const rocNote = document.createElement("div");
-    rocNote.className = "px-2.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/35 text-[11px] font-semibold text-amber-200";
+    rocNote.className = "px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] font-semibold text-slate-300";
     rocNote.textContent = "✨ 民國1945＋台灣：臺灣省以現代臺灣省（去除六都）呈現，六都同步列入題目";
     fragNodes.push(rocNote);
   }
-  if (hasWorldPlusSub || hasAnyMultiLevel) {
-    const tipNote = document.createElement("div");
-    tipNote.className = "px-2.5 py-1.5 rounded-xl bg-sky-500/10 border border-sky-500/30 text-[11px] text-sky-200";
-    tipNote.textContent = hasWorldPlusSub
-      ? "💡 世界＋地區：休閒／後綴可同時猜國與區；選「🔥 階層」須先猜出國家再解鎖該國細分區"
-      : "💡 多層級已啟用：休閒／後綴可任意猜各層；選「🔥 階層」須先解鎖上層再解鎖下層";
-    fragNodes.push(tipNote);
-  }
+  const tipNote = document.createElement("div");
+  tipNote.className = "px-2.5 py-1.5 rounded-xl bg-slate-950/70 border border-slate-800/80 text-[11px] text-slate-400";
+  tipNote.textContent = hasWorld
+    ? "選取層級會自動預選上層 · 已開世界地圖（須猜國）；休閒等模式直接作答，切「🔥 階層」須由國逐層解開"
+    : "選取層級會自動預選上層（未開世界地圖免猜國）· 一般模式直接作答，切「🔥 階層」須逐層解開";
+  fragNodes.push(tipNote);
 
   bar.replaceChildren(...fragNodes);
 }
 
 const _DIFF_SHORT_META = {
-  casual: { label: "🟢 休閒", colorClass: "text-emerald-200" },
-  hard_suffix: { label: "🟡 後綴", colorClass: "text-yellow-200" },
-  hard_full: { label: "🟠 全名", colorClass: "text-orange-200" },
-  master_hierarchy: { label: "🔥 階層", colorClass: "text-amber-200" }
+  casual: {
+    label: "🟢 休閒",
+    colorClass: "text-emerald-300",
+    activeClass: "border-emerald-400/85 bg-emerald-500/20 text-emerald-100 shadow-sm"
+  },
+  hard_suffix: {
+    label: "🟡 後綴",
+    colorClass: "text-yellow-300",
+    activeClass: "border-yellow-400/85 bg-yellow-500/20 text-yellow-100 shadow-sm"
+  },
+  hard_full: {
+    label: "🟠 全名",
+    colorClass: "text-orange-300",
+    activeClass: "border-orange-400/85 bg-orange-500/20 text-orange-100 shadow-sm"
+  },
+  master_hierarchy: {
+    label: "🔥 階層",
+    colorClass: "text-rose-300",
+    activeClass: "border-rose-400/85 bg-rose-500/20 text-rose-100 shadow-sm"
+  }
 };
+
+function _syncPackAfterDifficultyChange(prevLevelsSig) {
+  const activeIds =
+    typeof getActiveMapPackIds === "function"
+      ? getActiveMapPackIds()
+      : [state.activeMapPackId || "tw_modern"];
+  const nextLevelsSig =
+    typeof _buildLevelsCacheSignature === "function"
+      ? _buildLevelsCacheSignature(activeIds, state)
+      : "";
+  if (prevLevelsSig !== nextLevelsSig && typeof switchActiveMapPack === "function") {
+    if (typeof _leveledSinglePackCache !== "undefined" && _leveledSinglePackCache && typeof _leveledSinglePackCache.clear === "function") {
+      _leveledSinglePackCache.clear();
+    }
+    if (typeof _compositePackCache !== "undefined" && _compositePackCache && typeof _compositePackCache.clear === "function") {
+      _compositePackCache.clear();
+    }
+    Promise.resolve(
+      switchActiveMapPack(state.activeMapPackId || activeIds[0], {
+        keepExplicitLevels: true,
+        flyToFullView: false
+      })
+    ).then(() => {
+      renderMapPackLevelsBarUI();
+      syncConfigButtonsUI();
+      updateModeBadgeText();
+      if (typeof renderRoomConciseSettingsSummary === "function") renderRoomConciseSettingsSummary();
+    });
+    return true;
+  }
+  return false;
+}
 
 function setPackDifficultyMode(mode) {
   const valid = ["unified", "max_per_pack", "custom"].includes(mode) ? mode : "unified";
@@ -766,12 +949,27 @@ function setPackDifficultyMode(mode) {
     syncConfigButtonsUI();
     return;
   }
+  const activeIds =
+    typeof getActiveMapPackIds === "function"
+      ? getActiveMapPackIds()
+      : [state.activeMapPackId || "tw_modern"];
+  const nextPackLevels = valid === "max_per_pack" ? _buildFinestPackLevelsMap(activeIds) : null;
+
   if (state.isHost && state.roomCode && typeof requestOrApplyConfigChange === "function") {
-    if (valid === state.packDifficultyMode) return;
-    requestOrApplyConfigChange({ packDifficultyMode: valid }, "難度策略");
+    if (valid === state.packDifficultyMode && !nextPackLevels) return;
+    const patch = { packDifficultyMode: valid };
+    if (nextPackLevels) patch.packLevels = nextPackLevels;
+    requestOrApplyConfigChange(patch, "難度策略");
     return;
   }
+  const prevSig =
+    typeof _buildLevelsCacheSignature === "function"
+      ? _buildLevelsCacheSignature(activeIds, state)
+      : "";
   state.packDifficultyMode = valid;
+  if (nextPackLevels) state.packLevels = nextPackLevels;
+  if (_syncPackAfterDifficultyChange(prevSig)) return;
+  renderMapPackLevelsBarUI();
   syncConfigButtonsUI();
   updateModeBadgeText();
   resetGame();
@@ -791,8 +989,18 @@ function setSinglePackDifficulty(packId, diff) {
     requestOrApplyConfigChange({ packDifficultyMode: "custom", packDifficulties: nextMap }, "各圖專屬難度");
     return;
   }
+  const activeIds =
+    typeof getActiveMapPackIds === "function"
+      ? getActiveMapPackIds()
+      : [state.activeMapPackId || "tw_modern"];
+  const prevSig =
+    typeof _buildLevelsCacheSignature === "function"
+      ? _buildLevelsCacheSignature(activeIds, state)
+      : "";
   state.packDifficultyMode = "custom";
   state.packDifficulties = nextMap;
+  if (_syncPackAfterDifficultyChange(prevSig)) return;
+  renderMapPackLevelsBarUI();
   syncConfigButtonsUI();
   updateModeBadgeText();
   resetGame();
@@ -818,7 +1026,7 @@ function renderPerPackDifficultyUI() {
       const m = btn.getAttribute("data-diff-mode");
       const isCur = m === curMode;
       btn.className = isCur
-        ? "diff-strategy-btn min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-extrabold border border-sky-400 bg-sky-500/25 text-white transition shadow-sm"
+        ? "diff-strategy-btn min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-extrabold border border-sky-400/80 bg-sky-500/20 text-white transition shadow-sm"
         : "diff-strategy-btn min-h-[30px] px-2.5 py-1 rounded-lg text-[11px] font-bold border border-transparent text-slate-300 hover:text-white transition";
     });
   }
@@ -874,13 +1082,13 @@ function renderPerPackDifficultyUI() {
         btnGroup.className = "flex flex-wrap items-center gap-1";
         supList.forEach((d) => {
           const isCur = d === effDiff;
-          const meta = _DIFF_SHORT_META[d] || { label: d };
+          const meta = _DIFF_SHORT_META[d] || { label: d, activeClass: "border-sky-400/80 bg-sky-500/20 text-white shadow-sm" };
           const b = document.createElement("button");
           b.type = "button";
           b.setAttribute("data-custom-diff-pack", pid);
           b.setAttribute("data-custom-diff-val", d);
           b.className = isCur
-            ? "min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-extrabold border border-sky-400 bg-sky-500/25 text-white shadow-sm transition"
+            ? `min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-extrabold border ${meta.activeClass} transition`
             : "min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700/80 bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800 transition";
           b.textContent = meta.label;
           b.addEventListener("click", () => setSinglePackDifficulty(pid, d));
@@ -1291,8 +1499,9 @@ function syncConfigButtonsUI() {
     const isHidden = !supportedDiffs.has(d);
     if (!isHidden) visibleDiffCount++;
     const hiddenClass = isHidden ? " hidden" : "";
+    const diffMeta = _DIFF_SHORT_META[d] || { activeClass: "bg-sky-500/20 border-sky-400/80 text-white shadow" };
     btn.className = isCurrent
-      ? `diff-btn min-h-[42px] p-2 rounded-xl border transition bg-sky-500/25 border-sky-400 text-white text-center shadow${hiddenClass}`
+      ? `diff-btn min-h-[42px] p-2 rounded-xl border transition ${diffMeta.activeClass} text-center${hiddenClass}`
       : `diff-btn min-h-[42px] p-2 rounded-xl border border-slate-700/80 bg-slate-900/60 hover:bg-slate-800 text-slate-300 transition text-center${hiddenClass}`;
   });
   const diffGrid = document.getElementById("difficulty-buttons-grid");
@@ -1305,12 +1514,13 @@ function syncConfigButtonsUI() {
         ? "grid grid-cols-3 gap-2"
         : "grid grid-cols-2 sm:grid-cols-4 gap-2";
   }
+  renderMapPackLevelsBarUI();
   renderPerPackDifficultyUI();
 
   document.querySelectorAll(".playmode-btn").forEach((btn) => {
     const isCurrent = btn.getAttribute("data-playmode") === state.playMode;
     btn.className = isCurrent
-      ? "playmode-btn min-h-[54px] px-2 py-2 rounded-2xl border transition flex flex-col items-center justify-center gap-0.5 text-center bg-emerald-500/20 border-emerald-400 text-emerald-100 shadow"
+      ? "playmode-btn min-h-[54px] px-2 py-2 rounded-2xl border transition flex flex-col items-center justify-center gap-0.5 text-center bg-sky-500/20 border-sky-400/80 text-white shadow"
       : "playmode-btn min-h-[54px] px-2 py-2 rounded-2xl border border-slate-700/90 bg-slate-950/90 text-slate-200 hover:bg-slate-800 transition flex flex-col items-center justify-center gap-0.5 text-center";
   });
 
@@ -1322,7 +1532,7 @@ function syncConfigButtonsUI() {
     const st = btn.getAttribute("data-sat-style");
     const isCur = st === (state.satelliteStyle || "day");
     btn.className = isCur
-      ? "satellite-style-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border transition bg-sky-500/25 border-sky-400 text-sky-200 shadow"
+      ? "satellite-style-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border transition bg-sky-500/20 border-sky-400/80 text-white shadow"
       : "satellite-style-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition";
   });
   const chkSatLock = document.getElementById("chk-satellite-lock-viewport");
@@ -1346,14 +1556,14 @@ function syncConfigButtonsUI() {
     const r = parseInt(btn.getAttribute("data-pindrop-rounds"), 10);
     const isCur = r === (Number.isFinite(Number(state.pinDropRounds)) ? Number(state.pinDropRounds) : 10);
     btn.className = isCur
-      ? "pindrop-rounds-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border transition bg-amber-500/25 border-amber-400 text-amber-200 shadow"
+      ? "pindrop-rounds-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border transition bg-sky-500/20 border-sky-400/80 text-white shadow"
       : "pindrop-rounds-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition";
   });
   document.querySelectorAll(".pindrop-layer-btn").forEach((btn) => {
     const lk = btn.getAttribute("data-pindrop-layer");
     const isCur = lk === (state.pinDropBaseLayer || "satellite");
     btn.className = isCur
-      ? "pindrop-layer-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border transition bg-sky-500/25 border-sky-400 text-sky-200 shadow"
+      ? "pindrop-layer-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border transition bg-sky-500/20 border-sky-400/80 text-white shadow"
       : "pindrop-layer-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition";
   });
   const chkPinLockLayer = document.getElementById("chk-pindrop-lock-layer");
@@ -1403,7 +1613,7 @@ function syncConfigButtonsUI() {
     const lim = parseInt(btn.getAttribute("data-target-limit"), 10);
     const isCur = lim === curLimit;
     btn.className = isCur
-      ? "target-limit-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border transition bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow"
+      ? "target-limit-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border transition bg-sky-500/20 border-sky-400/80 text-white shadow"
       : "target-limit-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition";
   });
   const limitInput = document.getElementById("input-target-question-limit");
@@ -1431,7 +1641,7 @@ function syncConfigButtonsUI() {
     const sec = parseInt(btn.getAttribute("data-qcd-sec"), 10);
     const isCur = sec === curQcdSec;
     btn.className = isCur
-      ? "question-countdown-sec-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border transition bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow"
+      ? "question-countdown-sec-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border transition bg-sky-500/20 border-sky-400/80 text-white shadow"
       : "question-countdown-sec-btn px-2 py-0.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition";
   });
   const curQcdMode = state.questionCountdownMode === "normal" ? "normal" : "rush";
@@ -1439,9 +1649,7 @@ function syncConfigButtonsUI() {
     const mode = btn.getAttribute("data-qcd-mode");
     const isCur = mode === curQcdMode;
     btn.className = isCur
-      ? (mode === "normal"
-          ? "question-countdown-mode-btn px-2 py-0.5 rounded-md text-[11px] font-bold border transition bg-sky-500/25 border-sky-400 text-sky-200 shadow"
-          : "question-countdown-mode-btn px-2 py-0.5 rounded-md text-[11px] font-bold border transition bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow")
+      ? "question-countdown-mode-btn px-2 py-0.5 rounded-md text-[11px] font-bold border transition bg-sky-500/20 border-sky-400/80 text-white shadow"
       : "question-countdown-mode-btn px-2 py-0.5 rounded-md text-[11px] font-bold border border-transparent text-slate-300 hover:text-white transition";
   });
 
@@ -1516,7 +1724,16 @@ function setDifficulty(diff) {
     requestOrApplyConfigChange({ difficulty: diff }, "挑戰難度");
     return;
   }
+  const activeIds =
+    typeof getActiveMapPackIds === "function"
+      ? getActiveMapPackIds()
+      : [state.activeMapPackId || "tw_modern"];
+  const prevSig =
+    typeof _buildLevelsCacheSignature === "function"
+      ? _buildLevelsCacheSignature(activeIds, state)
+      : "";
   state.difficulty = diff;
+  if (_syncPackAfterDifficultyChange(prevSig)) return;
   syncConfigButtonsUI();
   updateModeBadgeText();
   resetGame();
@@ -1888,10 +2105,7 @@ function renderLineChecklistView(containerEl, selectedSet, includeHighways, acce
     if (gTitleEl) gTitleEl.textContent = `${groupTitle} (${lines.length}線)`;
     if (gBtnEl) {
       gBtnEl.textContent = allChecked ? "取消本類" : "全選本類";
-      gBtnEl.className =
-        accentTheme === "pink"
-          ? "group-toggle-btn text-[11px] text-pink-400 hover:text-pink-300 font-semibold"
-          : "group-toggle-btn text-[11px] text-sky-400 hover:text-sky-300 font-semibold";
+      gBtnEl.className = "group-toggle-btn text-[11px] text-sky-400 hover:text-sky-300 font-semibold";
       gBtnEl.addEventListener("click", () => {
         onChangeCallback(lines.map((l) => l.id), !allChecked);
       });
@@ -1903,9 +2117,7 @@ function renderLineChecklistView(containerEl, selectedSet, includeHighways, acce
         const item = tplItem.content.firstElementChild.cloneNode(true);
         item.className = `flex items-center gap-2 p-1.5 rounded-xl border cursor-pointer transition ${
           checked
-            ? accentTheme === "pink"
-              ? "bg-pink-500/15 border-pink-400/60 text-white"
-              : "bg-slate-800/90 border-sky-500/40 text-white"
+            ? "bg-sky-500/15 border-sky-400/60 text-white"
             : "bg-slate-950/60 border-slate-800 text-slate-400"
         }`;
         const chk = item.querySelector(".line-chk");
@@ -2678,11 +2890,11 @@ function renderScopeModalGrid() {
     } else if (isRegFilterOn) {
       stBadge.textContent = `🚉 區域內 ${totalStations} / ${unFilteredStations} 站 (${state.quizStationLines.size}線)`;
       stBadge.className = totalStations > 0
-        ? "text-[11px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-500/40"
+        ? "text-[11px] font-bold px-2 py-0.5 rounded-lg bg-sky-500/15 text-sky-200 border border-sky-400/35"
         : "text-[11px] font-bold px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40";
     } else {
       stBadge.textContent = `🚉 已選 ${state.quizStationLines.size} 線 · 共 ${totalStations} 站`;
-      stBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded-lg bg-pink-500/20 text-pink-300 border border-pink-500/40";
+      stBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded-lg bg-slate-800 text-slate-200 border border-slate-700";
     }
   }
   const mixedFilterBadge = document.getElementById("mixed-filter-station-badge");
@@ -2692,7 +2904,7 @@ function renderScopeModalGrid() {
         ? `📍 已過濾：僅出題所選區域內 ${totalStations} 座車站 (原 ${unFilteredStations} 站)`
         : `⚠️ 所選區域內無已選路線之車站 (0 / ${unFilteredStations} 站)`;
       mixedFilterBadge.className = totalStations > 0
-        ? "text-[11px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-400/50"
+        ? "text-[11px] font-bold px-2 py-0.5 rounded-lg bg-sky-500/15 text-sky-200 border border-sky-400/35"
         : "text-[11px] font-bold px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-200 border border-rose-400/50";
     } else {
       mixedFilterBadge.textContent = `目前：出題所選路線全線車站 (${unFilteredStations} 站)`;
