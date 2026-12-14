@@ -118,9 +118,11 @@ function _getItemEffectiveAliases(item) {
 
 function _itemAliasesMatch(item, ...candidates) {
   const aliases = _getItemEffectiveAliases(item);
-  if (!aliases.length) return false;
-  for (let i = 0; i < aliases.length; i++) {
-    const normAl = _normInput(_aliasStr(aliases[i]));
+  const locAliases = typeof getLocalizedAcceptedItemNames === "function" ? getLocalizedAcceptedItemNames(item, typeof state !== "undefined" ? state : null) : [];
+  const combinedList = locAliases.length > 0 ? aliases.concat(locAliases) : aliases;
+  if (!combinedList.length) return false;
+  for (let i = 0; i < combinedList.length; i++) {
+    const normAl = _normInput(_aliasStr(combinedList[i]));
     if (!normAl) continue;
     for (let j = 0; j < candidates.length; j++) {
       if (candidates[j] && candidates[j] === normAl) return true;
@@ -135,6 +137,13 @@ function _itemExactAliasesMatch(item, ...candidates) {
     for (let i = 0; i < item.exactAliases.length; i++) {
       const normAl = _normInput(_aliasStr(item.exactAliases[i]));
       if (normAl && candidates.includes(normAl)) return true;
+    }
+  }
+  if (typeof getLocalizedItemName === "function" && typeof getUiLocale === "function") {
+    const curLoc = getUiLocale();
+    if (curLoc !== "zh-TW") {
+      const locName = getLocalizedItemName(item, curLoc, typeof state !== "undefined" ? state : null);
+      if (locName && candidates.includes(_normInput(locName))) return true;
     }
   }
   if (Array.isArray(item.aliases) && item.aliases.length > 0) {
@@ -169,9 +178,23 @@ function _itemExactAliasesMatch(item, ...candidates) {
 }
 
 function _groupAliasesMatch(group, ...candidates) {
-  if (!group || !Array.isArray(group.aliases) || group.aliases.length === 0) return false;
-  for (let i = 0; i < group.aliases.length; i++) {
-    const normAl = _normInput(_aliasStr(group.aliases[i]));
+  if (!group) return false;
+  const list = Array.isArray(group.aliases) ? [...group.aliases] : [];
+  if (typeof getLocalizedGroupName === "function") {
+    ["zh-HK", "zh-CN", "ja", "en-US"].forEach((loc) => {
+      const n = getLocalizedGroupName(group.name, loc);
+      if (n) {
+        list.push(n);
+        if (loc === "en-US") {
+          const stripped = n.replace(/\s+(City|County|Prefecture|Province|SAR)$/i, "").trim();
+          if (stripped && stripped !== n) list.push(stripped);
+        }
+      }
+    });
+  }
+  if (list.length === 0) return false;
+  for (let i = 0; i < list.length; i++) {
+    const normAl = _normInput(_aliasStr(list[i]));
     if (!normAl) continue;
     for (let j = 0; j < candidates.length; j++) {
       if (candidates[j] && candidates[j] === normAl) return true;
@@ -237,7 +260,7 @@ function isGroupNameDirectlyQuizzed(countyName) {
   return groupItems.some(
     (t) =>
       Boolean(t._isSyntheticTier) &&
-      (t._tierKind === "county" || t._tierKind === "municipality" || t._tierKind === "province") &&
+      (t._tierKind === "county" || t._tierKind === "municipality" || t._tierKind === "province" || t._tierKind === "sub1") &&
       (t.townName === countyName || t.fullCountyTown === countyName)
   );
 }
@@ -316,21 +339,42 @@ function updatePrefixDropdownUI() {
 
   if (state.difficulty === "master_hierarchy" && features.supportsMasterHierarchy) {
     if (guideBar) guideBar.classList.remove("hidden");
-    const twUnlocked = state.unlockedProvinces.has("臺灣省");
-    const fjUnlocked = state.unlockedProvinces.has("福建省");
+    const isTwPack = typeof _glIsTaiwanModernPack === "function" ? _glIsTaiwanModernPack() : true;
+    const stepHintEl = document.getElementById("hierarchy-step-hint");
+    const emptyHintEl = document.getElementById("prefix-pills-empty");
+    if (stepHintEl) {
+      const rawStepHint = isTwPack
+        ? "先猜「臺灣省 / 福建省 / 六都直轄市」➔ 解鎖該省縣市 ➔ 再猜完整鄉鎮市區！"
+        : "先解鎖上層行政區（省／都道府縣／國）➔ 再逐層解鎖下層行政區！";
+      stepHintEl.textContent = typeof translateUiString === "function" ? translateUiString(rawStepHint) : rawStepHint;
+    }
+    if (emptyHintEl) {
+      const rawEmptyHint = isTwPack
+        ? "尚未解鎖任何省市（試著輸入「臺北市」或「臺灣省」）"
+        : "尚未解鎖任何上層行政區（先輸入省／都道府縣或國家解鎖）";
+      emptyHintEl.textContent = typeof translateUiString === "function" ? translateUiString(rawEmptyHint) : rawEmptyHint;
+    }
+    const twUnlocked = isTwPack && state.unlockedProvinces.has("臺灣省");
+    const fjUnlocked = isTwPack && state.unlockedProvinces.has("福建省");
     const twBadge = document.getElementById("prov-tw-badge");
     const fjBadge = document.getElementById("prov-fj-badge");
     if (twBadge) {
-      twBadge.textContent = twUnlocked ? "臺灣省: ✓已解鎖" : "臺灣省: 未解鎖";
-      twBadge.className = twUnlocked
-        ? "px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold"
-        : "px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700";
+      twBadge.classList.toggle("hidden", !isTwPack);
+      if (isTwPack) {
+        twBadge.textContent = twUnlocked ? "臺灣省: ✓已解鎖" : "臺灣省: 未解鎖";
+        twBadge.className = twUnlocked
+          ? "px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold"
+          : "px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700";
+      }
     }
     if (fjBadge) {
-      fjBadge.textContent = fjUnlocked ? "福建省: ✓已解鎖" : "福建省: 未解鎖";
-      fjBadge.className = fjUnlocked
-        ? "px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold"
-        : "px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700";
+      fjBadge.classList.toggle("hidden", !isTwPack);
+      if (isTwPack) {
+        fjBadge.textContent = fjUnlocked ? "福建省: ✓已解鎖" : "福建省: 未解鎖";
+        fjBadge.className = fjUnlocked
+          ? "px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold"
+          : "px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700";
+      }
     }
 
     if (twUnlocked) prefixOptions.push({ val: "臺灣省", label: "省前綴：臺灣省" });
@@ -1217,7 +1261,7 @@ function evaluateGuess(rawInput, isAutoCheck = false) {
         );
       }
       if (diff === "hard_full") {
-        if (t._tierKind === "town" && fullCT) {
+        if ((t._tierKind === "town" || t._tierKind === "sub2") && fullCT) {
           return (
             combined === fullCT ||
             cleanCore === fullCT ||
@@ -1279,11 +1323,16 @@ function evaluateGuess(rawInput, isAutoCheck = false) {
         state.unlockedTowns.add(t.id);
         if (t.countyName && !t._isSyntheticTier) state.unlockedCounties.add(t.countyName);
         if (t._tierKind === "province" && t.townName) state.unlockedProvinces.add(t.townName);
-        if (t._isSixMunicipality && t.townName) state.unlockedCounties.add(t.townName);
+        if ((t._isSixMunicipality || t._tierKind === "sub1") && t.townName) state.unlockedCounties.add(t.townName);
       });
       if (hasCoarserUnlocked) playTone("tier");
       updatePrefixDropdownUI();
-      const fmtItem = (m) => (m._isSyntheticTier || isSingleLayer ? _itemDisplayName(m) : (m.fullCountyTown || m.townName));
+      const fmtItem = (m) => {
+        if (typeof getLocalizedFullItemName === "function" && typeof getUiLocale === "function" && getUiLocale() !== "zh-TW") {
+          return m._isSyntheticTier || isSingleLayer ? _itemDisplayName(m) : getLocalizedFullItemName(m, null, state);
+        }
+        return m._isSyntheticTier || isSingleLayer ? _itemDisplayName(m) : (m.fullCountyTown || m.townName);
+      };
       const labelStr =
         unlockedMatches.length > 1
           ? `一次解鎖 ${unlockedMatches.length} 項：${unlockedMatches.map(fmtItem).join("、")}`
@@ -1685,11 +1734,12 @@ function setFeedback(text, level = "info") {
   el.className = `${textColors[level] || "text-slate-300"} font-medium flex items-center gap-1.5 truncate`;
   const dotEl = document.getElementById("feedback-dot");
   const txtEl = document.getElementById("feedback-text");
+  const localizedText = typeof translateUiString === "function" ? translateUiString(text) : text;
   if (dotEl && txtEl) {
     dotEl.className = `w-2 h-2 rounded-full shrink-0 ${dotColors[level] || "bg-sky-400"}`;
-    txtEl.textContent = text;
+    txtEl.textContent = localizedText;
   } else {
-    el.textContent = text;
+    el.textContent = localizedText;
   }
 }
 

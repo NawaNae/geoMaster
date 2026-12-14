@@ -230,7 +230,8 @@ async function run() {
 
   // 3. Upward admin levels, World Map country rule, and Finest-Level + Difficulty Sync
   check(sb.getFinestPackLevel("tw_modern") === "town", "3a.FinestLevelTwIsTown");
-  check(sb.getFinestPackLevel("jp_pref") === "sub1", "3b.FinestLevelJpIsSub1");
+  check(sb.getFinestPackLevel("jp_pref") === "sub2", "3b.FinestLevelJpIsSub2");
+  check(sb.getFinestPackLevel("cn_prov") === "sub2", "3b2.FinestLevelCnIsSub2");
   check(sb.getFinestPackLevel("world_countries") === "country", "3c.FinestLevelWorldIsCountry");
 
   // 3d. TW + JP (NO World Map): casual -> no country, no province/county required; upward ancestors visually pre-selected
@@ -287,7 +288,7 @@ async function run() {
   sb.applyFinestLevelsAndHardestDifficulty();
   check(
     sb.state.packLevels.tw_modern[0] === "town" &&
-      sb.state.packLevels.jp_pref[0] === "sub1" &&
+      sb.state.packLevels.jp_pref[0] === "sub2" &&
       sb.state.packDifficultyMode === "max_per_pack",
     "3p.ApplyFinestLevelsAndHardestSyncsMultiPack",
     JSON.stringify({ lv: sb.state.packLevels, mode: sb.state.packDifficultyMode })

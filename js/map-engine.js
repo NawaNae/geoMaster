@@ -1939,7 +1939,7 @@ function rebuildMapLayers(topoData) {
   const packId = activePack ? activePack.id : "tw_modern";
   const normalizedTopo = topoData ? _normalizePackTopoInput(topoData, activePack) : getCachedPackTopoData(packId);
   if (normalizedTopo) {
-    const isDerivedPack = Boolean(activePack && (activePack._isLeveledWrapper || activePack.isComposite));
+    const isDerivedPack = Boolean(activePack && (activePack._isLeveledWrapper || activePack._isCompositePack || activePack.isComposite));
     if (!isDerivedPack) {
       setCachedPackTopoData(packId, normalizedTopo);
     }
@@ -2074,13 +2074,22 @@ function rebuildMapLayers(topoData) {
       }
     });
 
-    // Populate bounds/geometry for coarser tier overlay items (country / modern Taiwan province / 六都 / county) from child items
+    // Populate bounds/geometry for coarser tier overlay items (country / modern Taiwan province / 六都 / county / sub1) from child items
     const coarserItems = activeItems.filter((it) => it._isCoarserOverlay);
     if (coarserItems.length > 0) {
+      const activeById = new Map(activeItems.map((it) => [it.id, it]));
+      const isDescOf = (ch, tierId) => {
+        let cur = ch;
+        for (let hop = 0; hop < 4 && cur && cur._parentTierId; hop++) {
+          if (cur._parentTierId === tierId) return true;
+          cur = activeById.get(cur._parentTierId);
+        }
+        return false;
+      };
       coarserItems.forEach((tierItem) => {
         const children = activeItems.filter((ch) => {
           if (ch.id === tierItem.id || ch._isCoarserOverlay) return false;
-          if (ch._parentTierId === tierItem.id) return true;
+          if (ch._parentTierId === tierItem.id || isDescOf(ch, tierItem.id)) return true;
           if (Array.isArray(tierItem._memberCounties) && tierItem._memberCounties.includes(ch._sourceCountyName || ch.countyName)) {
             return ch._sourcePackId === tierItem._sourcePackId;
           }

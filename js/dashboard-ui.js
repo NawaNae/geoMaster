@@ -500,6 +500,20 @@ function updateScoreAndProgressUI() {
 
   renderQuickZoomCountyChips();
   renderCountyProgressSidebar();
+  if (typeof translateUiString === "function" && typeof getUiLocale === "function" && getUiLocale() !== "zh-TW") {
+    ["top-score-display", "scope-summary-label", "scope-drawer-summary-text", "top-metric-label", "county-sidebar-title", "btn-top-study", "geo-data-badge"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && el.textContent) {
+        el.textContent = translateUiString(el.textContent);
+      }
+    });
+    if (typeof applyDomI18n === "function" && typeof document !== "undefined") {
+      const aside = document.querySelector("aside");
+      if (aside) applyDomI18n(aside);
+      const studyDock = document.getElementById("study-dock-bar");
+      if (studyDock) applyDomI18n(studyDock);
+    }
+  }
 }
 
 function selectAndZoomToCounty(c, autoCloseJumpMenu = false) {
@@ -533,12 +547,13 @@ function createCountyChipElement(c, compact = false) {
     btn = tpl.content.firstElementChild.cloneNode(true);
     const dot = btn.querySelector(".chip-dot");
     const lbl = btn.querySelector(".chip-label");
+    const dispChipName = typeof getLocalizedGroupName === "function" ? getLocalizedGroupName(c.name) : c.name;
     if (dot) dot.style.background = color;
-    if (lbl) lbl.textContent = c.name;
+    if (lbl) lbl.textContent = dispChipName;
   } else {
     btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = c.name;
+    btn.textContent = typeof getLocalizedGroupName === "function" ? getLocalizedGroupName(c.name) : c.name;
   }
   if (compact) {
     btn.className = "px-1.5 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 border border-slate-800 transition flex items-center gap-1 truncate";
@@ -826,14 +841,16 @@ function renderCountyProgressSidebar() {
 
     const color = _dashGroupColor(c.name);
 
+    const dispCountyName = typeof getLocalizedGroupName === "function" ? getLocalizedGroupName(c.name) : c.name;
+    const dispProvName = c.province && typeof getLocalizedGroupName === "function" ? getLocalizedGroupName(c.province) : c.province;
     container.appendChild(
       createSidebarProgressCard({
-        title: c.name,
-        subTitle: c.province ? `(${c.province})` : "",
-        badgeText: "📍點擊放大",
+        title: dispCountyName,
+        subTitle: dispProvName ? `(${dispProvName})` : "",
+        badgeText: typeof translateUiString === "function" ? translateUiString("📍點擊放大") : "📍點擊放大",
         badgeClass: "card-badge text-[10px] px-1.5 py-0.2 rounded bg-sky-500/15 text-sky-300 shrink-0",
         statText: isDirectGroupAnswer
-          ? (isCountyDone ? "✓ 已解鎖 · 100%" : "0%")
+          ? (isCountyDone ? (typeof translateUiString === "function" ? translateUiString("✓ 已解鎖 · 100%") : "✓ 已解鎖 · 100%") : "0%")
           : `${unlockedInCounty} / ${totalInCounty} · ${pct}%`,
         isDone: isCountyDone,
         pct,
@@ -850,7 +867,7 @@ function renderCountyProgressSidebar() {
             if (prefixSelect) {
               prefixSelect.value = targetVal;
               updateLiveCombinedPreview();
-              setFeedback(`📍 已放大至「${c.name}」中心並套用前綴`, "info");
+              setFeedback(`📍 已放大至「${dispCountyName}」中心並套用前綴`, "info");
             }
           }
         }
@@ -1109,7 +1126,7 @@ function finishGame(reason = "victory") {
     wrongAttempts,
     maxStreak,
     reason,
-    date: new Date().toLocaleDateString("zh-TW")
+    date: new Date().toLocaleDateString(typeof getUiLocaleMeta === "function" ? getUiLocaleMeta().dateLocale : "zh-TW")
   };
 
   playTone(reason === "victory" ? "tier" : "unlock");

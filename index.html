@@ -110,6 +110,14 @@
           <span id="current-mode-pill" class="hidden xl:inline text-slate-400 text-[10px]">休閒</span>
         </button>
 
+        <select id="ui-lang-select" aria-label="語言" data-tip="切換顯示語言（繁中台灣／繁中香港／簡體中文／日本語／English）" class="px-2 py-1 sm:py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-[11px] sm:text-xs font-bold text-slate-100 border border-slate-700 focus:outline-none focus:border-sky-400 transition cursor-pointer max-w-[110px] sm:max-w-none">
+          <option value="zh-TW">🇹🇼 繁體中文（台灣）</option>
+          <option value="zh-HK">🇭🇰 繁體中文（香港）</option>
+          <option value="zh-CN">🇨🇳 简体中文</option>
+          <option value="ja">🇯🇵 日本語</option>
+          <option value="en-US">🇺🇸 English (US)</option>
+        </select>
+
         <button id="btn-open-perf" type="button" class="px-2 py-1 sm:py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-xs font-bold text-slate-300 border border-slate-700 flex items-center justify-center transition" data-tip="顯示優化、標籤數量、操作習慣與移動跟隨設定">
           <span>⚡</span>
         </button>
@@ -969,6 +977,13 @@
         </div>
 
         <div class="order-2 sm:order-3 flex items-center gap-1.5 shrink-0">
+          <select id="scope-ui-lang-select" aria-label="語言" data-tip="切換介面與預設地名語言" class="h-8 py-0 leading-none px-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-[11px] font-bold text-slate-100 border border-slate-700 focus:outline-none focus:border-sky-400 transition cursor-pointer">
+            <option value="zh-TW">🇹🇼 繁中(台灣)</option>
+            <option value="zh-HK">🇭🇰 繁中(香港)</option>
+            <option value="zh-CN">🇨🇳 简体中文</option>
+            <option value="ja">🇯🇵 日本語</option>
+            <option value="en-US">🇺🇸 English (US)</option>
+          </select>
           <button id="btn-toggle-settings-help" type="button" aria-expanded="false" aria-label="操作與資料範圍說明" class="w-8 h-8 flex items-center justify-center rounded-xl bg-slate-800/90 hover:bg-slate-700 text-sky-300 border border-slate-700 font-extrabold text-xs transition" data-tip="查看操作與目前地圖資料範圍說明">
             ?
           </button>
@@ -1926,6 +1941,34 @@
       </div>
 
       <div class="space-y-3 text-xs max-h-[70dvh] overflow-y-auto overscroll-contain pr-0.5">
+        <div class="p-3 rounded-2xl bg-slate-900/90 border border-indigo-500/35 space-y-2">
+          <div class="font-bold text-indigo-300">🌐 介面語言與預設語系</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="space-y-1">
+              <label for="perf-ui-lang-select" class="text-[11px] font-semibold text-slate-300 block">目前顯示語言</label>
+              <select id="perf-ui-lang-select" class="w-full bg-slate-950 text-white font-semibold rounded-xl px-3 py-2 border border-slate-700">
+                <option value="zh-TW">🇹🇼 繁體中文（台灣）</option>
+                <option value="zh-HK">🇭🇰 繁體中文（香港）</option>
+                <option value="zh-CN">🇨🇳 简体中文</option>
+                <option value="ja">🇯🇵 日本語</option>
+                <option value="en-US">🇺🇸 English (US)</option>
+              </select>
+            </div>
+            <div class="space-y-1">
+              <label for="perf-default-lang-select" class="text-[11px] font-semibold text-slate-300 block">啟動時預設語言</label>
+              <select id="perf-default-lang-select" class="w-full bg-slate-950 text-white font-semibold rounded-xl px-3 py-2 border border-slate-700">
+                <option value="auto">自動偵測（依瀏覽器語言）</option>
+                <option value="zh-TW" data-no-i18n="true">🇹🇼 繁體中文（台灣）</option>
+                <option value="zh-HK" data-no-i18n="true">🇭🇰 繁體中文（香港）</option>
+                <option value="zh-CN" data-no-i18n="true">🇨🇳 简体中文</option>
+                <option value="ja" data-no-i18n="true">🇯🇵 日本語</option>
+                <option value="en-US" data-no-i18n="true">🇺🇸 English (US)</option>
+              </select>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400">切換語言會即時套用到所有介面、設定與預設官方地名翻譯</p>
+        </div>
+
         <div class="p-3 rounded-2xl bg-slate-900/90 border border-sky-500/35 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <label for="perf-font-scale-range" class="font-bold text-sky-300">🔤 地圖內字體整體大小（行政區／車站／地標）</label>
@@ -2635,6 +2678,9 @@
   <script src="data/poi-data.js"></script>
   <script src="data/capital-data.js"></script>
   <script src="data/landmark-data.js"></script>
+  <script src="data/i18n-place-names.js"></script>
+  <script src="data/i18n-ui-dict.js"></script>
+  <script src="js/i18n.js"></script>
 
   <!-- 1.5 MapPack Core Registry & Lifecycle (TRACK-M0) -->
   <script src="js/map-pack-registry.js"></script>

@@ -88,6 +88,7 @@ function getOrCreateTabInstanceId(baseDeviceId) {
 const TAB_INSTANCE_ID = getOrCreateTabInstanceId(STABLE_DEVICE_ID);
 
 const state = {
+  uiLocale: typeof detectInitialUiLocale === "function" ? detectInitialUiLocale() : "zh-TW",
   activeMapPackId: typeof DEFAULT_MAP_PACK_ID !== "undefined" ? DEFAULT_MAP_PACK_ID : "tw_modern",
   activeMapPackIds: [typeof DEFAULT_MAP_PACK_ID !== "undefined" ? DEFAULT_MAP_PACK_ID : "tw_modern"],
   packOptions: {

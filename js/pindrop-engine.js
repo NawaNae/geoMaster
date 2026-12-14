@@ -394,30 +394,39 @@ function getDuplicatePoiNameSet() {
 }
 
 function formatPinDropTownPrompt(countyName, townName, isSingle, hideCounty, dupTownNames) {
-  if (isSingle || !countyName) return `📍 請在地圖上標出：${townName}`;
-  if (hideCounty) {
+  const dispCounty = countyName && typeof getLocalizedGroupName === "function" ? getLocalizedGroupName(countyName) : countyName;
+  let raw;
+  if (isSingle || !dispCounty) raw = `📍 請在地圖上標出：${townName}`;
+  else if (hideCounty) {
     const isDup = dupTownNames instanceof Set && dupTownNames.has(townName);
-    return isDup
-      ? `📍 請在地圖上標出：${countyName} ${townName}（重名指定）`
+    raw = isDup
+      ? `📍 請在地圖上標出：${dispCounty} ${townName}（重名指定）`
       : `📍 請在地圖上標出：${townName}`;
+  } else {
+    raw = `📍 請在地圖上標出：${dispCounty} ${townName}`;
   }
-  return `📍 請在地圖上標出：${countyName} ${townName}`;
+  return typeof translateUiString === "function" ? translateUiString(raw) : raw;
 }
 
 function getPinDropDisplayPromptTitle(target) {
-  if (!target) return "📍 給地名標座標挑戰";
+  if (!target) return typeof translateUiString === "function" ? translateUiString("📍 給地名標座標挑戰") : "📍 給地名標座標挑戰";
   if (target.kind === "town") {
     const isSubLayer = Boolean(target.ref && target.ref._isSubLayerItem);
     const isSingle = isSubLayer ? false : (typeof isActivePackSingleLayer === "function" && isActivePackSingleLayer());
     const hideCounty = typeof state !== "undefined" && Boolean(state.pinDropHideCounty);
     const dispName =
-      isSingle && target.ref && typeof getPackItemDisplayName === "function"
+      target.ref && typeof getPackItemDisplayName === "function"
         ? getPackItemDisplayName(target.ref, typeof state !== "undefined" ? state : null)
         : target.townName;
     const dups = target._isDuplicateTownName ? new Set([dispName]) : getDuplicateTownNameSet();
     return formatPinDropTownPrompt(target.countyName, dispName, isSingle, hideCounty, dups);
   }
-  return target.promptTitle || "📍 給地名標座標挑戰";
+  if (target.kind === "county" && target.countyName) {
+    const dispCounty = typeof getLocalizedGroupName === "function" ? getLocalizedGroupName(target.countyName) : target.countyName;
+    const raw = `📍 請在地圖上標出：${dispCounty}`;
+    return typeof translateUiString === "function" ? translateUiString(raw) : raw;
+  }
+  return typeof translateUiString === "function" ? translateUiString(target.promptTitle || "📍 給地名標座標挑戰") : (target.promptTitle || "📍 給地名標座標挑戰");
 }
 
 function buildPinDropTargetFromTown(t, dupTownNames = null) {
@@ -428,20 +437,21 @@ function buildPinDropTargetFromTown(t, dupTownNames = null) {
   const dups = dupTownNames instanceof Set ? dupTownNames : getDuplicateTownNameSet();
   const hideCounty = typeof state !== "undefined" && Boolean(state.pinDropHideCounty);
   const dispName =
-    isSingle && typeof getPackItemDisplayName === "function"
+    typeof getPackItemDisplayName === "function"
       ? getPackItemDisplayName(t, typeof state !== "undefined" ? state : null)
       : t.townName;
+  const dispCounty = t.countyName && typeof getLocalizedGroupName === "function" ? getLocalizedGroupName(t.countyName) : t.countyName;
   return {
     kind: "town",
     id: `town:${t.id}`,
     rawId: t.id,
     countyName: t.countyName,
     townName: dispName,
-    _isDuplicateTownName: dups.has(dispName),
+    _isDuplicateTownName: dups.has(t.townName) || dups.has(dispName),
     promptTitle: formatPinDropTownPrompt(t.countyName, dispName, isSingle, hideCounty, dups),
-    shortLabel: isSingle ? dispName : `${t.countyName}${dispName}`,
+    shortLabel: isSingle ? dispName : `${dispCounty}${dispName}`,
     categoryLabel: uLabels.item || "鄉鎮市區",
-    badgeText: t.countyName,
+    badgeText: dispCounty,
     lat: Number(pt.lat),
     lng: Number(pt.lng),
     ref: t
@@ -454,13 +464,15 @@ function buildPinDropTargetFromCounty(c) {
   const pack = typeof getActiveMapPack === "function" ? getActiveMapPack() : null;
   const isTw = !pack || pack.id === "tw_modern";
   const uLabels = typeof getActivePackUnitLabels === "function" ? getActivePackUnitLabels() : { group: "縣市" };
+  const dispCounty = typeof getLocalizedGroupName === "function" ? getLocalizedGroupName(c.name) : c.name;
+  const rawPrompt = `📍 請在地圖上標出：${dispCounty}`;
   return {
     kind: "county",
     id: `county:${c.name}`,
     rawId: c.name,
     countyName: c.name,
-    promptTitle: `📍 請在地圖上標出：${c.name}`,
-    shortLabel: c.name,
+    promptTitle: typeof translateUiString === "function" ? translateUiString(rawPrompt) : rawPrompt,
+    shortLabel: dispCounty,
     categoryLabel: isTw ? "縣市行政區" : (uLabels.group || "縣市行政區"),
     badgeText: c.province || (isTw ? "22縣市" : (uLabels.group || "分區")),
     lat: Number(pt.lat),

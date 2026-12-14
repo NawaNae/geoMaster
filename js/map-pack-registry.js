@@ -36,11 +36,13 @@ const MAP_PACK_LEVEL_SPECS = {
   ],
   jp_pref: [
     { id: "country", label: "國", tip: "日本（國家層級）" },
-    { id: "sub1", label: "47都道府縣", tip: "日本 47 都道府縣" }
+    { id: "sub1", label: "47都道府縣", tip: "日本 47 都道府縣" },
+    { id: "sub2", label: "1739市區町村", tip: "日本 1,739 市區町村（國土數值資訊 N03 精準行政區邊界）" }
   ],
   cn_prov: [
     { id: "country", label: "國", tip: "中國（國家層級）" },
-    { id: "sub1", label: "33省級", tip: "中國 33 省級行政區" }
+    { id: "sub1", label: "33省級", tip: "中國 33 省級行政區" },
+    { id: "sub2", label: "475地級市區", tip: "中國 475 地級市、自治州、盟與直轄市／港澳市轄區精準邊界" }
   ],
   roc_1949: [
     { id: "country", label: "國", tip: "中華民國（國家層級）" },
@@ -182,7 +184,7 @@ function getMaxDifficultyForPack(packId, st = null, activeMemberIds = null) {
   if (packId === "world_countries") {
     return members.length > 1 ? "master_hierarchy" : "casual";
   }
-  if (levels.length > 1 || members.includes("world_countries")) {
+  if (levels.includes("sub2") || levels.length > 1 || members.includes("world_countries")) {
     return "master_hierarchy";
   }
   return "hard_suffix";
@@ -206,7 +208,7 @@ function getSupportedDifficultiesForPack(packId, st = null, activeMemberIds = nu
   if (packId === "world_countries") {
     return members.length > 1 ? ["casual", "master_hierarchy"] : ["casual"];
   }
-  const hasMultiTier = levels.length > 1 || members.includes("world_countries");
+  const hasMultiTier = levels.includes("sub2") || levels.length > 1 || members.includes("world_countries");
   return hasMultiTier ? ["casual", "hard_suffix", "hard_full", "master_hierarchy"] : ["casual", "hard_suffix"];
 }
 
@@ -576,6 +578,61 @@ function _buildTaiwanTierItems(levels, opts = {}) {
 const _compositePackCache = new Map();
 const _leveledSinglePackCache = new Map();
 
+const PACK_SUB2_SCRIPT_URLS = {
+  cn_prov: "data/packs/cn-sub2-pack.js",
+  jp_pref: "data/packs/jp-sub2-pack.js"
+};
+
+function getPackSub2Data(packId) {
+  if (!packId) return null;
+  return (typeof window !== "undefined" && window.GEOMASTER_SUB2_DATA && window.GEOMASTER_SUB2_DATA[packId]) || null;
+}
+
+async function ensurePackSub2Loaded(packId) {
+  const existing = getPackSub2Data(packId);
+  if (existing) return existing;
+  const url = PACK_SUB2_SCRIPT_URLS[packId];
+  if (!url) return null;
+  if (typeof loadMapPackScript === "function") {
+    await loadMapPackScript(url);
+  }
+  _compositePackCache.clear();
+  _leveledSinglePackCache.clear();
+  return getPackSub2Data(packId);
+}
+
+function _buildSub2RegionFilters(basePack, sub2Items, sub1Items, activeItems) {
+  const baseFilters = Array.isArray(basePack && basePack.regionFilters) ? basePack.regionFilters : [];
+  if (baseFilters.length === 0) return [];
+  const sub1ById = new Map();
+  (sub1Items || []).forEach((it) => { if (it && it.id) sub1ById.set(it.id, it); });
+  const sub2ByParent = new Map();
+  (sub2Items || []).forEach((it) => {
+    if (!it || !it.parentSub1Id) return;
+    if (!sub2ByParent.has(it.parentSub1Id)) sub2ByParent.set(it.parentSub1Id, []);
+    sub2ByParent.get(it.parentSub1Id).push(it.id);
+  });
+  const activeIdSet = new Set((activeItems || []).map((it) => it.id));
+  return baseFilters.map((f) => {
+    if (!f) return f;
+    if (f.id === "all") {
+      return { ...f, itemIds: (activeItems || []).map((it) => it.id) };
+    }
+    const baseSub1Ids = Array.isArray(f.itemIds)
+      ? f.itemIds
+      : (Array.isArray(f.groupNames)
+          ? (sub1Items || []).filter((it) => f.groupNames.includes(it.countyName)).map((it) => it.id)
+          : []);
+    const expanded = [];
+    baseSub1Ids.forEach((s1id) => {
+      if (activeIdSet.has(s1id)) expanded.push(s1id);
+      const kids = sub2ByParent.get(s1id);
+      if (kids && kids.length > 0) expanded.push(...kids);
+    });
+    return { ...f, itemIds: expanded };
+  });
+}
+
 function isCompositeMapPackId(packId) {
   return typeof packId === "string" && packId.indexOf("+") !== -1;
 }
@@ -728,7 +785,9 @@ function buildLeveledSinglePack(basePack, st = null) {
   if (pid === "world_countries" || isDefaultEff) {
     return basePack;
   }
-  const cacheKey = `${pid}|${levels.join(",")}|${basePack._isFullPack ? "1" : "0"}`;
+  const hasSub2 = levels.includes("sub2");
+  const sub2Data = hasSub2 ? getPackSub2Data(pid) : null;
+  const cacheKey = `${pid}|${levels.join(",")}|${basePack._isFullPack ? "1" : "0"}|s2:${sub2Data ? sub2Data.count : "0"}`;
   if (_leveledSinglePackCache.has(cacheKey)) {
     return _leveledSinglePackCache.get(cacheKey);
   }
@@ -762,6 +821,34 @@ function buildLeveledSinglePack(basePack, st = null) {
     const hasCountry = levels.includes("country");
     const hasSub1 = levels.includes("sub1");
     const cm = PACK_COUNTRY_TIER_META[pid];
+
+    // When sub2 is active, group items by their parent sub1 province/prefecture (33 CN / 47 JP)
+    if (hasSub2 && sub2Data && Array.isArray(sub2Data.items)) {
+      const sub2TownsByParent = new Map();
+      sub2Data.items.forEach((s2) => {
+        if (!sub2TownsByParent.has(s2.countyName)) sub2TownsByParent.set(s2.countyName, []);
+        sub2TownsByParent.get(s2.countyName).push(s2.townName);
+      });
+      groups = baseItems.map((bIt, idx) => {
+        const parentColor =
+          typeof basePack.getGroupColor === "function"
+            ? basePack.getGroupColor(bIt.countyName)
+            : DEFAULT_PACK_COLORS[idx % DEFAULT_PACK_COLORS.length];
+        groupColors[bIt.townName] = parentColor;
+        return {
+          name: bIt.townName,
+          short: bIt.baseName || bIt.townName,
+          code: bIt.code || bIt.id,
+          id: bIt.id,
+          macroRegion: bIt.countyName,
+          lat: bIt.lat,
+          lng: bIt.lng,
+          towns: sub2TownsByParent.get(bIt.townName) || [],
+          aliases: Array.isArray(bIt.aliases) ? [...bIt.aliases] : []
+        };
+      });
+    }
+
     if (hasCountry && cm) {
       if (!groups.some((g) => g.name === "國家層級")) {
         groups = [{ name: "國家層級", short: "國家", lat: cm.lat, lng: cm.lng, towns: [cm.townName] }, ...groups];
@@ -781,7 +868,7 @@ function buildLeveledSinglePack(basePack, st = null) {
         exactAliases: [...cm.exactAliases],
         _isSyntheticTier: true,
         _tierKind: "country",
-        _isCoarserOverlay: hasSub1,
+        _isCoarserOverlay: hasSub1 || hasSub2,
         _sourcePackId: pid,
         _sourceCountyName: "國家層級",
         _pinDropScaleKm: (basePack.mapView && basePack.mapView.pinDropScaleKm) || 150
@@ -791,17 +878,40 @@ function buildLeveledSinglePack(basePack, st = null) {
       baseItems.forEach((it) => {
         items.push({
           ...it,
+          countyName: hasSub2 ? it.townName : it.countyName,
           layers: [],
           bounds: null,
           mainBounds: null,
           mainPoint: null,
           geojsonGeometry: null,
+          _isSyntheticTier: hasSub2,
+          _isCoarserOverlay: hasSub2,
           _tierKind: "sub1",
           _parentTierId: hasCountry && cm ? cm.id : null,
           _parentTierName: hasCountry && cm ? cm.townName : "",
           _sourcePackId: pid,
           _sourceItemId: it.id,
-          _sourceCountyName: it.countyName
+          _sourceCountyName: hasSub2 ? it.townName : it.countyName
+        });
+      });
+    }
+    if (hasSub2 && sub2Data && Array.isArray(sub2Data.items)) {
+      sub2Data.items.forEach((s2) => {
+        items.push({
+          ...s2,
+          layers: [],
+          bounds: null,
+          mainBounds: null,
+          mainPoint: null,
+          geojsonGeometry: null,
+          _tierKind: "sub2",
+          _parentTierId: hasSub1 ? s2.parentSub1Id : (hasCountry && cm ? cm.id : null),
+          _parentTierName: hasSub1 ? s2.countyName : (hasCountry && cm ? cm.townName : ""),
+          _sourcePackId: pid,
+          _sourceItemId: s2.id,
+          _sourceCountyName: s2.countyName,
+          _pinDropScaleKm: sub2Data.pinDropScaleKm || 40,
+          _isSubLayerItem: true
         });
       });
     }
@@ -810,6 +920,7 @@ function buildLeveledSinglePack(basePack, st = null) {
   const itemById = new Map(items.map((it) => [it.id, it]));
   const supportedDiffs = getSupportedDifficultiesForPack(pid, st, [pid]);
   const hasTwTowns = pid === "tw_modern" && levels.includes("town");
+  const isTwoLayerSub = hasTwTowns || hasSub2;
   let customUnitLabels = basePack.unitLabels;
   if (pid === "tw_modern" && !hasTwTowns) {
     if (levels.length === 1 && levels[0] === "county") {
@@ -841,18 +952,64 @@ function buildLeveledSinglePack(basePack, st = null) {
         fullScopeLabel: `臺灣多層級 ${items.length} 區`
       };
     }
+  } else if (hasSub2) {
+    if (pid === "cn_prov") {
+      customUnitLabels = {
+        group: "省市",
+        item: "地級市區",
+        itemShort: "區",
+        fullScopeLabel: `中國 ${items.length} 地級市區`
+      };
+    } else if (pid === "jp_pref") {
+      customUnitLabels = {
+        group: "都道府縣",
+        item: "市區町村",
+        itemShort: "區",
+        fullScopeLabel: `日本 ${items.length} 市區町村`
+      };
+    }
   }
+
+  const customQuickSuffixes = (() => {
+    const baseSuf = (basePack.features && Array.isArray(basePack.features.quickSuffixes)) ? basePack.features.quickSuffixes : [];
+    if (!hasSub2 || !sub2Data || !Array.isArray(sub2Data.quickSuffixes)) return baseSuf;
+    if (levels.includes("sub1")) {
+      return Array.from(new Set([...sub2Data.quickSuffixes, ...baseSuf]));
+    }
+    return [...sub2Data.quickSuffixes];
+  })();
+
+  const customRegionFilters = hasSub2 && sub2Data
+    ? _buildSub2RegionFilters(basePack, sub2Data.items, baseItems, items)
+    : basePack.regionFilters;
 
   const wrapped = normalizeMapPackDefinition({
     ...basePack,
     _isLeveledWrapper: true,
     _activeLevels: [...levels],
-    hierarchyDepth: hasTwTowns ? 2 : 1,
+    hierarchyDepth: isTwoLayerSub ? 2 : 1,
     unitLabels: customUnitLabels,
+    regionFilters: customRegionFilters,
+    mapView: hasSub2 && sub2Data
+      ? {
+          ...(basePack.mapView || {}),
+          pinDropScaleKm: sub2Data.pinDropScaleKm || (basePack.mapView && basePack.mapView.pinDropScaleKm) || 50,
+          targetFocusZoom: pid === "jp_pref" ? 10 : 8,
+          targetMaxZoom: pid === "jp_pref" ? 13 : 11
+        }
+      : basePack.mapView,
     features: {
       ...(basePack.features || {}),
+      quickSuffixes: customQuickSuffixes,
       supportsMasterHierarchy: supportedDiffs.includes("master_hierarchy"),
       supportedDifficulties: supportedDiffs
+    },
+    async ensureLoaded() {
+      const p1 = typeof basePack.ensureLoaded === "function" ? Promise.resolve(basePack.ensureLoaded()) : Promise.resolve();
+      const p2 = hasSub2 ? ensurePackSub2Loaded(pid) : Promise.resolve();
+      await Promise.all([p1, p2]);
+      const freshBase = window.GEOMASTER_PACKS[pid] || basePack;
+      return buildLeveledSinglePack(freshBase, st);
     },
     getGroups: () => groups,
     getItems: () => items,
@@ -863,6 +1020,12 @@ function buildLeveledSinglePack(basePack, st = null) {
       if (p.__syntheticItemId && itemById.has(p.__syntheticItemId)) {
         return itemById.get(p.__syntheticItemId);
       }
+      if (hasSub2 && sub2Data && typeof sub2Data.matchFeatureToItem === "function") {
+        const m2 = sub2Data.matchFeatureToItem(p, feat);
+        if (m2 && m2.id && itemById.has(m2.id)) {
+          return itemById.get(m2.id);
+        }
+      }
       const matched = typeof basePack.matchFeatureToItem === "function" ? basePack.matchFeatureToItem(p, feat) : null;
       if (matched && matched.id && itemById.has(matched.id)) {
         return itemById.get(matched.id);
@@ -870,6 +1033,22 @@ function buildLeveledSinglePack(basePack, st = null) {
       return null;
     },
     async loadTopoData() {
+      if (hasSub2) {
+        const s2 = await ensurePackSub2Loaded(pid);
+        let baseTopo = basePack.topoData || null;
+        if (!baseTopo && typeof getCachedPackTopoData === "function") baseTopo = getCachedPackTopoData(pid);
+        if (!baseTopo && typeof basePack.loadTopoData === "function") baseTopo = await basePack.loadTopoData();
+        const sub1Norm = baseTopo && typeof _normalizePackTopoInput === "function" ? _normalizePackTopoInput(baseTopo, basePack) : null;
+        if (s2 && s2.topoData && typeof _normalizePackTopoInput === "function") {
+          const s2Norm = _normalizePackTopoInput(s2.topoData, { topoObjectKeys: { items: s2.topoObjectKey || "regions" } });
+          if (s2Norm && s2Norm.townsGeo) {
+            return {
+              townsGeo: s2Norm.townsGeo,
+              countiesGeo: sub1Norm && sub1Norm.townsGeo ? sub1Norm.townsGeo : null
+            };
+          }
+        }
+      }
       let rawTopo = basePack.topoData || null;
       if (!rawTopo && typeof getCachedPackTopoData === "function") {
         rawTopo = getCachedPackTopoData(pid);
@@ -942,7 +1121,8 @@ function buildCompositeMapPack(rawPackIds) {
 
   const canonicalId = memberIds.join("+");
   const levelsSig = _buildLevelsCacheSignature(memberIds);
-  const cacheKey = `${canonicalId}|${levelsSig}|${members.map((m) => (m._isFullPack ? "1" : "0")).join("")}`;
+  const sub2Sig = memberIds.map((id) => (getPackSub2Data(id) ? "1" : "0")).join("");
+  const cacheKey = `${canonicalId}|${levelsSig}|${members.map((m) => (m._isFullPack ? "1" : "0")).join("")}|s2:${sub2Sig}`;
   if (_compositePackCache.has(cacheKey)) {
     return _compositePackCache.get(cacheKey);
   }
@@ -1076,6 +1256,8 @@ function buildCompositeMapPack(rawPackIds) {
     // jp_pref / cn_prov / roc_1949
     const hasCountry = levels.includes("country");
     const hasSub1 = levels.includes("sub1");
+    const hasSub2 = levels.includes("sub2");
+    const sub2Data = hasSub2 ? getPackSub2Data(m.id) : null;
     const cm = PACK_COUNTRY_TIER_META[m.id];
     let parentCountryId = null;
     let parentCountryName = "";
@@ -1103,7 +1285,7 @@ function buildCompositeMapPack(rawPackIds) {
         geojsonGeometry: null,
         _isSyntheticTier: true,
         _tierKind: "country",
-        _isCoarserOverlay: hasSub1,
+        _isCoarserOverlay: hasSub1 || hasSub2,
         _sourcePackId: m.id,
         _sourceCountyName: "國家層級",
         _pinDropScaleKm: srcScaleKm
@@ -1116,13 +1298,21 @@ function buildCompositeMapPack(rawPackIds) {
       parentCountryName = cItem.townName;
     }
 
+    if (hasSub2 && sub2Data && Array.isArray(sub2Data.items)) {
+      rawItems.forEach((bIt) => {
+        if (!bIt || !bIt.townName) return;
+        const pColor = typeof m.getGroupColor === "function" ? m.getGroupColor(bIt.countyName) : "#38bdf8";
+        ensureGroup(bIt.townName, bIt.baseName || bIt.townName, pColor, m.id, { lat: bIt.lat, lng: bIt.lng });
+      });
+    }
+
     if (hasSub1) {
       rawItems.forEach((it) => {
         if (!it || !it.id) return;
         if (excludeRocTaiwan && m.id === "roc_1949" && it.id === "roc_taiwan") {
           return;
         }
-        const mappedCounty = groupRenameMap.get(it.countyName) || it.countyName;
+        const mappedCounty = hasSub2 ? it.townName : (groupRenameMap.get(it.countyName) || it.countyName);
         const clonedItem = {
           ...it,
           countyName: mappedCounty,
@@ -1131,12 +1321,14 @@ function buildCompositeMapPack(rawPackIds) {
           mainBounds: null,
           mainPoint: null,
           geojsonGeometry: null,
+          _isSyntheticTier: hasSub2,
+          _isCoarserOverlay: hasSub2,
           _tierKind: "sub1",
           _parentTierId: parentCountryId,
           _parentTierName: parentCountryName,
           _sourcePackId: m.id,
           _sourceItemId: it.id,
-          _sourceCountyName: it.countyName,
+          _sourceCountyName: hasSub2 ? it.townName : it.countyName,
           _pinDropScaleKm: srcScaleKm,
           _isSubLayerItem: isSubLayer
         };
@@ -1144,6 +1336,31 @@ function buildCompositeMapPack(rawPackIds) {
         itemById.set(clonedItem.id, clonedItem);
         itemBySourceKey.set(`${m.id}::${it.id}`, clonedItem);
         packItemIds.push(clonedItem.id);
+      });
+    }
+
+    if (hasSub2 && sub2Data && Array.isArray(sub2Data.items)) {
+      sub2Data.items.forEach((s2) => {
+        const clonedSub2 = {
+          ...s2,
+          layers: [],
+          bounds: null,
+          mainBounds: null,
+          mainPoint: null,
+          geojsonGeometry: null,
+          _tierKind: "sub2",
+          _parentTierId: hasSub1 ? s2.parentSub1Id : parentCountryId,
+          _parentTierName: hasSub1 ? s2.countyName : parentCountryName,
+          _sourcePackId: m.id,
+          _sourceItemId: s2.id,
+          _sourceCountyName: s2.countyName,
+          _pinDropScaleKm: sub2Data.pinDropScaleKm || 40,
+          _isSubLayerItem: true
+        };
+        mergedItems.push(clonedSub2);
+        itemById.set(clonedSub2.id, clonedSub2);
+        itemBySourceKey.set(`${m.id}::${s2.id}`, clonedSub2);
+        packItemIds.push(clonedSub2.id);
       });
     }
     memberItemIdsMap.set(m.id, packItemIds);
@@ -1156,6 +1373,15 @@ function buildCompositeMapPack(rawPackIds) {
     sufs.forEach((s) => {
       if (s && !quickSuffixes.includes(s)) quickSuffixes.push(s);
     });
+    const mLevels = getEffectivePackLevels(m.id, null, memberIds);
+    if (mLevels.includes("sub2")) {
+      const s2 = getPackSub2Data(m.id);
+      if (s2 && Array.isArray(s2.quickSuffixes)) {
+        s2.quickSuffixes.forEach((s) => {
+          if (s && !quickSuffixes.includes(s)) quickSuffixes.push(s);
+        });
+      }
+    }
   });
 
   // Region filters: All + one quick card per active pack
@@ -1237,7 +1463,10 @@ function buildCompositeMapPack(rawPackIds) {
   const hasMultiHierarchy = Boolean(
     hasWorld ||
       hasTw ||
-      memberIds.some((id) => getPackActiveLevels(id).length > 1)
+      memberIds.some((id) => {
+        const lvs = getPackActiveLevels(id);
+        return lvs.length > 1 || lvs.includes("sub2");
+      })
   );
   const hasSuffixMember = members.some((m) => Boolean(m.features && m.features.supportsSuffixDifficulty));
   const compositeDiffs = ["casual"];
@@ -1356,7 +1585,10 @@ function buildCompositeMapPack(rawPackIds) {
       await Promise.all(
         memberIds.map((id) => {
           const mp = window.GEOMASTER_PACKS[id];
-          return mp && typeof mp.ensureLoaded === "function" ? Promise.resolve(mp.ensureLoaded()) : Promise.resolve();
+          const p1 = mp && typeof mp.ensureLoaded === "function" ? Promise.resolve(mp.ensureLoaded()) : Promise.resolve();
+          const mLevels = getEffectivePackLevels(id, null, memberIds);
+          const p2 = mLevels.includes("sub2") ? ensurePackSub2Loaded(id) : Promise.resolve();
+          return Promise.all([p1, p2]);
         })
       );
       return buildCompositeMapPack(memberIds);
@@ -1380,6 +1612,15 @@ function buildCompositeMapPack(rawPackIds) {
       }
       const srcId = p.__sourcePackId;
       if (srcId) {
+        if (p.__sourcePackTier === "sub2") {
+          const s2 = getPackSub2Data(srcId);
+          if (s2 && typeof s2.matchFeatureToItem === "function") {
+            const m2 = s2.matchFeatureToItem(p, feat);
+            if (m2 && m2.id) {
+              return itemBySourceKey.get(`${srcId}::${m2.id}`) || itemById.get(m2.id) || null;
+            }
+          }
+        }
         const srcPack = window.GEOMASTER_PACKS[srcId];
         if (srcPack && typeof srcPack.matchFeatureToItem === "function") {
           const matched = srcPack.matchFeatureToItem(p, feat);
@@ -1442,6 +1683,28 @@ function buildCompositeMapPack(rawPackIds) {
                   geometry: mergedGeom
                 });
               }
+            });
+          } else if (id !== "tw_modern" && id !== "world_countries" && levels.includes("sub2")) {
+            const s2 = await ensurePackSub2Loaded(id);
+            const s2Norm =
+              s2 && s2.topoData && typeof _normalizePackTopoInput === "function"
+                ? _normalizePackTopoInput(s2.topoData, { topoObjectKeys: { items: s2.topoObjectKey || "regions" } })
+                : null;
+            if (s2Norm && s2Norm.townsGeo && Array.isArray(s2Norm.townsGeo.features)) {
+              s2Norm.townsGeo.features.forEach((f) => {
+                if (!f) return;
+                mergedTownFeatures.push({
+                  ...f,
+                  properties: { ...(f.properties || {}), __sourcePackId: id, __sourcePackTier: "sub2" }
+                });
+              });
+            }
+            norm.townsGeo.features.forEach((cf) => {
+              if (!cf) return;
+              mergedCountyFeatures.push({
+                ...cf,
+                properties: { ...(cf.properties || {}), __sourcePackId: id }
+              });
             });
           } else if (id !== "tw_modern" && id !== "world_countries" && !levels.includes("sub1") && levels.includes("country") && !hasWorld) {
             const cm = PACK_COUNTRY_TIER_META[id];
@@ -1793,6 +2056,10 @@ function getActiveItems() {
 
 function getPackItemDisplayName(item, st = typeof state !== "undefined" ? state : null, pack = null) {
   if (!item) return "";
+  if (typeof getLocalizedItemName === "function") {
+    const localized = getLocalizedItemName(item, null, st);
+    if (localized) return localized;
+  }
   const p = pack || getActiveMapPack();
   if (p && typeof p.getItemDisplayName === "function") {
     const custom = p.getItemDisplayName(item, st);
@@ -1806,7 +2073,15 @@ function getPackItemAcceptedNames(item, st = typeof state !== "undefined" ? stat
   const p = pack || getActiveMapPack();
   if (p && typeof p.getItemAcceptedNames === "function") {
     const res = p.getItemAcceptedNames(item, st);
-    if (Array.isArray(res)) return res;
+    if (Array.isArray(res)) {
+      const wl = st && st.packOptions && st.packOptions.worldNameLocale ? String(st.packOptions.worldNameLocale).trim().toLowerCase() : "all";
+      const strictFull = Boolean(st && st.packOptions && st.packOptions.worldStrictFullName);
+      if (wl === "all" && !strictFull && typeof getLocalizedAcceptedItemNames === "function") {
+        const extra = getLocalizedAcceptedItemNames(item, st);
+        if (extra && extra.length > 0) return Array.from(new Set([...res, ...extra]));
+      }
+      return res;
+    }
   }
   return null;
 }
@@ -2037,6 +2312,7 @@ if (typeof TAIWAN_ADMIN_DATA !== "undefined" && typeof ALL_TOWNS !== "undefined"
     },
     regionFilters: buildTaiwanModernRegionFilters(),
     normalizeInput(rawStr) {
+      if (typeof normalizeMultilingualInput === "function") return normalizeMultilingualInput(rawStr);
       return typeof normTw === "function" ? normTw(rawStr) : defaultNormalizePackInput(rawStr);
     },
     async ensureLoaded() {
@@ -2611,6 +2887,10 @@ async function switchActiveMapPack(packIdInput, options = {}) {
       if (typeof syncHistoricalBasemapControlUI === "function") {
         syncHistoricalBasemapControlUI();
       }
+    }
+
+    if (typeof applyDomI18n === "function" && typeof getUiLocale === "function" && getUiLocale() !== "zh-TW") {
+      applyDomI18n();
     }
 
     return {

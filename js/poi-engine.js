@@ -9,6 +9,9 @@ const poiMarkerStatusById = new Map();
 let activePoiListCache = [];
 
 function normalizePoiText(raw) {
+  if (typeof normalizeMultilingualInput === "function") {
+    return normalizeMultilingualInput(raw);
+  }
   return String(raw || "")
     .trim()
     .toLowerCase()
@@ -363,6 +366,9 @@ function buildPoiMatchKeys(poi, allowBareStem, requireSuffix = false) {
     if (Array.isArray(poi.aliases)) {
       poi.aliases.forEach((a) => addCapKey(a));
     }
+    if (typeof getLocalizedPoiName === "function") {
+      ["zh-HK", "zh-CN", "ja", "en-US"].forEach((loc) => addCapKey(getLocalizedPoiName(poi, loc)));
+    }
     if (poi.category === "capital") {
       const normName = normalizeCapitalText(poi.name);
       if (normName.endsWith("市") || normName.endsWith("城")) {
@@ -615,7 +621,10 @@ function createPoiPinElement(poi, status) {
   if (status === "unlocked" || status === "missed") {
     const lbl = document.createElement("span");
     lbl.className = "tw-poi-tag";
-    lbl.textContent = poi.shortName;
+    const dispPoi = typeof getLocalizedPoiName === "function" && typeof getUiLocale === "function" && getUiLocale() !== "zh-TW"
+      ? getLocalizedPoiName(poi)
+      : poi.shortName;
+    lbl.textContent = dispPoi || poi.shortName;
     wrap.appendChild(lbl);
   }
   return wrap;
@@ -720,7 +729,8 @@ function syncPoiViewportMarkers(forceRebuild = false) {
     visibleIds.add(poi.id);
     const existing = poiMarkersById.get(poi.id);
     const prevStatus = poiMarkerStatusById.get(poi.id);
-    const statusKey = `${getPoiDisplayCategory(poi)}:${status}`;
+    const curLocKey = typeof getUiLocale === "function" ? getUiLocale() : "zh-TW";
+    const statusKey = `${getPoiDisplayCategory(poi)}:${status}:${curLocKey}`;
 
     if (existing && !forceRebuild && prevStatus === statusKey) {
       continue;

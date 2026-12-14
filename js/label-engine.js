@@ -65,10 +65,12 @@ function renderSmartLabelsAndLeaderLines() {
         const pt = map.latLngToContainerPoint([c.lat, lngWithOffset]);
         // Strict Viewport Culling (地圖外不顯示)
         if (pt.x < padX || pt.y < padY || pt.x > mapSize.x - padX || pt.y > mapSize.y - padY) continue;
+        const dispCounty = typeof getLocalizedGroupName === "function" ? getLocalizedGroupName(c.name) : c.name;
+        const dispProv = c.province && typeof getLocalizedGroupName === "function" ? getLocalizedGroupName(c.province) : c.province;
         itemsToLabel.push({
           id: c.name,
-          label: c.name,
-          fullTitle: c.province ? `${c.province} · ${c.name}` : c.name,
+          label: dispCounty,
+          fullTitle: dispProv ? `${dispProv} · ${dispCounty}` : dispCounty,
           pt,
           pxWidth: zoom >= baseZoom ? 68 : 38,
           pxHeight: zoom >= baseZoom ? 30 : 18,
@@ -103,16 +105,24 @@ function renderSmartLabelsAndLeaderLines() {
       }
 
       const resolvedItemName =
-        (isSingleLayer || t._isSyntheticTier) && typeof getPackItemDisplayName === "function"
+        typeof getPackItemDisplayName === "function"
           ? getPackItemDisplayName(t, state)
           : t.townName;
+      const shortItemName =
+        typeof getLocalizedItemShortName === "function"
+          ? getLocalizedItemShortName(t, null, state)
+          : (t.baseName || resolvedItemName);
+      const dispCountyShort =
+        t.countyName && typeof getLocalizedGroupName === "function"
+          ? (typeof getUiLocale === "function" && getUiLocale() !== "zh-TW" ? getLocalizedGroupName(t.countyName) : (t.countyShort || t.countyName))
+          : (t.countyShort || "");
       const displayLabel = isSingleLayer || t._isSyntheticTier
         ? resolvedItemName
-        : (zoom >= baseZoom + 4 && t.countyShort
-            ? `${t.countyShort}·${t.townName}`
+        : (zoom >= baseZoom + 4 && dispCountyShort
+            ? `${dispCountyShort}·${resolvedItemName}`
             : zoom <= baseZoom
-            ? (t.baseName || t.townName)
-            : t.townName);
+            ? shortItemName
+            : resolvedItemName);
 
       for (let oi = 0; oi < lngOffsets.length; oi++) {
         const lngWithOffset = t.lng + lngOffsets[oi];
@@ -120,10 +130,14 @@ function renderSmartLabelsAndLeaderLines() {
         // Strict Viewport Culling (地圖外區域不顯示名稱)
         if (pt.x < padX || pt.y < padY || pt.x > mapSize.x - padX || pt.y > mapSize.y - 90) continue;
 
+        const fullTitle =
+          typeof getLocalizedFullItemName === "function" && typeof getUiLocale === "function" && getUiLocale() !== "zh-TW"
+            ? getLocalizedFullItemName(t, null, state)
+            : (isSingleLayer ? resolvedItemName : (t.fullHierarchyName || t.fullCountyTown || resolvedItemName));
         itemsToLabel.push({
           id: t.id,
           label: displayLabel,
-          fullTitle: isSingleLayer ? resolvedItemName : (t.fullHierarchyName || t.fullCountyTown || t.townName),
+          fullTitle,
           pt,
           pxWidth,
           pxHeight,
