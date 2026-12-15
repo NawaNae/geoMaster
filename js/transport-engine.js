@@ -550,10 +550,18 @@ function isStationInSelectedRegion(st) {
     return Boolean(st.countyName && state.selectedCounties.has(st.countyName));
   }
   if (state.selectedTownIds instanceof Set && state.selectedTownIds.size > 0) {
-    if (Array.isArray(st.townIds) && st.townIds.length > 0) {
-      return st.townIds.some((tid) => state.selectedTownIds.has(tid));
+    const stIds = Array.isArray(st.townIds) && st.townIds.length > 0 ? st.townIds : (st.townId ? [st.townId] : []);
+    if (stIds.length > 0) {
+      if (stIds.some((tid) => state.selectedTownIds.has(tid))) return true;
+      // Support sub2 mode (e.g. CN prefecture/HK districts or JP municipalities) where selectedTownIds holds child IDs
+      if (typeof getActiveItems === "function") {
+        const activeItems = getActiveItems();
+        if (activeItems.some((it) => it && it.parentSub1Id && state.selectedTownIds.has(it.id) && stIds.includes(it.parentSub1Id))) {
+          return true;
+        }
+      }
+      return false;
     }
-    if (st.townId) return state.selectedTownIds.has(st.townId);
   }
   if (st.countyName && state.selectedCounties instanceof Set) {
     return state.selectedCounties.has(st.countyName);
@@ -626,8 +634,8 @@ function buildStationsFromLineSet(activeSet, applyRegionFilter = false) {
         ? resolveStationTownInfo(line.id, rawName, base, lat, lng)
         : { townId: null, countyName: null, fullCountyTown: null, townIds: [], countyNames: [] };
 
-      // Deduplicate same station shared by lines of the same system (e.g. 竹南, 彰化, 八堵, 大橋頭, 東京, 鄭州東)
-      const dedupThresh = isForeignPack ? 0.12 : 0.018;
+      // Deduplicate same station shared by lines of the same system (e.g. 竹南, 彰化, 八堵, 大橋頭, 東京, 鄭州東, 金鐘)
+      const dedupThresh = line.stKind === "mrt" || line.stKind === "lrt" ? 0.018 : (isForeignPack ? 0.12 : 0.018);
       let existing = byNearKey.find(
         (x) => x.stKind === line.stKind && x.baseName === base && Math.hypot(x.lat - lat, x.lng - lng) < dedupThresh
       );

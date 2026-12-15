@@ -5,7 +5,7 @@
  * TDD Suite: China & Japan Second-Level Administrative Divisions (sub2) & Hierarchy
  * Verifies:
  *  1. data/packs/cn-sub2-pack.js (475 official prefecture/municipality/HK/Macau divisions, 0 Taiwan overlap, valid TopoJSON, 5-lang i18n)
- *  2. data/packs/jp-sub2-pack.js (1,739 official MLIT N03 municipalities across 47 prefectures, valid TopoJSON, 5-lang i18n, 埼 != 崎)
+ *  2. data/packs/jp-sub2-pack.js (1,747 official MLIT N03 municipalities across 47 prefectures, valid TopoJSON, 5-lang i18n, 埼 != 崎)
  *  3. MAP_PACK_LEVEL_SPECS, DEFAULT_PACK_LEVELS (remains sub1), getFinestPackLevel (returns sub2)
  *  4. China sub2 casual / hard_full / master_hierarchy (sub1 -> sub2 lock & unlock, province prefix sync, grouped scope cards)
  *  5. Japan sub2 casual / hard_full / master_hierarchy (sub1 -> sub2 lock & unlock, Tokyo/Shibuya, Saitama/Nagasaki distinct)
@@ -223,7 +223,17 @@ function createSandbox() {
   const hkCw = cnSub2.items.find((it) => it.code === "810001");
   check(hkCw && hkCw.countyName === "香港特別行政區" && hkCw.i18n["en-US"] === "Central and Western District", "1e.CnSub2IncludesHKDistricts");
 
-  check(jpSub2 && jpSub2.count === 1739, "1f.JpSub2Has1739Municipalities", `got ${jpSub2 && jpSub2.count}`);
+  check(jpSub2 && jpSub2.count === 1747, "1f.JpSub2Has1747Municipalities", `got ${jpSub2 && jpSub2.count}`);
+  const cnProvTopo = sb.window.GEOMASTER_PACKS.cn_prov.topoData;
+  const jpPrefTopo = sb.window.GEOMASTER_PACKS.jp_pref.topoData;
+  check(
+    JSON.stringify(cnProvTopo.transform) === JSON.stringify(cnSub2.topoData.transform),
+    "1f2.CnSub1Sub2ShareExactTopoTransform"
+  );
+  check(
+    JSON.stringify(jpPrefTopo.transform) === JSON.stringify(jpSub2.topoData.transform),
+    "1f3.JpSub1Sub2ShareExactTopoTransform"
+  );
   const jpParents = new Set(jpSub2.items.map((it) => it.parentSub1Id));
   check(jpParents.size === 47, "1g.JpSub2CoversAll47Prefectures", `got ${jpParents.size}`);
   const jpShibuya = jpSub2.items.find((it) => it.code === "13113");
@@ -292,11 +302,11 @@ function createSandbox() {
   await sb.switchActiveMapPack("jp_pref", { skipPaintYield: true, keepExplicitLevels: true });
   const jpPack = sb.getActiveMapPack();
   check(jpPack.getGroups().length === 47, "5a.JpSub2GroupedBy47Prefectures", `got ${jpPack.getGroups().length}`);
-  check(jpPack.getItems().length === 47 + 1739, "5b.JpSub2HierarchyHas47Plus1739Items", `got ${jpPack.getItems().length}`);
+  check(jpPack.getItems().length === 47 + 1747, "5b.JpSub2HierarchyHas47Plus1747Items", `got ${jpPack.getItems().length}`);
   const jpTopo = await jpPack.loadTopoData();
   check(
-    jpTopo && jpTopo.townsGeo && jpTopo.townsGeo.features.length === 1739 && jpTopo.countiesGeo && jpTopo.countiesGeo.features.length === 47,
-    "5c.JpSub2TopoHas1739MunisAnd47PrefBorders"
+    jpTopo && jpTopo.townsGeo && jpTopo.townsGeo.features.length === 1747 && jpTopo.countiesGeo && jpTopo.countiesGeo.features.length === 47,
+    "5c.JpSub2TopoHas1747MunisAnd47PrefBorders"
   );
   sb.state.unlockedTowns.clear();
   sb.state.unlockedCounties.clear();

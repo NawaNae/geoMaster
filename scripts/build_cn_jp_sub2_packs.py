@@ -21,9 +21,11 @@ import re
 import subprocess
 import unicodedata
 import urllib.request
+from collections import defaultdict
 from pathlib import Path
 
-from shapely.geometry import Polygon, shape
+import shapely
+from shapely.geometry import MultiPolygon, Polygon, shape
 from shapely.validation import make_valid
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -654,81 +656,116 @@ def cn_to_english(adcode: str, name_cn: str, base_cn: str, suf_cn: str, pinyin_m
     return full_en, extras
 
 
-def encode_topojson(features: list[tuple[str, dict, object]], quant: int = 100000) -> dict:
-    """Encode list of (id, properties, shapely_geom) into quantized TopoJSON."""
-    all_bounds = [g.bounds for _, _, g in features if g and not g.is_empty]
-    minx = min(b[0] for b in all_bounds)
-    miny = min(b[1] for b in all_bounds)
-    maxx = max(b[2] for b in all_bounds)
-    maxy = max(b[3] for b in all_bounds)
-    sx = (maxx - minx) / quant if maxx > minx else 1.0
-    sy = (maxy - miny) / quant if maxy > miny else 1.0
+def to_polygonal(geom):
+    geom = make_valid(geom)
+    if geom.geom_type in ("Polygon", "MultiPolygon"):
+        return geom
+    polys = []
+    for sub in getattr(geom, "geoms", []):
+        if sub.geom_type == "Polygon":
+            polys.append(sub)
+        elif sub.geom_type == "MultiPolygon":
+            polys.extend(sub.geoms)
+    if len(polys) == 1:
+        return polys[0]
+    if len(polys) > 1:
+        return MultiPolygon(polys)
+    return Polygon()
 
+
+def _clean_int_ring(pts):
+    """Deduplicate consecutive vertices and remove zero-width spikes A-B-A on closed integer ring."""
+    if not pts:
+        return None
+    ring = []
+    for p in pts:
+        if not ring or ring[-1] != p:
+            ring.append(p)
+    if len(ring) >= 2 and ring[0] == ring[-1]:
+        ring.pop()
+    changed = True
+    while changed and len(ring) >= 3:
+        changed = False
+        n = len(ring)
+        for i in range(n):
+            if ring[i] == ring[(i + 1) % n]:
+                ring.pop(i)
+                changed = True
+                break
+            if len(ring) >= 3 and ring[(i - 1) % n] == ring[(i + 1) % n]:
+                ring.pop(i)
+                changed = True
+                break
+    if len(ring) < 3:
+        return None
+    ring.append(ring[0])
+    return ring
+
+
+def encode_int_shared_topojson(int_features: list[tuple[str, dict, list[list[list[tuple[int, int]]]]]], transform: dict) -> dict:
+    """Encode features whose polygon rings are already in integer grid space into a shared-arc TopoJSON."""
+    adj = defaultdict(set)
+    for _, _, p_rings in int_features:
+        for rings in p_rings:
+            for r in rings:
+                for i in range(len(r) - 1):
+                    u, v = r[i], r[i + 1]
+                    if u != v:
+                        adj[u].add(v)
+                        adj[v].add(u)
+
+    junctions = {v for v, nbrs in adj.items() if len(nbrs) != 2}
+    arc_map = {}
     arcs = []
 
-    def add_ring(coords):
-        qpts = []
-        for lon, lat in coords:
-            qx = int(round((lon - minx) / sx))
-            qy = int(round((lat - miny) / sy))
-            if not qpts or qpts[-1] != (qx, qy):
-                qpts.append((qx, qy))
-        if len(qpts) < 4:
-            return None
-        if qpts[0] != qpts[-1]:
-            qpts.append(qpts[0])
-        deltas = [[qpts[0][0], qpts[0][1]]]
-        for i in range(1, len(qpts)):
-            deltas.append([qpts[i][0] - qpts[i - 1][0], qpts[i][1] - qpts[i - 1][1]])
+    def intern_arc(pts):
+        t = tuple(pts)
+        tr = t[::-1]
+        if t in arc_map:
+            return arc_map[t]
+        if tr in arc_map:
+            return ~arc_map[tr]
         idx = len(arcs)
+        arc_map[t] = idx
+        deltas = [[t[0][0], t[0][1]]]
+        for i in range(1, len(t)):
+            deltas.append([t[i][0] - t[i - 1][0], t[i][1] - t[i - 1][1]])
         arcs.append(deltas)
         return idx
 
+    def ring_to_arc_idxs(r):
+        open_pts = r[:-1]
+        n = len(open_pts)
+        j_idxs = [i for i, pt in enumerate(open_pts) if pt in junctions]
+        if not j_idxs:
+            min_i = min(range(n), key=lambda i: open_pts[i])
+            rot = open_pts[min_i:] + open_pts[:min_i]
+            return [intern_arc(rot + [rot[0]])]
+        out = []
+        k = len(j_idxs)
+        for m in range(k):
+            a = j_idxs[m]
+            b = j_idxs[(m + 1) % k]
+            seg = open_pts[a : b + 1] if b > a else open_pts[a:] + open_pts[: b + 1]
+            if len(seg) >= 2:
+                out.append(intern_arc(seg))
+        return out
+
     geometries = []
-    for fid, props, geom in features:
-        geom = make_valid(geom)
-        polys = []
-        if geom.geom_type == "Polygon":
-            polys = [geom]
-        elif geom.geom_type == "MultiPolygon":
-            polys = list(geom.geoms)
-        elif geom.geom_type == "GeometryCollection":
-            for sub in geom.geoms:
-                if sub.geom_type == "Polygon":
-                    polys.append(sub)
-                elif sub.geom_type == "MultiPolygon":
-                    polys.extend(sub.geoms)
-        if not polys:
-            continue
-        # Sort by area descending; always keep the largest polygon even for tiny Macau parishes!
-        polys.sort(key=lambda p: p.area, reverse=True)
-        largest_area = polys[0].area
-        min_keep_area = max(1e-5, largest_area * 0.008)
-
-        poly_arc_lists = []
-        for idx_p, poly in enumerate(polys):
-            if idx_p > 0 and poly.area < min_keep_area:
-                continue
-            ext_idx = add_ring(poly.exterior.coords)
-            if ext_idx is None:
-                continue
-            ring_idxs = [[ext_idx]]
-            for interior in poly.interiors:
-                if Polygon(interior).area < max(5e-4, largest_area * 0.01):
-                    continue
-                h_idx = add_ring(interior.coords)
-                if h_idx is not None:
-                    ring_idxs.append([h_idx])
-            poly_arc_lists.append(ring_idxs)
-
-        if len(poly_arc_lists) == 1:
-            geometries.append({"type": "Polygon", "id": fid, "properties": props, "arcs": poly_arc_lists[0]})
-        elif len(poly_arc_lists) > 1:
-            geometries.append({"type": "MultiPolygon", "id": fid, "properties": props, "arcs": poly_arc_lists})
+    for fid, props, p_rings in int_features:
+        poly_arcs = []
+        for rings in p_rings:
+            r_arcs = [ring_to_arc_idxs(r) for r in rings]
+            if r_arcs and r_arcs[0]:
+                poly_arcs.append(r_arcs)
+        if len(poly_arcs) == 1:
+            geometries.append({"type": "Polygon", "id": fid, "properties": props, "arcs": poly_arcs[0]})
+        elif len(poly_arcs) > 1:
+            geometries.append({"type": "MultiPolygon", "id": fid, "properties": props, "arcs": poly_arcs})
 
     return {
         "type": "Topology",
-        "transform": {"scale": [sx, sy], "translate": [minx, miny]},
+        "transform": transform,
         "objects": {
             "regions": {
                 "type": "GeometryCollection",
@@ -739,11 +776,184 @@ def encode_topojson(features: list[tuple[str, dict, object]], quant: int = 10000
     }
 
 
+def encode_shared_topojson(features: list[tuple[str, dict, object]], quant: int = 200000) -> dict:
+    """Quantize a valid polygonal coverage onto an integer grid and encode as shared-arc TopoJSON."""
+    all_bounds = [g.bounds for _, _, g in features if g and not g.is_empty]
+    minx = min(b[0] for b in all_bounds)
+    miny = min(b[1] for b in all_bounds)
+    maxx = max(b[2] for b in all_bounds)
+    maxy = max(b[3] for b in all_bounds)
+    sx = (maxx - minx) / quant if maxx > minx else 1.0
+    sy = (maxy - miny) / quant if maxy > miny else 1.0
+    transform = {"scale": [sx, sy], "translate": [minx, miny]}
+
+    # Transform to integer grid and apply exact GEOS snap-rounding (grid_size=1.0) so all vertices
+    # are guaranteed valid integers without micro-crossings!
+    int_geoms = []
+    meta = []
+    for fid, props, geom in features:
+        geom = to_polygonal(geom)
+        scaled = shapely.transform(geom, lambda c: (c - [minx, miny]) / [sx, sy])
+        ig = to_polygonal(shapely.set_precision(scaled, 1.0))
+        int_geoms.append(ig)
+        meta.append((fid, props))
+
+    for _ in range(3):
+        if shapely.coverage_is_valid(int_geoms):
+            break
+        int_geoms = [to_polygonal(g) for g in shapely.coverage_clean(int_geoms, gap_width=0.0, snapping_distance=0.0)]
+        int_geoms = [to_polygonal(shapely.set_precision(g, 1.0)) for g in int_geoms]
+
+    # Fill any microscopic quantization-induced 1-2 grid cell interior sliver holes
+    u_int = shapely.coverage_union_all(int_geoms)
+    for p in ([u_int] if u_int.geom_type == "Polygon" else getattr(u_int, "geoms", [])):
+        for h in p.interiors:
+            hp = Polygon(h)
+            if hp.area <= 100.0:
+                best_i, best_len = -1, 0.0
+                for i, g in enumerate(int_geoms):
+                    if g.intersects(hp):
+                        ln = g.boundary.intersection(hp.boundary).length
+                        if ln > best_len:
+                            best_len = ln
+                            best_i = i
+                if best_i >= 0:
+                    int_geoms[best_i] = to_polygonal(shapely.set_precision(int_geoms[best_i].union(hp), 1.0))
+
+    int_features = []
+    for (fid, props), geom in zip(meta, int_geoms):
+        polys = [geom] if geom.geom_type == "Polygon" else (list(geom.geoms) if geom.geom_type == "MultiPolygon" else [])
+        p_rings = []
+        for poly in polys:
+            ext = _clean_int_ring([(int(round(x)), int(round(y))) for x, y in poly.exterior.coords])
+            if not ext:
+                continue
+            rings = [ext]
+            for h in poly.interiors:
+                hr = _clean_int_ring([(int(round(x)), int(round(y))) for x, y in h.coords])
+                if hr:
+                    rings.append(hr)
+            p_rings.append(rings)
+        int_features.append((fid, props, p_rings))
+
+    return encode_int_shared_topojson(int_features, transform)
+
+
+def decode_topo_geoms(topo: dict, integer_space: bool = False) -> dict[str, object]:
+    """Decode TopoJSON 'regions' geometries into Shapely polygons (integer grid or lon/lat)."""
+    sx, sy = topo["transform"]["scale"]
+    tx, ty = topo["transform"]["translate"]
+    arcs = topo["arcs"]
+
+    def dec_arc(idx: int):
+        rev = idx < 0
+        raw = arcs[~idx if rev else idx]
+        pts = []
+        x = y = 0
+        for dx, dy in raw:
+            x += dx
+            y += dy
+            pts.append((x, y) if integer_space else (x * sx + tx, y * sy + ty))
+        if rev:
+            pts.reverse()
+        return pts
+
+    def dec_ring(aidxs):
+        ring = []
+        for i, ai in enumerate(aidxs):
+            pts = dec_arc(ai)
+            ring.extend(pts[1:] if i > 0 and pts else pts)
+        return ring
+
+    out = {}
+    for g in topo["objects"]["regions"]["geometries"]:
+        fid = str(g.get("id") or (g.get("properties") or {}).get("c") or (g.get("properties") or {}).get("code"))
+        raw_polys = [g["arcs"]] if g["type"] == "Polygon" else g["arcs"]
+        polys = []
+        for pa in raw_polys:
+            ext = dec_ring(pa[0])
+            if len(ext) < 4:
+                continue
+            holes = [hr for h in pa[1:] if len(hr := dec_ring(h)) >= 4]
+            p = to_polygonal(Polygon(ext, holes))
+            if p.geom_type == "Polygon":
+                polys.append(p)
+            elif p.geom_type == "MultiPolygon":
+                polys.extend(p.geoms)
+        out[fid] = MultiPolygon(polys) if len(polys) > 1 else (polys[0] if polys else Polygon())
+    return out
+
+
+def dissolve_topo_to_parent(sub2_topo: dict, parent_key_fn, parent_props_fn) -> dict:
+    """Dissolve sub2 TopoJSON into parent sub1 TopoJSON in exact integer space with identical transform."""
+    int_geoms = decode_topo_geoms(sub2_topo, integer_space=True)
+    by_parent = defaultdict(list)
+    for fid, geom in int_geoms.items():
+        by_parent[parent_key_fn(fid)].append(geom)
+
+    int_features = []
+    for pid in sorted(by_parent.keys()):
+        merged = to_polygonal(shapely.coverage_union_all(by_parent[pid]))
+        polys = [merged] if merged.geom_type == "Polygon" else (list(merged.geoms) if merged.geom_type == "MultiPolygon" else [])
+        p_rings = []
+        for poly in polys:
+            ext = _clean_int_ring([(int(round(x)), int(round(y))) for x, y in poly.exterior.coords])
+            if not ext:
+                continue
+            rings = [ext]
+            for h in poly.interiors:
+                hr = _clean_int_ring([(int(round(x)), int(round(y))) for x, y in h.coords])
+                if hr:
+                    rings.append(hr)
+            p_rings.append(rings)
+        int_features.append((pid, parent_props_fn(pid), p_rings))
+
+    return encode_int_shared_topojson(int_features, sub2_topo["transform"])
+
+
+def verify_sub1_sub2_topology(label: str, sub1_topo: dict, sub2_topo: dict, parent_key_fn):
+    """Strict topological verification on decoded TopoJSON: zero overlaps, zero holes, exact parent alignment."""
+    s2 = decode_topo_geoms(sub2_topo, integer_space=True)
+    s1 = decode_topo_geoms(sub1_topo, integer_space=True)
+    assert all(not g.is_empty and g.area > 0 for g in s2.values()), f"[{label}] Empty sub2 geometry detected!"
+    assert all(not g.is_empty and g.area > 0 for g in s1.values()), f"[{label}] Empty sub1 geometry detected!"
+    assert shapely.coverage_is_valid(list(s2.values())), f"[{label}] Decoded sub2 is NOT a valid coverage!"
+    assert shapely.coverage_is_valid(list(s1.values())), f"[{label}] Decoded sub1 is NOT a valid coverage!"
+
+    u2 = shapely.coverage_union_all(list(s2.values()))
+    holes = sum(len(p.interiors) for p in ([u2] if u2.geom_type == "Polygon" else u2.geoms))
+    assert holes == 0, f"[{label}] Decoded sub2 union still has {holes} interior holes!"
+
+    by_parent = defaultdict(list)
+    for fid, g in s2.items():
+        by_parent[parent_key_fn(fid)].append(g)
+    assert set(by_parent.keys()) == set(s1.keys()), f"[{label}] Parent ID mismatch!"
+    max_diff = 0.0
+    for pid, kids in by_parent.items():
+        u_kids = to_polygonal(shapely.coverage_union_all(kids))
+        p_geom = to_polygonal(s1[pid])
+        diff_area = u_kids.symmetric_difference(p_geom).area
+        if diff_area > max_diff:
+            max_diff = diff_area
+    assert max_diff == 0.0, f"[{label}] sub1 vs dissolved sub2 mismatch: max_diff={max_diff}"
+    print(f"[{label}] VERIFIED: sub2={len(s2)} geoms, sub1={len(s1)} geoms, valid_coverage=True, holes=0, max_parent_diff={max_diff}")
+
+
+def replace_js_topo_var(js_path: Path, var_name: str, topo_obj: dict):
+    """Replace `const <var_name> = {...};` inside an existing pack JS file."""
+    txt = js_path.read_text(encoding="utf-8")
+    pattern = re.compile(rf"(const\s+{re.escape(var_name)}\s*=\s*)\{{.*?\}}(;)", re.S)
+    new_json = json.dumps(topo_obj, ensure_ascii=False, separators=(",", ":"))
+    new_txt, count = pattern.subn(lambda m: m.group(1) + new_json + m.group(2), txt, count=1)
+    assert count == 1, f"Failed to locate `const {var_name} = {{...}};` in {js_path}"
+    js_path.write_text(new_txt, encoding="utf-8")
+    print(f"[PACK] Updated {var_name} in {js_path.name} ({js_path.stat().st_size / 1024:.1f} KB)")
+
+
 def build_china_sub2(s2t_char, s2t_phrase, t2jp_char, pinyin_map):
     print("[CN sub2] Fetching Aliyun DataV 100000_full_city.json ...")
     raw = json.loads(fetch_text("https://geo.datav.aliyun.com/areas_v3/bound/100000_full_city.json", timeout=45))
-    topo_features = []
-    rows = []
+    raw_entries = []
 
     for feat in raw["features"]:
         props = feat.get("properties") or {}
@@ -753,28 +963,47 @@ def build_china_sub2(s2t_char, s2t_phrase, t2jp_char, pinyin_map):
         prov_prefix = adcode[:2]
         if prov_prefix not in CN_PROV_BY_PREFIX:
             continue
-        parent_id, prov_tw, macro_region = CN_PROV_BY_PREFIX[prov_prefix]
-        parent_id = f"cn_{prov_prefix}0000"
         name_cn = str(props.get("name") or "").strip()
         if not name_cn:
             continue
 
-        geom = make_valid(shape(feat["geometry"]))
-        area = geom.area
-        # Adaptive simplification: keep tiny districts (HK/Macau/Beijing/Shanghai) crisp, simplify large inland prefectures
-        if area > 4.0:
-            tol = 0.045
-        elif area > 0.8:
-            tol = 0.025
-        elif area > 0.1:
-            tol = 0.012
-        elif area > 0.01:
-            tol = 0.004
-        else:
-            tol = 0.0006
-        simp = geom.simplify(tol, preserve_topology=True)
-        if simp.is_empty:
-            simp = geom
+        geom = to_polygonal(shape(feat["geometry"]))
+        # Drop tiny detached coastal rocks (<0.0005 sq deg) from multi-polygon non-HK/Macau units
+        if geom.geom_type == "MultiPolygon" and not adcode.startswith(("81", "82")):
+            ps = sorted(geom.geoms, key=lambda p: p.area, reverse=True)
+            keep = [ps[0]] + [p for p in ps[1:] if p.area >= 0.0005]
+            geom = MultiPolygon(keep) if len(keep) > 1 else keep[0]
+
+        raw_entries.append((adcode, prov_prefix, name_cn, props, geom))
+
+    print(f"[CN sub2] Cleaning polygonal coverage ({len(raw_entries)} divisions) to remove overlaps & holes...")
+    geoms = [e[4] for e in raw_entries]
+    cleaned = list(shapely.coverage_clean(geoms, gap_width=0.03, snapping_distance=0.0005))
+
+    # Fill any remaining inland enclave holes (e.g. Xinjiang XPCC slivers) into their longest-border neighbor
+    u = shapely.coverage_union_all(cleaned)
+    for p in ([u] if u.geom_type == "Polygon" else u.geoms):
+        for h in p.interiors:
+            hp = Polygon(h)
+            best_i, best_len = -1, 0.0
+            for i, g in enumerate(cleaned):
+                if g.intersects(hp):
+                    ln = g.boundary.intersection(hp.boundary).length
+                    if ln > best_len:
+                        best_len = ln
+                        best_i = i
+            if best_i >= 0:
+                cleaned[best_i] = to_polygonal(cleaned[best_i].union(hp))
+
+    cleaned = list(shapely.coverage_clean(cleaned, gap_width=0.0, snapping_distance=0.0))
+    # Uniform topological simplification preserves shared edges with zero overlaps and zero gaps
+    simplified = list(shapely.coverage_simplify(cleaned, tolerance=0.01))
+
+    topo_features = []
+    rows = []
+    for (adcode, prov_prefix, name_cn, props, _), simp in zip(raw_entries, simplified):
+        _, prov_tw, _ = CN_PROV_BY_PREFIX[prov_prefix]
+        parent_id = f"cn_{prov_prefix}0000"
 
         rep = simp.representative_point()
         center = props.get("centroid") or props.get("center")
@@ -824,8 +1053,15 @@ def build_china_sub2(s2t_char, s2t_phrase, t2jp_char, pinyin_map):
             extra_aliases,
         ])
 
-    topo = encode_topojson(topo_features, quant=100000)
-    print(f"[CN sub2] Built {len(rows)} items, {len(topo['objects']['regions']['geometries'])} geometries, {len(topo['arcs'])} arcs")
+    topo = encode_shared_topojson(topo_features, quant=200000)
+    prov_topo = dissolve_topo_to_parent(
+        topo,
+        parent_key_fn=lambda adcode: f"{adcode[:2]}0000",
+        parent_props_fn=lambda pid: {"code": pid},
+    )
+    verify_sub1_sub2_topology("CN", prov_topo, topo, parent_key_fn=lambda adcode: f"{adcode[:2]}0000")
+    print(f"[CN sub2] Built {len(rows)} items, {len(topo['objects']['regions']['geometries'])} geometries, {len(topo['arcs'])} shared arcs")
+    replace_js_topo_var(OUT_DIR / "cn-prov-pack.js", "CN_TOPO_DATA", prov_topo)
 
     js_code = f"""// =========================================================================
 // SUB2 MAP DATA: CHINA PREFECTURE-LEVEL & MUNICIPALITY DIVISIONS (cn_prov -> sub2)
@@ -1061,8 +1297,8 @@ def decode_topo_geom_centroid(topo: dict, geom_obj: dict) -> tuple[float, float]
 
 
 def build_japan_sub2(jp_to_tw_char, t2s_char):
-    print("[JP sub2] Fetching SMRI N03-21_210101_designated_city.json + OtterSou 0-all.tsv ...")
-    smri_url = "https://raw.githubusercontent.com/smartnews-smri/japan-topography/main/data/municipality/topojson/s0001/N03-21_210101_designated_city.json"
+    print("[JP sub2] Fetching SMRI s0010 N03-21_210101_designated_city.json + OtterSou 0-all.tsv ...")
+    smri_url = "https://raw.githubusercontent.com/smartnews-smri/japan-topography/main/data/municipality/topojson/s0010/N03-21_210101_designated_city.json"
     smri = json.loads(fetch_text(smri_url, timeout=45))
     os_raw = fetch_text("https://raw.githubusercontent.com/OtterSou/japan-municipalities/main/0-all.tsv", timeout=30)
 
@@ -1074,9 +1310,32 @@ def build_japan_sub2(jp_to_tw_char, t2s_char):
             if code not in os_map or cols[7] in ("2", "3"):
                 os_map[code] = cols
 
+    sx, sy = smri["transform"]["scale"]
+    tx, ty = smri["transform"]["translate"]
+    smri_arcs = smri["arcs"]
+
+    def dec_arc(idx: int):
+        rev = idx < 0
+        raw = smri_arcs[~idx if rev else idx]
+        pts = []
+        x = y = 0
+        for dx, dy in raw:
+            x += dx
+            y += dy
+            pts.append((x * sx + tx, y * sy + ty))
+        if rev:
+            pts.reverse()
+        return pts
+
+    def dec_ring(aidxs):
+        ring = []
+        for i, ai in enumerate(aidxs):
+            pts = dec_arc(ai)
+            ring.extend(pts[1:] if i > 0 and pts else pts)
+        return ring
+
     src_geoms = smri["objects"]["N03-21_210101"]["geometries"]
-    clean_geoms = []
-    rows = []
+    raw_entries = []
     seen_codes = set()
 
     for g in src_geoms:
@@ -1089,9 +1348,35 @@ def build_japan_sub2(jp_to_tw_char, t2s_char):
         pref_code = code[:2]
         if pref_code not in JP_PREF_BY_CODE:
             continue
+        if not g.get("type") or not g.get("arcs"):
+            continue
         seen_codes.add(code)
 
-        parent_id, pref_tw = JP_PREF_BY_CODE[pref_code]
+        raw_polys = [g["arcs"]] if g["type"] == "Polygon" else g["arcs"]
+        ps = []
+        for pa in raw_polys:
+            ext = dec_ring(pa[0])
+            if len(ext) < 4:
+                continue
+            holes = [hr for h in pa[1:] if len(hr := dec_ring(h)) >= 4]
+            poly = to_polygonal(Polygon(ext, holes))
+            if poly.geom_type == "Polygon":
+                ps.append(poly)
+            elif poly.geom_type == "MultiPolygon":
+                ps.extend(poly.geoms)
+        geom = MultiPolygon(ps) if len(ps) > 1 else (ps[0] if ps else Polygon())
+        raw_entries.append((code, pref_code, geom))
+
+    print(f"[JP sub2] Topologically simplifying {len(raw_entries)} municipalities (s0010 -> coverage_simplify)...")
+    geoms = [e[2] for e in raw_entries]
+    if not shapely.coverage_is_valid(geoms):
+        geoms = [to_polygonal(g) for g in shapely.coverage_clean(geoms, gap_width=0.0, snapping_distance=0.0)]
+    simplified = list(shapely.coverage_simplify(geoms, tolerance=0.005))
+
+    topo_features = []
+    rows = []
+    for (code, pref_code, _), simp in zip(raw_entries, simplified):
+        _, pref_tw = JP_PREF_BY_CODE[pref_code]
         parent_id = f"jp_{pref_code}"
         os_cols = os_map[code]
         full_ja = os_cols[1].strip()
@@ -1115,22 +1400,12 @@ def build_japan_sub2(jp_to_tw_char, t2s_char):
         # Traditional -> Simplified Chinese (NEVER touching 埼 <-> 崎)
         name_cn = "".join(t2s_char.get(ch, ch) for ch in name_tw)
 
-        if not g.get("type") or not g.get("arcs"):
-            continue
-        centroid = decode_topo_geom_centroid(smri, g)
-        if centroid is None:
-            continue
-        lat, lng = centroid
+        polys = [simp] if simp.geom_type == "Polygon" else list(simp.geoms)
+        best_poly = max(polys, key=lambda poly: poly.area)
+        pt = best_poly.representative_point()
+        lat, lng = round(float(pt.y), 4), round(float(pt.x), 4)
 
-        # Strip geometry properties to tiny {"c": code}
-        clean_g = {
-            "type": g["type"],
-            "id": code,
-            "properties": {"c": code},
-            "arcs": g["arcs"],
-        }
-        clean_geoms.append(clean_g)
-
+        topo_features.append((code, {"c": code}, simp))
         # Compact row: [code, parentSub1Id, countyNameTw, townNameTw, baseNameTw, suffixTw, townNameJa, townNameCn, townNameEn, baseEn, fullKana, baseKana, lat, lng]
         rows.append([
             code,
@@ -1149,18 +1424,15 @@ def build_japan_sub2(jp_to_tw_char, t2s_char):
             lng,
         ])
 
-    compact_topo = {
-        "type": "Topology",
-        "transform": smri["transform"],
-        "objects": {
-            "regions": {
-                "type": "GeometryCollection",
-                "geometries": clean_geoms,
-            }
-        },
-        "arcs": smri["arcs"],
-    }
-    print(f"[JP sub2] Built {len(rows)} items, {len(clean_geoms)} geometries, {len(compact_topo['arcs'])} arcs")
+    compact_topo = encode_shared_topojson(topo_features, quant=150000)
+    pref_topo = dissolve_topo_to_parent(
+        compact_topo,
+        parent_key_fn=lambda code: code[:2],
+        parent_props_fn=lambda pid: {"code": pid},
+    )
+    verify_sub1_sub2_topology("JP", pref_topo, compact_topo, parent_key_fn=lambda code: code[:2])
+    print(f"[JP sub2] Built {len(rows)} items, {len(compact_topo['objects']['regions']['geometries'])} geometries, {len(compact_topo['arcs'])} shared arcs")
+    replace_js_topo_var(OUT_DIR / "jp-pref-pack.js", "JP_TOPO_DATA", pref_topo)
 
     js_code = f"""// =========================================================================
 // SUB2 MAP DATA: JAPAN MUNICIPALITIES (jp_pref -> sub2)

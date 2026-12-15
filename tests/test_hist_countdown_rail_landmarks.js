@@ -524,15 +524,30 @@ async function runTests() {
   // =========================================================================
   await sandbox.switchActiveMapPack("cn_prov", { skipPaintYield: true });
   const cnLines = sandbox.getSelectableLinesForActivePack();
-  check(cnLines.length === 10, "5.CN", `CN Modern has 10 HSR/railway lines, got ${cnLines.length}`);
+  check(cnLines.length === 20, "5.CN", `CN Modern has 20 HSR/railway/MTR lines, got ${cnLines.length}`);
+  const mtrLines = cnLines.filter((l) => l.id.startsWith("hk_mtr_"));
+  check(mtrLines.length === 10, "5.CN.MTR", `Hong Kong MTR has 10 heavy rail lines, got ${mtrLines.length}`);
   sandbox.state.regionQuizEnabled = false;
   sandbox.state.stationQuizEnabled = true;
+  sandbox.state.quizStationLines = new sandbox.Set(mtrLines.map((l) => l.id));
+  sandbox.syncLegacyQuizTargetMode();
+  const mtrStations = sandbox.getActiveQuizStations();
+  check(mtrStations.length === 98, "5.CN.MTR", `Hong Kong MTR has 98 unique deduplicated stations, got ${mtrStations.length}`);
+  check(sandbox.evaluateGuess("金鐘", false) === true, "5.CN.MTR", "Matches MTR interchange station 金鐘");
+  check(sandbox.evaluateGuess("Causeway Bay", false) === true, "5.CN.MTR", "Matches MTR station 銅鑼灣 via English alias");
+  check(sandbox.evaluateGuess("康城", false) === true, "5.CN.MTR", "Matches TKL branch station 康城");
+  check(sandbox.evaluateGuess("落馬洲", false) === true, "5.CN.MTR", "Matches EAL branch station 落馬洲");
+  check(sandbox.evaluateGuess("馬場", false) === true, "5.CN.MTR", "Matches EAL racecourse station 馬場");
+  check(sandbox.evaluateGuess("烏溪沙", false) === true, "5.CN.MTR", "Matches TML terminus station 烏溪沙");
+  check(sandbox.evaluateGuess("茘景", false) === true, "5.CN.MTR", "Matches MTR station 荔景 via HK variant 茘景");
+  sandbox.state.unlockedStations.clear();
+
   sandbox.state.quizStationLines = new sandbox.Set(cnLines.map((l) => l.id));
   sandbox.state.landmarkQuizEnabled = true;
   sandbox.syncLegacyQuizTargetMode();
   const cnStations = sandbox.getActiveQuizStations();
   const cnLandmarks = sandbox.getActiveQuizPois("landmark");
-  check(cnStations.length >= 95, "5.CN", `CN Modern has >=95 unique stations, got ${cnStations.length}`);
+  check(cnStations.length >= 190, "5.CN", `CN Modern + HK MTR has >=190 unique stations, got ${cnStations.length}`);
   check(cnLandmarks.length === 44, "5.CN", `CN Modern has 44 landmarks, got ${cnLandmarks.length}`);
   check(sandbox.evaluateGuess("北京南", false) === true, "5.CN", "Matches CN HSR station 北京南");
   check(sandbox.evaluateGuess("上海虹桥", false) === true, "5.CN", "Matches CN HSR station 上海虹橋 via Simplified Chinese");
