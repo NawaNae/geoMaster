@@ -1319,6 +1319,249 @@ runSection("9.PlaytestRefinements", () => {
 });
 
 // ============================================================================
+// 10. SATELLITE RULES: WRONG PENALTY, ATTEMPT LIMIT (DEFAULT 5), DISABLE AUTO-MATCH (DEFAULT ON)
+// ============================================================================
+runSection("10.SatelliteQuizRules", () => {
+  const htmlText = readRepoFile("index.html");
+  const { sandbox: s2, elements: el2 } = createSandbox();
+
+  // 10a. Defaults & DOM presence
+  const defaults = vm.runInContext(
+    `({
+      noAuto: state.satelliteDisableAutoMatch,
+      attEnabled: state.satelliteAttemptLimitEnabled,
+      attLimit: state.satelliteAttemptLimit,
+      penEnabled: state.satelliteWrongPenaltyEnabled,
+      penPts: state.satelliteWrongPenaltyPoints
+    })`,
+    s2
+  );
+  check(
+    defaults.noAuto === true &&
+      defaults.attEnabled === true &&
+      defaults.attLimit === 5 &&
+      defaults.penEnabled === false &&
+      defaults.penPts === 100,
+    "10a.Defaults",
+    `Unexpected satellite rule defaults: ${JSON.stringify(defaults)}`
+  );
+  check(
+    htmlText.includes('id="chk-satellite-disable-auto-match"') &&
+      htmlText.includes('id="chk-satellite-attempt-limit"') &&
+      htmlText.includes('id="input-satellite-attempt-limit"') &&
+      htmlText.includes('id="chk-satellite-wrong-penalty"') &&
+      htmlText.includes('id="input-satellite-wrong-penalty"') &&
+      htmlText.includes('id="target-attempts-pill"') &&
+      htmlText.includes('id="target-score-pill"'),
+    "10a.HtmlControls",
+    "index.html must include all satellite rule checkboxes, inputs, and banner pills"
+  );
+
+  // 10b. Disable Auto-Match (default ON in satellite_quiz, individually toggleable, restores on exit)
+  el2["chk-auto-submit"] = s2.document.getElementById("chk-auto-submit");
+  el2["chk-auto-submit"].checked = true;
+  s2.setPlayMode("satellite_quiz");
+  const chkAutoLocked = el2["chk-auto-submit"].checked === false && el2["chk-auto-submit"].disabled === true;
+  check(
+    chkAutoLocked && s2.isAutoSubmitAllowedNow() === false,
+    "10b.AutoMatchLockedByDefault",
+    `Entering satellite_quiz with default satelliteDisableAutoMatch=true must lock chk-auto-submit off; checked=${el2["chk-auto-submit"].checked}, disabled=${el2["chk-auto-submit"].disabled}`
+  );
+
+  const curTargetObj = vm.runInContext(`ALL_TOWNS.find((t) => t.id === state.targetId)`, s2);
+  const autoMatchBlocked = s2.evaluateGuess(curTargetObj.baseName, true);
+  const stillLockedTarget = vm.runInContext(`state.targetId`, s2);
+  check(
+    autoMatchBlocked === false && stillLockedTarget === curTargetObj.id,
+    "10b.AutoCheckBlocked",
+    `evaluateGuess(answer, true) must NOT unlock when satelliteDisableAutoMatch is true; ok=${autoMatchBlocked}`
+  );
+
+  // Turn OFF disable-auto-match individually -> auto-match now works and chk-auto-submit restores to checked
+  s2.setSatelliteDisableAutoMatch(false);
+  check(
+    el2["chk-auto-submit"].disabled === false &&
+      el2["chk-auto-submit"].checked === true &&
+      s2.isAutoSubmitAllowedNow() === true,
+    "10b.AutoMatchCanBeReEnabledIndividually",
+    `setSatelliteDisableAutoMatch(false) must unlock and restore chk-auto-submit; checked=${el2["chk-auto-submit"].checked}, disabled=${el2["chk-auto-submit"].disabled}`
+  );
+  const autoMatchAllowed = s2.evaluateGuess(curTargetObj.baseName, true);
+  check(
+    autoMatchAllowed === true,
+    "10b.AutoCheckWorksWhenDisabledFlagIsFalse",
+    `evaluateGuess(answer, true) must succeed once satelliteDisableAutoMatch=false`
+  );
+
+  // Re-enable disable-auto-match and verify exiting satellite_quiz restores chk-auto-submit
+  s2.setSatelliteDisableAutoMatch(true);
+  check(
+    el2["chk-auto-submit"].disabled === true && el2["chk-auto-submit"].checked === false,
+    "10b.AutoMatchReLocked",
+    "setSatelliteDisableAutoMatch(true) must re-lock chk-auto-submit"
+  );
+  s2.setPlayMode("free");
+  check(
+    el2["chk-auto-submit"].disabled === false && el2["chk-auto-submit"].checked === true,
+    "10b.AutoMatchRestoredOnModeExit",
+    "Leaving satellite_quiz must restore chk-auto-submit to enabled & checked"
+  );
+
+  // 10c. Per-question attempt limit (default 5 -> exhausts on 5th wrong guess, advances & reveals answer)
+  s2.setPlayMode("satellite_quiz");
+  s2.resetGame();
+  const firstTargetId = vm.runInContext(`state.targetId`, s2);
+  for (let i = 1; i <= 4; i++) {
+    const r = s2.evaluateGuess("不存在測試地名XYZ", false);
+    const attNow = vm.runInContext(`state.satelliteCurrentAttempts`, s2);
+    const tIdNow = vm.runInContext(`state.targetId`, s2);
+    check(
+      r === false && attNow === i && tIdNow === firstTargetId,
+      "10c.AttemptIncrement",
+      `After wrong #${i}, expected attempts=${i} and same target; got attempts=${attNow}, sameTarget=${tIdNow === firstTargetId}`
+    );
+  }
+  const attPillAfter4 = s2.document.getElementById("target-attempts-pill").textContent;
+  check(
+    attPillAfter4.includes("1/5"),
+    "10c.AttemptPillShowsRemaining",
+    `Expected attempts pill to show 1/5 after 4 misses, got "${attPillAfter4}"`
+  );
+  // 5th wrong guess triggers exhaustion -> marks missed, reveals answer, resets attempts, advances target
+  s2.evaluateGuess("不存在測試地名XYZ", false);
+  const after5 = vm.runInContext(
+    `({
+      targetId: state.targetId,
+      attempts: state.satelliteCurrentAttempts,
+      missed: state.missedTowns.has(${JSON.stringify(firstTargetId)}),
+      passed: state.passedTargetKeys.has("town:" + ${JSON.stringify(firstTargetId)}),
+      fb: window.lastFeedback ? window.lastFeedback.text : ""
+    })`,
+    s2
+  );
+  check(
+    after5.targetId !== firstTargetId &&
+      after5.attempts === 0 &&
+      after5.missed === true &&
+      after5.passed === true &&
+      after5.fb.includes("5/5"),
+    "10c.AttemptLimitExhaustsAt5",
+    `5th wrong guess must mark missed/passed, reset attempts, and advance; got ${JSON.stringify(after5)}`
+  );
+
+  // Custom attempt limit = 2
+  s2.setSatelliteAttemptLimit(2);
+  const secondTargetId = vm.runInContext(`state.targetId`, s2);
+  s2.evaluateGuess("不存在測試地名XYZ", false);
+  check(
+    vm.runInContext(`state.targetId`, s2) === secondTargetId,
+    "10c.CustomLimit2FirstMissStays",
+    "With limit=2, 1st miss should remain on target"
+  );
+  s2.evaluateGuess("不存在測試地名XYZ", false);
+  check(
+    vm.runInContext(`state.targetId`, s2) !== secondTargetId,
+    "10c.CustomLimit2SecondMissAdvances",
+    "With limit=2, 2nd miss should exhaust and advance"
+  );
+
+  // Turning OFF attempt limit allows >5 wrong guesses on the same question
+  s2.setSatelliteAttemptLimitEnabled(false);
+  const thirdTargetId = vm.runInContext(`state.targetId`, s2);
+  for (let i = 0; i < 7; i++) {
+    s2.evaluateGuess("不存在測試地名XYZ", false);
+  }
+  check(
+    vm.runInContext(`state.targetId`, s2) === thirdTargetId,
+    "10c.DisableAttemptLimitAllowsUnlimitedMisses",
+    "With satelliteAttemptLimitEnabled=false, 7 wrong guesses must stay on same target"
+  );
+
+  // 10d. Wrong-answer penalty (individually enabled, deducts per miss, adds +1000 on solve, shown in settlement)
+  s2.setSatelliteAttemptLimitEnabled(true);
+  s2.setSatelliteAttemptLimit(5);
+  s2.setSatelliteWrongPenaltyEnabled(true);
+  s2.setSatelliteWrongPenaltyPoints(150);
+  s2.resetGame();
+
+  const penTarget = vm.runInContext(`ALL_TOWNS.find((t) => t.id === state.targetId)`, s2);
+  s2.evaluateGuess("不存在測試地名XYZ", false);
+  s2.evaluateGuess("不存在測試地名XYZ", false);
+  const midPen = vm.runInContext(`({ score: state.satelliteScore, pen: state.satellitePenaltyTotal })`, s2);
+  check(
+    midPen.score === -300 && midPen.pen === 300,
+    "10d.PenaltyDeductedPerWrongGuess",
+    `2 misses × 150 must yield score=-300, pen=300; got ${JSON.stringify(midPen)}`
+  );
+  const solvedOk = s2.evaluateGuess(penTarget.baseName, false);
+  const afterSolve = vm.runInContext(`({ score: state.satelliteScore, pen: state.satellitePenaltyTotal })`, s2);
+  check(
+    solvedOk === true && afterSolve.score === 700 && afterSolve.pen === 300,
+    "10d.SolveAwards1000MinusPenalty",
+    `After 2 misses (-300) + 1 solve (+1000), expected score=700, pen=300; got ${JSON.stringify(afterSolve)}`
+  );
+  s2.finishGame("giveup");
+  const settleStats = vm.runInContext(`state.finalStats`, s2);
+  const settleWrongTxt = s2.document.getElementById("settlement-wrong").textContent;
+  const settleScoreTxt = s2.document.getElementById("settlement-grand-score").textContent;
+  check(
+    settleStats &&
+      settleStats.satelliteWrongPenaltyEnabled === true &&
+      settleStats.satelliteScore === 700 &&
+      settleStats.satellitePenaltyTotal === 300 &&
+      settleWrongTxt.includes("300") &&
+      settleScoreTxt.includes("700"),
+    "10d.SettlementDisplaysPenaltyAndScore",
+    `Settlement must include penalty & net score; stats=${JSON.stringify(settleStats)}, wrong="${settleWrongTxt}", score="${settleScoreTxt}"`
+  );
+
+  // 10e. P2P config sync & URL round-trip
+  const hostCfg = s2.getHostSyncConfig(false);
+  check(
+    hostCfg.satelliteWrongPenaltyEnabled === true &&
+      hostCfg.satelliteWrongPenaltyPoints === 150 &&
+      hostCfg.satelliteAttemptLimitEnabled === true &&
+      hostCfg.satelliteAttemptLimit === 5 &&
+      hostCfg.satelliteDisableAutoMatch === true,
+    "10e.P2PHostConfigIncludesSatelliteRules",
+    `getHostSyncConfig missing satellite rules: ${JSON.stringify({
+      penEn: hostCfg.satelliteWrongPenaltyEnabled,
+      penPts: hostCfg.satelliteWrongPenaltyPoints,
+      attEn: hostCfg.satelliteAttemptLimitEnabled,
+      attLim: hostCfg.satelliteAttemptLimit,
+      noAuto: hostCfg.satelliteDisableAutoMatch
+    })}`
+  );
+
+  const parsedUrl = s2.parseUrlGameOptions("?mode=satellite&satPenalty=200&satMaxTries=3&satNoAuto=0", "");
+  check(
+    parsedUrl.satelliteWrongPenaltyEnabled === true &&
+      parsedUrl.satelliteWrongPenaltyPoints === 200 &&
+      parsedUrl.satelliteAttemptLimitEnabled === true &&
+      parsedUrl.satelliteAttemptLimit === 3 &&
+      parsedUrl.satelliteDisableAutoMatch === false,
+    "10e.UrlParseSatelliteRules",
+    `parseUrlGameOptions failed for satellite rules: ${JSON.stringify(parsedUrl)}`
+  );
+
+  const parsedUrlNoLimit = s2.parseUrlGameOptions("?mode=satellite&satMaxTries=0", "");
+  check(
+    parsedUrlNoLimit.satelliteAttemptLimitEnabled === false,
+    "10e.UrlParseSatMaxTriesZeroDisablesLimit",
+    `satMaxTries=0 should set satelliteAttemptLimitEnabled=false, got ${JSON.stringify(parsedUrlNoLimit)}`
+  );
+
+  s2.setSatelliteAttemptLimit(3);
+  s2.setSatelliteDisableAutoMatch(false);
+  const builtUrl = s2.buildCurrentGameOptionsUrl();
+  check(
+    builtUrl.includes("satPenalty=150") && builtUrl.includes("satMaxTries=3") && builtUrl.includes("satNoAuto=0"),
+    "10e.UrlBuildSatelliteRules",
+    `buildCurrentGameOptionsUrl missing satellite params: ${builtUrl}`
+  );
+});
+
+// ============================================================================
 // REPORT SUMMARY
 // ============================================================================
 if (failures.length > 0) {

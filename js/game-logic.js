@@ -822,6 +822,8 @@ function clearCoreInput() {
 function evaluateGuess(rawInput, isAutoCheck = false) {
   // CRITICAL WINDOWS IME FIX: Never auto-evaluate or clear input while IME composition (dotted underline) is active!
   if (isAutoCheck && state.isImeComposing) return false;
+  // Satellite Mode rule: when disable-auto-match is ON, require explicit Enter/Submit!
+  if (isAutoCheck && state.playMode === "satellite_quiz" && state.satelliteDisableAutoMatch) return false;
   if (state.isGameOver || state.playMode === "study") return false;
 
   const features = _activeFeatures();
@@ -1689,13 +1691,193 @@ function onSuccessfulUnlock(msg, lastItemName, isTierOrTarget) {
   state.stats.streak++;
   if (state.stats.streak > state.stats.maxStreak) state.stats.maxStreak = state.stats.streak;
 
+  let displayMsg = msg;
+  if (state.playMode === "satellite_quiz" && isTierOrTarget) {
+    state.satelliteCurrentAttempts = 0;
+    if (state.satelliteWrongPenaltyEnabled && !state.questionCountdownEnabled) {
+      const earned = 1000;
+      state.satelliteScore = (Number(state.satelliteScore) || 0) + earned;
+      displayMsg = `${msg}（+${earned.toLocaleString()} 分 · 累計 ${state.satelliteScore.toLocaleString()} 分）`;
+    }
+    if (typeof updateSatelliteRulePillsUI === "function") updateSatelliteRulePillsUI();
+  }
+
   playTone(isTierOrTarget ? "tier" : "unlock");
   clearCoreInput();
-  setFeedback(msg, "success");
+  setFeedback(displayMsg, "success");
   refreshAllPolygonStyles();
   updateScoreAndProgressUI();
   broadcastP2PState(lastItemName);
   checkVictoryCondition();
+}
+
+function updateSatelliteRulePillsUI() {
+  const attPill = document.getElementById("target-attempts-pill");
+  const scorePill = document.getElementById("target-score-pill");
+  const isSat = state.playMode === "satellite_quiz";
+  const isActiveTarget = Boolean(state.targetId || state.targetStationKey || state.targetPoiId);
+  const isPlayer = state.role !== "spectator";
+
+  if (attPill) {
+    const showAtt = Boolean(isSat && state.satelliteAttemptLimitEnabled && !state.isGameOver && isPlayer && isActiveTarget);
+    attPill.classList.toggle("hidden", !showAtt);
+    if (showAtt) {
+      const maxAtt = Math.max(1, Math.min(50, parseInt(state.satelliteAttemptLimit, 10) || 5));
+      const used = Math.max(0, parseInt(state.satelliteCurrentAttempts, 10) || 0);
+      const rem = Math.max(0, maxAtt - used);
+      attPill.textContent = `🎯 剩 ${rem}/${maxAtt} 次`;
+      attPill.className =
+        rem <= 1
+          ? "font-mono-num text-[11px] font-black px-2 py-0.5 rounded-lg bg-rose-500/25 text-rose-200 border border-rose-400/60 whitespace-nowrap"
+          : rem <= 2
+          ? "font-mono-num text-[11px] font-black px-2 py-0.5 rounded-lg bg-amber-500/25 text-amber-200 border border-amber-400/50 whitespace-nowrap"
+          : "font-mono-num text-[11px] font-black px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-200 border border-sky-400/40 whitespace-nowrap";
+    }
+  }
+
+  if (scorePill) {
+    const showScore = Boolean(isSat && (state.satelliteWrongPenaltyEnabled || state.questionCountdownEnabled) && isPlayer);
+    scorePill.classList.toggle("hidden", !showScore);
+    if (showScore) {
+      const scoreVal = state.questionCountdownEnabled
+        ? (Number(state.rushScore) || 0)
+        : (Number(state.satelliteScore) || 0);
+      const penTotal = Number(state.satellitePenaltyTotal) || 0;
+      scorePill.textContent =
+        state.satelliteWrongPenaltyEnabled && penTotal > 0
+          ? `⭐ ${scoreVal.toLocaleString()} 分 (扣${penTotal.toLocaleString()})`
+          : `⭐ ${scoreVal.toLocaleString()} 分`;
+      scorePill.className =
+        scoreVal < 0
+          ? "font-mono-num text-[11px] font-black px-2 py-0.5 rounded-lg bg-rose-500/25 text-rose-200 border border-rose-400/50 whitespace-nowrap"
+          : "font-mono-num text-[11px] font-black px-2 py-0.5 rounded-lg bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 whitespace-nowrap";
+    }
+  }
+}
+
+function _exhaustCurrentSatelliteTarget(maxAtt, penApplied = 0) {
+  stopQuestionCountdown();
+  if (!state.passedTargetKeys) state.passedTargetKeys = new Set();
+
+  const answerLabel = resolveCurrentTargetReadableName();
+  let key = "";
+  if (state.targetPoiId) {
+    key = `poi:${state.targetPoiId}`;
+    state.passedTargetKeys.add(key);
+    if (state.missedPois) state.missedPois.add(state.targetPoiId);
+  } else if (state.targetStationKey) {
+    key = `station:${state.targetStationKey}`;
+    state.passedTargetKeys.add(key);
+    if (state.missedStations) state.missedStations.add(state.targetStationKey);
+  } else if (state.targetId) {
+    const isGroupMode = !_isSingleLayer() && state.difficulty === "county_only";
+    if (isGroupMode) {
+      key = `county:${state.targetId}`;
+      state.passedTargetKeys.add(key);
+      _activeItems().filter((t) => t.countyName === state.targetId).forEach((t) => state.missedTowns.add(t.id));
+    } else {
+      key = `town:${state.targetId}`;
+      state.passedTargetKeys.add(key);
+      state.missedTowns.add(state.targetId);
+    }
+  }
+
+  if (state.questionCountdownEnabled) {
+    if (!Array.isArray(state.rushQuestionHistory)) state.rushQuestionHistory = [];
+    state.rushQuestionHistory.push({
+      questionIndex: state.targetQueueIndex || 0,
+      targetKey: key,
+      answerLabel,
+      score: 0,
+      passed: true,
+      exhaustedAttempts: true,
+      isFirstSolver: false
+    });
+    if (isMultiplayerRushSyncActive() && typeof sendP2PMessage === "function") {
+      sendP2PMessage("SYNC_Q_SOLVED", {
+        questionIndex: state.targetQueueIndex || 0,
+        targetKey: key,
+        name: state.nickname || "對手",
+        score: 0,
+        passed: true,
+        exhaustedAttempts: true,
+        isFirstSolver: false
+      });
+    }
+  }
+
+  if (Array.isArray(state.targetQueue) && state.targetQueue.length > 0) {
+    state.targetQueueIndex = Math.min(state.targetQueue.length, (state.targetQueueIndex || 0) + 1);
+  }
+  state.targetId = null;
+  state.targetStationKey = null;
+  state.targetPoiId = null;
+  state.satelliteCurrentAttempts = 0;
+
+  clearCoreInput();
+  const penStr = penApplied > 0 ? ` · 扣 ${penApplied} 分` : "";
+  setFeedback(
+    answerLabel
+      ? `❌ 已達單題輸入上限（${maxAtt}/${maxAtt} 次${penStr}）！正確答案：【${answerLabel}】`
+      : `❌ 已達單題輸入上限（${maxAtt}/${maxAtt} 次${penStr}），已進入下一題！`,
+    "error"
+  );
+  if (typeof updateScoreAndProgressUI === "function") updateScoreAndProgressUI();
+  if (state.roomCode && typeof broadcastP2PState === "function") broadcastP2PState();
+  pickNextTargetRegion();
+  const inp = document.getElementById("answer-input");
+  if (inp && !state.isGameOver) inp.focus({ preventScroll: true });
+}
+
+function handleSatelliteWrongAttempt(baseMsg) {
+  if (
+    state.playMode !== "satellite_quiz" ||
+    state.isGameOver ||
+    state.finished ||
+    state.role === "spectator"
+  ) {
+    return null;
+  }
+  if (!state.targetId && !state.targetStationKey && !state.targetPoiId) {
+    return null;
+  }
+
+  let pen = 0;
+  if (state.satelliteWrongPenaltyEnabled) {
+    pen = Math.max(10, Math.min(1000, parseInt(state.satelliteWrongPenaltyPoints, 10) || 100));
+    state.satellitePenaltyTotal = (Number(state.satellitePenaltyTotal) || 0) + pen;
+    state.satelliteScore = (Number(state.satelliteScore) || 0) - pen;
+    if (state.questionCountdownEnabled) {
+      state.rushScore = (Number(state.rushScore) || 0) - pen;
+    }
+  }
+
+  if (state.satelliteAttemptLimitEnabled) {
+    const maxAtt = Math.max(1, Math.min(50, parseInt(state.satelliteAttemptLimit, 10) || 5));
+    state.satelliteCurrentAttempts = (parseInt(state.satelliteCurrentAttempts, 10) || 0) + 1;
+    const remaining = Math.max(0, maxAtt - state.satelliteCurrentAttempts);
+    if (remaining <= 0) {
+      _exhaustCurrentSatelliteTarget(maxAtt, pen);
+      return { exhausted: true };
+    }
+    const parts = [];
+    if (pen > 0) parts.push(`扣 ${pen} 分`);
+    parts.push(`剩 ${remaining}/${maxAtt} 次`);
+    updateSatelliteRulePillsUI();
+    return { exhausted: false, message: `${baseMsg}（${parts.join(" · ")}）` };
+  }
+
+  if (pen > 0) {
+    updateSatelliteRulePillsUI();
+    const scoreNow = state.questionCountdownEnabled
+      ? (Number(state.rushScore) || 0)
+      : (Number(state.satelliteScore) || 0);
+    return {
+      exhausted: false,
+      message: `${baseMsg}（扣 ${pen} 分 · 目前 ${scoreNow.toLocaleString()} 分）`
+    };
+  }
+  return null;
 }
 
 function triggerWrongFeedback(msg) {
@@ -1705,13 +1887,15 @@ function triggerWrongFeedback(msg) {
   state.stats.streak = 0;
 
   playTone("error");
-  setFeedback(msg, "error");
   const card = document.getElementById("input-dock-card");
   if (card) {
     card.classList.remove("animate-shake");
     void card.offsetWidth;
     card.classList.add("animate-shake");
   }
+  const satRes = handleSatelliteWrongAttempt(msg);
+  if (satRes && satRes.exhausted) return;
+  setFeedback((satRes && satRes.message) || msg, "error");
 }
 
 function setFeedback(text, level = "info") {
@@ -2042,6 +2226,13 @@ function completeTargetQuestionSolve(answerLabel = "") {
       maxScore: 1000
     });
     state.rushScore = (Number(state.rushScore) || 0) + earned;
+    if (state.playMode === "satellite_quiz") {
+      state.satelliteScore = (Number(state.satelliteScore) || 0) + earned;
+      if (state.isGameOver && state.finalStats) {
+        state.finalStats.satelliteScore = state.satelliteScore;
+      }
+      if (typeof updateSatelliteRulePillsUI === "function") updateSatelliteRulePillsUI();
+    }
     if (!Array.isArray(state.rushQuestionHistory)) state.rushQuestionHistory = [];
     state.rushQuestionHistory.push({
       questionIndex: state.targetQueueIndex || 0,
@@ -2451,6 +2642,7 @@ function handleQuestionCountdownTimeout() {
   state.targetId = null;
   state.targetStationKey = null;
   state.targetPoiId = null;
+  state.satelliteCurrentAttempts = 0;
 
   clearCoreInput();
   const timeoutLabel = isNormalCd ? "⌛ 倒數時間到（0 分，視同 Pass）" : "⌛ 搶答時間到（0 分，視同 Pass）";
@@ -2510,6 +2702,7 @@ function passCurrentTarget() {
   state.targetId = null;
   state.targetStationKey = null;
   state.targetPoiId = null;
+  state.satelliteCurrentAttempts = 0;
 
   clearCoreInput();
   setFeedback("⏭️ 已略過本題，進入下一題！", "info");
@@ -2524,6 +2717,7 @@ function passCurrentTarget() {
 function pickNextTargetRegion() {
   state.hintLevel = 0;
   state.satelliteOutlineRevealed = false;
+  state.satelliteCurrentAttempts = 0;
   const isSatellite = state.playMode === "satellite_quiz";
   if (isSatellite) {
     ensureSatelliteQuizEnvironment();
@@ -3066,8 +3260,11 @@ function updateTargetBannerUI() {
     titleEl.textContent = isSatellite ? `🛰️ 衛星影像猜題 · 本輪結束 (${qLen} 題)` : `🎯 隨機抽題模式 · 本輪結束 (${qLen} 題)`;
     hintBadge.textContent = "🏁 挑戰已結算";
     descEl.textContent = "僅顯示本輪已作答／揭曉題目；可點右下角「🏆 查看結算成績單」或下方「重新開始」再玩一局！";
+    if (typeof updateSatelliteRulePillsUI === "function") updateSatelliteRulePillsUI();
     return;
   }
+
+  if (typeof updateSatelliteRulePillsUI === "function") updateSatelliteRulePillsUI();
 
   if (features.supportsTransportQuiz && vState.targetStationKey) {
     const targetSt = getActiveQuizStations().find((s) => s.key === vState.targetStationKey);

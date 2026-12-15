@@ -156,6 +156,15 @@ const state = {
   passedTargetKeys: new Set(),
   satelliteStyle: "day",      // 'day' | 'night' | 'hybrid'
   satelliteLockViewport: true,
+  satelliteWrongPenaltyEnabled: false,   // 允許輸入錯誤扣分（可單獨開啟）
+  satelliteWrongPenaltyPoints: 100,      // 每次答錯扣分（預設 100 分）
+  satelliteAttemptLimitEnabled: true,    // 單題輸入上限限制（預設開啟）
+  satelliteAttemptLimit: 5,              // 單題輸入上限次數（預設 5 次）
+  satelliteDisableAutoMatch: true,       // 預設開啟不自動匹配（都要按 Enter 送出）
+  satelliteCurrentAttempts: 0,           // 目前此題已輸入錯誤次數（切題/重開時歸零）
+  satellitePenaltyTotal: 0,              // 本局衛星模式累計錯誤扣分
+  satelliteScore: 0,                     // 本局衛星模式累計分數
+  _savedAutoSubmitChecked: null,         // 離開衛星模式或重新開啟自動匹配時還原用
   satelliteOutlineRevealed: false,
   satelliteActiveQuestionStyle: "day",
   satelliteSavedBaseLayer: null,

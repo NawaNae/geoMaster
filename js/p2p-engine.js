@@ -384,6 +384,11 @@ function getHostSyncConfig(isSettingChange = false, changeLabel = "", changeDeta
         : undefined,
     satelliteStyle: state.satelliteStyle || "day",
     satelliteLockViewport: Boolean(state.satelliteLockViewport),
+    satelliteWrongPenaltyEnabled: Boolean(state.satelliteWrongPenaltyEnabled),
+    satelliteWrongPenaltyPoints: Math.max(10, Math.min(1000, parseInt(state.satelliteWrongPenaltyPoints, 10) || 100)),
+    satelliteAttemptLimitEnabled: state.satelliteAttemptLimitEnabled !== false,
+    satelliteAttemptLimit: Math.max(1, Math.min(50, parseInt(state.satelliteAttemptLimit, 10) || 5)),
+    satelliteDisableAutoMatch: state.satelliteDisableAutoMatch !== false,
     timerMode: state.timerMode,
     countdownTotalSec: state.countdownTotalSec,
     layerRule: lruleEl ? lruleEl.value : state.p2pLayerRule,
@@ -427,11 +432,19 @@ function getConciseDifficultySummaryText() {
     hybrid: "日夜混合"
   };
   const satLockStr = state.satelliteLockViewport ? "鎖定視野" : "自由視野";
+  const satExtras = [satStyleMap[state.satelliteStyle] || "日間衛星", satLockStr];
+  if (state.satelliteAttemptLimitEnabled !== false) {
+    satExtras.push(`單題限${Math.max(1, parseInt(state.satelliteAttemptLimit, 10) || 5)}次`);
+  }
+  if (state.satelliteWrongPenaltyEnabled) {
+    satExtras.push(`錯扣${Math.max(10, parseInt(state.satelliteWrongPenaltyPoints, 10) || 100)}分`);
+  }
+  satExtras.push(state.satelliteDisableAutoMatch !== false ? "需按Enter" : "允許自動匹配");
   const pmMap = {
     free: "",
     target_random: " · 隨機指定區塊",
     target_click: " · 點選指定區塊",
-    satellite_quiz: ` · 🛰️ 衛星影像猜題（${satStyleMap[state.satelliteStyle] || "日間衛星"} · ${satLockStr}）`
+    satellite_quiz: ` · 🛰️ 衛星影像猜題（${satExtras.join(" · ")}）`
   };
   const isRnd = state.playMode === "target_random" || state.playMode === "satellite_quiz";
   const qLimit = Math.max(0, parseInt(state.targetQuestionLimit, 10) || 0);
@@ -1241,6 +1254,7 @@ function applySpectatorInputLock() {
       answerInput.placeholder = "👁️ 觀戰模式中（點擊「切換參賽」即可作答）";
     } else if (answerInput.placeholder.includes("觀戰模式")) {
       answerInput.placeholder = "輸入行政區或車站名稱（注音選字Enter完成後自動判定）";
+      if (typeof syncAutoSubmitLockUI === "function") syncAutoSubmitLockUI();
     }
   }
 }
@@ -1616,6 +1630,21 @@ function describeConfigDiff(patch) {
   if (typeof patch.satelliteLockViewport === "boolean" && patch.satelliteLockViewport !== state.satelliteLockViewport) {
     lines.push(patch.satelliteLockViewport ? "開啟衛星防作弊視野鎖定" : "關閉衛星視野鎖定");
   }
+  if (typeof patch.satelliteDisableAutoMatch === "boolean" && patch.satelliteDisableAutoMatch !== (state.satelliteDisableAutoMatch !== false)) {
+    lines.push(patch.satelliteDisableAutoMatch ? "開啟衛星不自動匹配（需按 Enter）" : "允許衛星自動匹配");
+  }
+  if (typeof patch.satelliteAttemptLimitEnabled === "boolean" && patch.satelliteAttemptLimitEnabled !== (state.satelliteAttemptLimitEnabled !== false)) {
+    const lim = Math.max(1, parseInt(patch.satelliteAttemptLimit || state.satelliteAttemptLimit, 10) || 5);
+    lines.push(patch.satelliteAttemptLimitEnabled ? `開啟單題輸入上限（${lim} 次）` : "關閉單題輸入上限");
+  } else if (typeof patch.satelliteAttemptLimit === "number" && patch.satelliteAttemptLimit !== (parseInt(state.satelliteAttemptLimit, 10) || 5)) {
+    lines.push(`單題輸入上限調整為 ${patch.satelliteAttemptLimit} 次`);
+  }
+  if (typeof patch.satelliteWrongPenaltyEnabled === "boolean" && patch.satelliteWrongPenaltyEnabled !== Boolean(state.satelliteWrongPenaltyEnabled)) {
+    const pts = Math.max(10, parseInt(patch.satelliteWrongPenaltyPoints || state.satelliteWrongPenaltyPoints, 10) || 100);
+    lines.push(patch.satelliteWrongPenaltyEnabled ? `開啟輸入錯誤扣分（−${pts} 分/次）` : "關閉輸入錯誤扣分");
+  } else if (typeof patch.satelliteWrongPenaltyPoints === "number" && patch.satelliteWrongPenaltyPoints !== (parseInt(state.satelliteWrongPenaltyPoints, 10) || 100)) {
+    lines.push(`錯誤扣分調整為 −${patch.satelliteWrongPenaltyPoints} 分/次`);
+  }
   if (patch.selectedCounties) {
     const newSet = new Set(patch.selectedCounties);
     const townCountStr = patch.selectedTownIds ? ` (${patch.selectedTownIds.length} ${unitLabels.itemShort})` : "";
@@ -1754,6 +1783,21 @@ function buildProposedConfigFromPatch(patch) {
   if (patch.satelliteStyle) base.satelliteStyle = patch.satelliteStyle;
   if (typeof patch.satelliteLockViewport === "boolean") {
     base.satelliteLockViewport = patch.satelliteLockViewport;
+  }
+  if (typeof patch.satelliteWrongPenaltyEnabled === "boolean") {
+    base.satelliteWrongPenaltyEnabled = patch.satelliteWrongPenaltyEnabled;
+  }
+  if (typeof patch.satelliteWrongPenaltyPoints === "number") {
+    base.satelliteWrongPenaltyPoints = Math.max(10, Math.min(1000, parseInt(patch.satelliteWrongPenaltyPoints, 10) || 100));
+  }
+  if (typeof patch.satelliteAttemptLimitEnabled === "boolean") {
+    base.satelliteAttemptLimitEnabled = patch.satelliteAttemptLimitEnabled;
+  }
+  if (typeof patch.satelliteAttemptLimit === "number") {
+    base.satelliteAttemptLimit = Math.max(1, Math.min(50, parseInt(patch.satelliteAttemptLimit, 10) || 5));
+  }
+  if (typeof patch.satelliteDisableAutoMatch === "boolean") {
+    base.satelliteDisableAutoMatch = patch.satelliteDisableAutoMatch;
   }
   if (patch.selectedCounties) base.selectedCounties = Array.from(patch.selectedCounties);
   if (patch.selectedTownIds) base.selectedTownIds = Array.from(patch.selectedTownIds);
@@ -4253,6 +4297,24 @@ function _applyRemoteSyncConfigAfterPack(cfg, fromCountdown = false) {
   }
   if (typeof cfg.satelliteLockViewport === "boolean") {
     state.satelliteLockViewport = cfg.satelliteLockViewport;
+  }
+  if (typeof cfg.satelliteWrongPenaltyEnabled === "boolean") {
+    state.satelliteWrongPenaltyEnabled = cfg.satelliteWrongPenaltyEnabled;
+  }
+  if (Number.isFinite(Number(cfg.satelliteWrongPenaltyPoints))) {
+    state.satelliteWrongPenaltyPoints = Math.max(10, Math.min(1000, parseInt(cfg.satelliteWrongPenaltyPoints, 10) || 100));
+  }
+  if (typeof cfg.satelliteAttemptLimitEnabled === "boolean") {
+    state.satelliteAttemptLimitEnabled = cfg.satelliteAttemptLimitEnabled;
+  }
+  if (Number.isFinite(Number(cfg.satelliteAttemptLimit))) {
+    state.satelliteAttemptLimit = Math.max(1, Math.min(50, parseInt(cfg.satelliteAttemptLimit, 10) || 5));
+  }
+  if (typeof cfg.satelliteDisableAutoMatch === "boolean") {
+    state.satelliteDisableAutoMatch = cfg.satelliteDisableAutoMatch;
+  }
+  if (typeof syncAutoSubmitLockUI === "function") {
+    syncAutoSubmitLockUI();
   }
   if (prevPlayMode === "satellite_quiz" && state.playMode !== "satellite_quiz") {
     _p2pUnlockViewport({ restoreLayers: true });

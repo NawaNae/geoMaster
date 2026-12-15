@@ -1546,6 +1546,42 @@ function syncConfigButtonsUI() {
   if (chkSatLock) {
     chkSatLock.checked = Boolean(state.satelliteLockViewport);
   }
+  const chkSatNoAuto = document.getElementById("chk-satellite-disable-auto-match");
+  if (chkSatNoAuto) {
+    chkSatNoAuto.checked = state.satelliteDisableAutoMatch !== false;
+  }
+  const chkSatAttemptLimit = document.getElementById("chk-satellite-attempt-limit");
+  if (chkSatAttemptLimit) {
+    chkSatAttemptLimit.checked = state.satelliteAttemptLimitEnabled !== false;
+  }
+  const inputSatAttemptLimit = document.getElementById("input-satellite-attempt-limit");
+  const wrapSatAttemptLimit = document.getElementById("wrap-satellite-attempt-limit-input");
+  const satAttVal = Math.max(1, Math.min(50, parseInt(state.satelliteAttemptLimit, 10) || 5));
+  if (inputSatAttemptLimit && String(inputSatAttemptLimit.value) !== String(satAttVal)) {
+    inputSatAttemptLimit.value = String(satAttVal);
+  }
+  if (inputSatAttemptLimit) {
+    inputSatAttemptLimit.disabled = state.satelliteAttemptLimitEnabled === false;
+  }
+  if (wrapSatAttemptLimit) {
+    wrapSatAttemptLimit.classList.toggle("opacity-45", state.satelliteAttemptLimitEnabled === false);
+  }
+  const chkSatWrongPen = document.getElementById("chk-satellite-wrong-penalty");
+  if (chkSatWrongPen) {
+    chkSatWrongPen.checked = Boolean(state.satelliteWrongPenaltyEnabled);
+  }
+  const inputSatWrongPen = document.getElementById("input-satellite-wrong-penalty");
+  const wrapSatWrongPen = document.getElementById("wrap-satellite-wrong-penalty-input");
+  const satPenVal = Math.max(10, Math.min(1000, parseInt(state.satelliteWrongPenaltyPoints, 10) || 100));
+  if (inputSatWrongPen && String(inputSatWrongPen.value) !== String(satPenVal)) {
+    inputSatWrongPen.value = String(satPenVal);
+  }
+  if (wrapSatWrongPen) {
+    wrapSatWrongPen.classList.toggle("hidden", !state.satelliteWrongPenaltyEnabled);
+  }
+  if (typeof syncAutoSubmitLockUI === "function") {
+    syncAutoSubmitLockUI();
+  }
   const satNightNotice = document.getElementById("satellite-night-town-notice");
   if (satNightNotice) {
     const showNotice =
@@ -1784,6 +1820,11 @@ function setPlayMode(pm) {
   state.targetPoiId = null;
   state.hintLevel = 0;
   state.satelliteOutlineRevealed = false;
+  state.satelliteCurrentAttempts = 0;
+  if (prevPlayMode !== pm && (pm === "satellite_quiz" || prevPlayMode === "satellite_quiz")) {
+    state.satellitePenaltyTotal = 0;
+    state.satelliteScore = 0;
+  }
   if (prevPlayMode === "pin_drop" && pm !== "pin_drop" && typeof restorePinDropEnvironment === "function") {
     restorePinDropEnvironment();
   }
@@ -2040,6 +2081,157 @@ function setSatelliteLockViewport(locked) {
     }
     updateTargetBannerUI();
   }
+  if (typeof renderRoomConciseSettingsSummary === "function") renderRoomConciseSettingsSummary();
+}
+
+function isAutoSubmitAllowedNow() {
+  if (state.playMode === "satellite_quiz" && state.satelliteDisableAutoMatch) {
+    return false;
+  }
+  const chk = document.getElementById("chk-auto-submit");
+  return Boolean(chk && chk.checked);
+}
+
+function syncAutoSubmitLockUI() {
+  const chkAuto = document.getElementById("chk-auto-submit");
+  const wrapAuto = document.getElementById("wrap-chk-auto-submit");
+  const lblAuto = document.getElementById("lbl-auto-submit-text");
+  const answerInput = document.getElementById("answer-input");
+  const lockedOff = Boolean(state.playMode === "satellite_quiz" && state.satelliteDisableAutoMatch);
+
+  if (chkAuto) {
+    if (lockedOff) {
+      if (state._savedAutoSubmitChecked === null || state._savedAutoSubmitChecked === undefined) {
+        state._savedAutoSubmitChecked = Boolean(chkAuto.checked);
+      }
+      chkAuto.checked = false;
+      chkAuto.disabled = true;
+    } else {
+      chkAuto.disabled = false;
+      if (state._savedAutoSubmitChecked !== null && state._savedAutoSubmitChecked !== undefined) {
+        chkAuto.checked = Boolean(state._savedAutoSubmitChecked);
+        state._savedAutoSubmitChecked = null;
+      }
+    }
+  }
+  if (wrapAuto) {
+    wrapAuto.classList.toggle("opacity-60", lockedOff);
+    wrapAuto.classList.toggle("cursor-not-allowed", lockedOff);
+    wrapAuto.classList.toggle("cursor-pointer", !lockedOff);
+    if (typeof wrapAuto.setAttribute === "function") {
+      wrapAuto.setAttribute(
+        "data-tip",
+        lockedOff
+          ? "衛星模式已關閉自動匹配，所有答案皆需按 Enter 送出（可於模式設定中單獨開啟）"
+          : "開啟時，注音按下Enter確認組字後即自動比對答案"
+      );
+    }
+  }
+  if (lblAuto) {
+    lblAuto.textContent = lockedOff ? "自動判定（需按Enter）" : "自動判定";
+  }
+  if (answerInput && state.role !== "spectator") {
+    const curPh = String(answerInput.placeholder || "");
+    if (lockedOff) {
+      answerInput.placeholder = "輸入答案後按 Enter 送出（衛星模式不自動匹配）";
+    } else if (!curPh || curPh.includes("衛星模式不自動匹配")) {
+      answerInput.placeholder = "輸入行政區或車站名稱（注音選字Enter完成後自動判定）";
+    }
+  }
+}
+
+function setSatelliteDisableAutoMatch(disabled) {
+  if (!canLocalModifyGameConfig()) {
+    setFeedback("🔒 僅房主可調整衛星模式自動匹配設定！", "error");
+    playTone("error");
+    syncConfigButtonsUI();
+    return;
+  }
+  const nextVal = Boolean(disabled);
+  if (state.isHost && state.roomCode) {
+    if (nextVal === Boolean(state.satelliteDisableAutoMatch)) return;
+    requestOrApplyConfigChange({ satelliteDisableAutoMatch: nextVal }, "衛星模式不自動匹配");
+    return;
+  }
+  state.satelliteDisableAutoMatch = nextVal;
+  syncConfigButtonsUI();
+  if (typeof renderRoomConciseSettingsSummary === "function") renderRoomConciseSettingsSummary();
+}
+
+function setSatelliteAttemptLimitEnabled(enabled) {
+  if (!canLocalModifyGameConfig()) {
+    setFeedback("🔒 僅房主可調整單題輸入上限開關！", "error");
+    playTone("error");
+    syncConfigButtonsUI();
+    return;
+  }
+  const nextVal = Boolean(enabled);
+  if (state.isHost && state.roomCode) {
+    if (nextVal === Boolean(state.satelliteAttemptLimitEnabled)) return;
+    requestOrApplyConfigChange({ satelliteAttemptLimitEnabled: nextVal }, "單題輸入上限開關");
+    return;
+  }
+  state.satelliteAttemptLimitEnabled = nextVal;
+  if (!nextVal) state.satelliteCurrentAttempts = 0;
+  syncConfigButtonsUI();
+  if (typeof updateTargetBannerUI === "function") updateTargetBannerUI();
+  if (typeof renderRoomConciseSettingsSummary === "function") renderRoomConciseSettingsSummary();
+}
+
+function setSatelliteAttemptLimit(val) {
+  const parsed = Math.max(1, Math.min(50, parseInt(val, 10) || 5));
+  if (!canLocalModifyGameConfig()) {
+    setFeedback("🔒 僅房主可調整單題輸入上限次數！", "error");
+    playTone("error");
+    syncConfigButtonsUI();
+    return;
+  }
+  if (state.isHost && state.roomCode) {
+    if (parsed === (parseInt(state.satelliteAttemptLimit, 10) || 5)) return;
+    requestOrApplyConfigChange({ satelliteAttemptLimit: parsed }, "單題輸入上限次數");
+    return;
+  }
+  state.satelliteAttemptLimit = parsed;
+  syncConfigButtonsUI();
+  if (typeof updateTargetBannerUI === "function") updateTargetBannerUI();
+  if (typeof renderRoomConciseSettingsSummary === "function") renderRoomConciseSettingsSummary();
+}
+
+function setSatelliteWrongPenaltyEnabled(enabled) {
+  if (!canLocalModifyGameConfig()) {
+    setFeedback("🔒 僅房主可調整衛星模式輸入錯誤扣分！", "error");
+    playTone("error");
+    syncConfigButtonsUI();
+    return;
+  }
+  const nextVal = Boolean(enabled);
+  if (state.isHost && state.roomCode) {
+    if (nextVal === Boolean(state.satelliteWrongPenaltyEnabled)) return;
+    requestOrApplyConfigChange({ satelliteWrongPenaltyEnabled: nextVal }, "輸入錯誤扣分開關");
+    return;
+  }
+  state.satelliteWrongPenaltyEnabled = nextVal;
+  syncConfigButtonsUI();
+  if (typeof updateTargetBannerUI === "function") updateTargetBannerUI();
+  if (typeof renderRoomConciseSettingsSummary === "function") renderRoomConciseSettingsSummary();
+}
+
+function setSatelliteWrongPenaltyPoints(val) {
+  const parsed = Math.max(10, Math.min(1000, parseInt(val, 10) || 100));
+  if (!canLocalModifyGameConfig()) {
+    setFeedback("🔒 僅房主可調整錯誤扣分分數！", "error");
+    playTone("error");
+    syncConfigButtonsUI();
+    return;
+  }
+  if (state.isHost && state.roomCode) {
+    if (parsed === (parseInt(state.satelliteWrongPenaltyPoints, 10) || 100)) return;
+    requestOrApplyConfigChange({ satelliteWrongPenaltyPoints: parsed }, "錯誤扣分分數");
+    return;
+  }
+  state.satelliteWrongPenaltyPoints = parsed;
+  syncConfigButtonsUI();
+  if (typeof updateTargetBannerUI === "function") updateTargetBannerUI();
   if (typeof renderRoomConciseSettingsSummary === "function") renderRoomConciseSettingsSummary();
 }
 
@@ -3666,6 +3858,21 @@ function bindAllUIEvents() {
   document.getElementById("chk-satellite-lock-viewport")?.addEventListener("change", (e) => {
     setSatelliteLockViewport(e.target.checked);
   });
+  document.getElementById("chk-satellite-disable-auto-match")?.addEventListener("change", (e) => {
+    setSatelliteDisableAutoMatch(e.target.checked);
+  });
+  document.getElementById("chk-satellite-attempt-limit")?.addEventListener("change", (e) => {
+    setSatelliteAttemptLimitEnabled(e.target.checked);
+  });
+  document.getElementById("input-satellite-attempt-limit")?.addEventListener("change", (e) => {
+    setSatelliteAttemptLimit(e.target.value);
+  });
+  document.getElementById("chk-satellite-wrong-penalty")?.addEventListener("change", (e) => {
+    setSatelliteWrongPenaltyEnabled(e.target.checked);
+  });
+  document.getElementById("input-satellite-wrong-penalty")?.addEventListener("change", (e) => {
+    setSatelliteWrongPenaltyPoints(e.target.value);
+  });
   document.querySelectorAll(".pindrop-rounds-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (typeof setPinDropRounds === "function") {
@@ -3949,9 +4156,9 @@ function bindAllUIEvents() {
   answerInput.addEventListener("compositionend", () => {
     state.isImeComposing = false;
     updateLiveCombinedPreview();
-    if (document.getElementById("chk-auto-submit").checked) {
+    if (isAutoSubmitAllowedNow()) {
       setTimeout(() => {
-        if (!state.isImeComposing && answerInput.value.trim()) {
+        if (!state.isImeComposing && answerInput.value.trim() && isAutoSubmitAllowedNow()) {
           evaluateGuess(answerInput.value, true);
         }
       }, 0);
@@ -3961,7 +4168,7 @@ function bindAllUIEvents() {
   answerInput.addEventListener("input", (e) => {
     if (e.isComposing || state.isImeComposing) return;
     updateLiveCombinedPreview();
-    if (document.getElementById("chk-auto-submit").checked) {
+    if (isAutoSubmitAllowedNow()) {
       evaluateGuess(answerInput.value, true);
     }
   });
@@ -5443,6 +5650,43 @@ function parseUrlGameOptions(searchStr = "", hashStr = "") {
     out.hasOptions = true;
   }
 
+  const rawSatPenalty = getParam("satPenalty", "satelliteWrongPenalty");
+  if (rawSatPenalty !== null && rawSatPenalty.trim() !== "") {
+    const b = _parseUrlBool(rawSatPenalty);
+    const n = parseInt(rawSatPenalty, 10);
+    if (b !== undefined) {
+      out.satelliteWrongPenaltyEnabled = b;
+      out.hasOptions = true;
+    } else if (Number.isFinite(n) && n >= 10) {
+      out.satelliteWrongPenaltyEnabled = true;
+      out.satelliteWrongPenaltyPoints = Math.min(1000, n);
+      out.hasOptions = true;
+    }
+  }
+
+  const rawSatTries = getParam("satMaxTries", "satAttempts", "satelliteAttemptLimit");
+  if (rawSatTries !== null && rawSatTries.trim() !== "") {
+    const b = _parseUrlBool(rawSatTries);
+    const n = parseInt(rawSatTries, 10);
+    if (rawSatTries.trim() === "0" || b === false) {
+      out.satelliteAttemptLimitEnabled = false;
+      out.hasOptions = true;
+    } else if (Number.isFinite(n) && n >= 1) {
+      out.satelliteAttemptLimitEnabled = true;
+      out.satelliteAttemptLimit = Math.min(50, n);
+      out.hasOptions = true;
+    } else if (b === true) {
+      out.satelliteAttemptLimitEnabled = true;
+      out.hasOptions = true;
+    }
+  }
+
+  const satNoAutoBool = _parseUrlBool(getParam("satNoAuto", "satEnterOnly", "satelliteDisableAutoMatch"));
+  if (satNoAutoBool !== undefined) {
+    out.satelliteDisableAutoMatch = satNoAutoBool;
+    out.hasOptions = true;
+  }
+
   // Pack-specific options (World translation locale, strict full name, microstates, etc.)
   const rawLocale = getParam("locale", "translation", "worldLocale", "lang");
   if (rawLocale && rawLocale.trim()) {
@@ -5638,6 +5882,21 @@ async function applyUrlGameOptions(parsed) {
   if (parsed.satelliteStyle) {
     state.satelliteStyle = parsed.satelliteStyle;
   }
+  if (parsed.satelliteWrongPenaltyEnabled !== undefined) {
+    state.satelliteWrongPenaltyEnabled = parsed.satelliteWrongPenaltyEnabled;
+  }
+  if (parsed.satelliteWrongPenaltyPoints !== undefined) {
+    state.satelliteWrongPenaltyPoints = parsed.satelliteWrongPenaltyPoints;
+  }
+  if (parsed.satelliteAttemptLimitEnabled !== undefined) {
+    state.satelliteAttemptLimitEnabled = parsed.satelliteAttemptLimitEnabled;
+  }
+  if (parsed.satelliteAttemptLimit !== undefined) {
+    state.satelliteAttemptLimit = parsed.satelliteAttemptLimit;
+  }
+  if (parsed.satelliteDisableAutoMatch !== undefined) {
+    state.satelliteDisableAutoMatch = parsed.satelliteDisableAutoMatch;
+  }
   if (parsed.limit !== undefined) {
     if (state.playMode === "pin_drop") {
       state.pinDropRounds = parsed.limit;
@@ -5694,6 +5953,7 @@ async function applyUrlGameOptions(parsed) {
   renderMapPackSwitcherUI();
   renderScopeModalGrid();
   updatePrefixDropdownUI();
+  syncConfigButtonsUI();
 
   if (parsed.autoStart !== false) {
     const modal = document.getElementById("modal-scope");
@@ -5745,8 +6005,23 @@ function buildCurrentGameOptionsUrl() {
   if (state.difficulty && state.difficulty !== "casual") {
     params.set("difficulty", state.difficulty);
   }
-  if (state.playMode === "satellite_quiz" && state.satelliteStyle && state.satelliteStyle !== "day") {
-    params.set("satStyle", state.satelliteStyle);
+  if (state.playMode === "satellite_quiz") {
+    if (state.satelliteStyle && state.satelliteStyle !== "day") {
+      params.set("satStyle", state.satelliteStyle);
+    }
+    if (state.satelliteWrongPenaltyEnabled) {
+      const penPts = Math.max(10, Math.min(1000, parseInt(state.satelliteWrongPenaltyPoints, 10) || 100));
+      params.set("satPenalty", penPts === 100 ? "1" : String(penPts));
+    }
+    if (state.satelliteAttemptLimitEnabled === false) {
+      params.set("satMaxTries", "0");
+    } else {
+      const maxAtt = Math.max(1, Math.min(50, parseInt(state.satelliteAttemptLimit, 10) || 5));
+      if (maxAtt !== 5) params.set("satMaxTries", String(maxAtt));
+    }
+    if (state.satelliteDisableAutoMatch === false) {
+      params.set("satNoAuto", "0");
+    }
   }
   if (state.playMode === "pin_drop") {
     if (state.pinDropRounds !== 10) params.set("limit", String(state.pinDropRounds));
@@ -5834,6 +6109,7 @@ function bootstrapGeoMasterApp() {
   renderMapPackSwitcherUI();
   renderScopeModalGrid();
   updatePrefixDropdownUI();
+  syncConfigButtonsUI();
   updateScoreAndProgressUI();
   if (typeof setUiLocale === "function") {
     setUiLocale(state.uiLocale || (typeof detectInitialUiLocale === "function" ? detectInitialUiLocale() : "zh-TW"), {

@@ -1125,6 +1125,11 @@ function finishGame(reason = "victory") {
     accuracy,
     wrongAttempts,
     maxStreak,
+    satelliteWrongPenaltyEnabled: Boolean(state.playMode === "satellite_quiz" && state.satelliteWrongPenaltyEnabled),
+    satelliteScore: state.questionCountdownEnabled ? (Number(state.rushScore) || 0) : (Number(state.satelliteScore) || 0),
+    satellitePenaltyTotal: Number(state.satellitePenaltyTotal) || 0,
+    satelliteAttemptLimitEnabled: Boolean(state.playMode === "satellite_quiz" && state.satelliteAttemptLimitEnabled),
+    satelliteAttemptLimit: Math.max(1, Math.min(50, parseInt(state.satelliteAttemptLimit, 10) || 5)),
     reason,
     date: new Date().toLocaleDateString(typeof getUiLocaleMeta === "function" ? getUiLocaleMeta().dateLocale : "zh-TW")
   };
@@ -1840,7 +1845,11 @@ function detectPoiThemeProfile() {
 function getGradeFromStats(stats) {
   const grandScore = Number(stats.grandScore || 0);
   const grandTotal = Math.max(1, Number(stats.grandTotal || 1));
-  const pct = (grandScore / grandTotal) * 100;
+  const rawPct = (grandScore / grandTotal) * 100;
+  const pct =
+    stats.satelliteWrongPenaltyEnabled && Number(stats.satellitePenaltyTotal || 0) > 0
+      ? Math.max(0, Math.min(rawPct, (Math.max(0, Number(stats.satelliteScore || 0)) / (grandTotal * 1000)) * 100))
+      : rawPct;
   const elapsedSec = Math.max(1, Number(stats.elapsedSec || state.elapsedSec || 1));
   const qPerSec = grandScore / elapsedSec;
   const secPerQ = grandScore > 0 ? elapsedSec / grandScore : 999;
@@ -2388,13 +2397,19 @@ function showSettlementModal() {
   }
 
   document.getElementById("settlement-pct").textContent = pctStr;
-  document.getElementById("settlement-grand-score").textContent = `${stats.grandScore} / ${stats.grandTotal} 題`;
+  document.getElementById("settlement-grand-score").textContent =
+    stats.satelliteWrongPenaltyEnabled
+      ? `${stats.grandScore} / ${stats.grandTotal} 題 · ${(Number(stats.satelliteScore) || 0).toLocaleString()} 分`
+      : `${stats.grandScore} / ${stats.grandTotal} 題`;
   document.getElementById("settlement-time").textContent = formatTime(stats.elapsedSec);
   const avgSec = stats.grandScore > 0 ? (stats.elapsedSec / stats.grandScore).toFixed(1) : "0.0";
   const qPerSecVal = stats.elapsedSec > 0 ? (stats.grandScore / stats.elapsedSec).toFixed(2) : "0.00";
   document.getElementById("settlement-speed").textContent = `${qPerSecVal} 題/秒 (${avgSec}秒/題)`;
   document.getElementById("settlement-acc").textContent = `${stats.accuracy}%`;
-  document.getElementById("settlement-wrong").textContent = `答錯 ${stats.wrongAttempts} 次`;
+  document.getElementById("settlement-wrong").textContent =
+    stats.satelliteWrongPenaltyEnabled
+      ? `答錯 ${stats.wrongAttempts} 次 · 扣 ${(Number(stats.satellitePenaltyTotal) || 0).toLocaleString()} 分`
+      : `答錯 ${stats.wrongAttempts} 次`;
   document.getElementById("settlement-streak").textContent = `${stats.maxStreak} 題`;
   document.getElementById("settlement-breakdown").textContent = formatBreakdownSummary(stats, false);
   const clearedEl = document.getElementById("settlement-cleared-blocks");
@@ -2942,6 +2957,9 @@ function resetGame(options = {}) {
   state.targetId = null;
   state.hintLevel = 0;
   state.satelliteOutlineRevealed = false;
+  state.satelliteCurrentAttempts = 0;
+  state.satellitePenaltyTotal = 0;
+  state.satelliteScore = 0;
   state.rushScore = 0;
   state.rushQuestionHistory = [];
   if (typeof resetMpQuestionSync === "function") {

@@ -266,6 +266,8 @@
                 <div class="text-xs font-bold text-amber-300 uppercase tracking-wider flex flex-wrap items-center gap-1.5">
                   <span id="target-banner-title" class="whitespace-nowrap">指定區塊挑戰</span>
                   <span id="target-hint-badge" class="text-[11px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 whitespace-nowrap">請看地圖閃爍區塊</span>
+                  <span id="target-attempts-pill" class="hidden font-mono-num text-[11px] font-black px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-200 border border-sky-400/40 whitespace-nowrap">🎯 剩 5/5 次</span>
+                  <span id="target-score-pill" class="hidden font-mono-num text-[11px] font-black px-2 py-0.5 rounded-lg bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 whitespace-nowrap">⭐ 0 分</span>
                   <span id="target-countdown-pill" class="hidden font-mono-num text-[11px] font-black px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 whitespace-nowrap">⚡ 15.0s</span>
                 </div>
                 <p id="target-banner-desc" class="text-[11px] sm:text-xs text-slate-300 mt-0.5 leading-snug">
@@ -457,9 +459,9 @@
                 <span id="feedback-text" class="truncate">提示：輸入行政區或車站名稱自動比對，支援台/臺通用！</span>
               </div>
               <div id="input-footer-actions" class="flex items-center gap-2.5 shrink-0">
-                <label class="flex items-center gap-1 text-slate-300 cursor-pointer select-none" data-tip="開啟時，注音按下Enter確認組字後即自動比對答案">
+                <label id="wrap-chk-auto-submit" class="flex items-center gap-1 text-slate-300 cursor-pointer select-none" data-tip="開啟時，注音按下Enter確認組字後即自動比對答案">
                   <input id="chk-auto-submit" type="checkbox" checked class="rounded bg-slate-800 border-slate-600 text-sky-500 focus:ring-0" />
-                  <span>自動判定</span>
+                  <span id="lbl-auto-submit-text">自動判定</span>
                 </label>
                 <button id="btn-study-mode" type="button" class="text-slate-300 hover:text-white font-semibold underline-offset-2 hover:underline transition" data-tip="不需作答，直接以正常顏色查看所選範圍所有答案">
                   背題
@@ -1132,11 +1134,38 @@
                     <button id="btn-sat-style-hybrid" type="button" data-sat-style="hybrid" class="satellite-style-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 transition" data-tip="每題隨機以日間衛星或夜間燈火出題">🌓 混合</button>
                   </div>
                 </div>
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80 text-[11px]">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1 border-t border-slate-800/80 text-[11px]">
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="開啟時答題期間自動鎖定目標視野與最小縮放層級，防止拉遠看海岸線作弊">
                     <input id="chk-satellite-lock-viewport" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
                     <span class="font-bold text-slate-200">🔒 鎖定目標視野</span>
                   </label>
+                  <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="預設開啟：停用打字即時自動匹配，所有答案皆需按 Enter 或點擊送出才判定（可單獨關閉）">
+                    <input id="chk-satellite-disable-auto-match" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+                    <span class="font-bold text-slate-200">⌨️ 不自動匹配（需按 Enter）</span>
+                  </label>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1 border-t border-slate-800/80 text-[11px]">
+                  <div class="inline-flex items-center gap-1.5">
+                    <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="預設開啟（上限 5 次）：每題達輸入錯誤次數上限後自動揭曉答案並進入下一題（可單獨開關與調整次數）">
+                      <input id="chk-satellite-attempt-limit" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+                      <span class="font-bold text-slate-200">🔢 單題輸入上限</span>
+                    </label>
+                    <label id="wrap-satellite-attempt-limit-input" class="inline-flex items-center gap-1 text-slate-300" data-tip="自訂單題最大錯誤輸入次數（1–50 次，預設 5 次）">
+                      <input id="input-satellite-attempt-limit" type="number" min="1" max="50" value="5" class="w-12 px-1.5 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 font-mono-num text-[11px] text-center focus:outline-none focus:border-sky-400" />
+                      <span>次</span>
+                    </label>
+                  </div>
+                  <div class="inline-flex items-center gap-1.5">
+                    <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="開啟後每題答對得 1,000 分（或倒數搶答分），每次輸入錯誤立即扣分並計入結算（可單獨開關與調整扣分）">
+                      <input id="chk-satellite-wrong-penalty" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+                      <span class="font-bold text-slate-200">⚠️ 允許輸入錯誤扣分</span>
+                    </label>
+                    <label id="wrap-satellite-wrong-penalty-input" class="hidden inline-flex items-center gap-1 text-rose-300" data-tip="每次輸入錯誤扣除的分數（10–1000 分，預設 100 分）">
+                      <span>−</span>
+                      <input id="input-satellite-wrong-penalty" type="number" min="10" max="1000" step="50" value="100" class="w-14 px-1.5 py-0.5 rounded-lg bg-slate-900 border border-rose-500/50 text-rose-200 font-mono-num text-[11px] text-center focus:outline-none focus:border-rose-400" />
+                      <span>分/次</span>
+                    </label>
+                  </div>
                 </div>
                 <div id="satellite-night-town-notice" class="hidden px-2 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-[11px] font-semibold text-slate-300">
                   ⚠️ 夜間解析度較低，鄉鎮模式屬高難度趣味挑戰
