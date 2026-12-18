@@ -1615,7 +1615,7 @@ function syncConfigButtonsUI() {
   }
   const chkPinTargetOutline = document.getElementById("chk-pindrop-show-target-outline");
   if (chkPinTargetOutline) {
-    chkPinTargetOutline.checked = state.pinDropShowTargetOutline !== false;
+    chkPinTargetOutline.checked = Boolean(state.pinDropShowTargetOutline);
   }
   const chkPinBorders = document.getElementById("chk-pindrop-show-borders");
   if (chkPinBorders) {
@@ -4655,18 +4655,51 @@ function bindAllUIEvents() {
   document.getElementById("chk-pack-world-fullname")?.addEventListener("change", (e) => {
     applyPackOptionToggle("worldStrictFullName", e.target.checked);
   });
-  document.getElementById("btn-copy-preset-url")?.addEventListener("click", () => {
-    const url = buildCurrentGameOptionsUrl();
+  const copyPresetUrlToClipboard = (url, successMsg) => {
+    const fallbackCopy = () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = url;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) {
+          setFeedback(successMsg, "success");
+          return;
+        }
+      } catch (_) {}
+      setFeedback(`🔗 設定網址：${url}`, "info");
+    };
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       navigator.clipboard.writeText(url).then(() => {
-        setFeedback("🔗 已複製專屬設定網址！開啟連結即可直接套用目前國家與模式", "success");
-      }).catch(() => {
-        setFeedback(`🔗 設定網址：${url}`, "info");
-      });
+        setFeedback(successMsg, "success");
+      }).catch(fallbackCopy);
     } else {
-      setFeedback(`🔗 設定網址：${url}`, "info");
+      fallbackCopy();
     }
+  };
+  document.getElementById("btn-copy-preset-url")?.addEventListener("click", () => {
+    const autoStart = Boolean(document.getElementById("chk-copy-preset-autostart")?.checked);
+    const url = buildCurrentGameOptionsUrl({ autoStart, hostRoom: false });
+    const msg = autoStart
+      ? "🔗 已複製專屬設定網址（點開將直接開始挑戰）"
+      : "🔗 已複製專屬設定網址（點開會先開啟設定視窗，方便細調後再開始）";
+    copyPresetUrlToClipboard(url, msg);
   });
+  const handleCopyRoomPresetUrl = () => {
+    const url = buildCurrentGameOptionsUrl({ hostRoom: true });
+    const isSoloOnly = state.playMode === "pin_drop" || state.playMode === "study";
+    const msg = isSoloOnly
+      ? "👑 已複製開房設定連結（多人房不支援標座標/背題，開房後將改以自由輸入啟動）"
+      : "👑 已複製開房設定連結！點開連結會自動建立新房間並套用完整設定";
+    copyPresetUrlToClipboard(url, msg);
+  };
+  document.getElementById("btn-copy-room-preset-scope")?.addEventListener("click", handleCopyRoomPresetUrl);
+  document.getElementById("btn-copy-room-preset-url")?.addEventListener("click", handleCopyRoomPresetUrl);
   document.getElementById("chk-pack-cn-singlechar")?.addEventListener("change", (e) => {
     applyPackOptionToggle("cnAllowSingleCharAlias", e.target.checked);
   });
@@ -5539,6 +5572,12 @@ function parseUrlGameOptions(searchStr = "", hashStr = "") {
 
   const out = { hasOptions: false, packOptions: {} };
 
+  const hostRoomBool = _parseUrlBool(getParam("hostRoom", "createRoom", "autoHost", "host"));
+  if (hostRoomBool === true) {
+    out.hostRoom = true;
+    out.hasOptions = true;
+  }
+
   const rawPack = getParam("pack", "map", "country", "packs");
   if (rawPack && rawPack.trim()) {
     const tokens = rawPack.trim().toLowerCase().split(/[\s,+]+/).filter(Boolean);
@@ -5549,6 +5588,46 @@ function parseUrlGameOptions(searchStr = "", hashStr = "") {
           ? normalizeCompositeMapPackId(mapped)
           : mapped.join("+");
       out.packId = normalized;
+      out.hasOptions = true;
+    }
+  }
+
+  const rawLevels = getParam("levels", "packLevels");
+  if (rawLevels && rawLevels.trim()) {
+    const parsedLevels = {};
+    rawLevels.trim().split(/[;|]+/).forEach((entry) => {
+      const idx = entry.indexOf(":");
+      if (idx <= 0) return;
+      const pKey = entry.slice(0, idx).trim().toLowerCase();
+      const pid = URL_PACK_ALIASES[pKey] || pKey;
+      const lvls = entry.slice(idx + 1).trim().toLowerCase().split(/[\s.,/+]+/).filter(Boolean);
+      if (pid && lvls.length > 0) parsedLevels[pid] = lvls;
+    });
+    if (Object.keys(parsedLevels).length > 0) {
+      out.packLevels = parsedLevels;
+      out.hasOptions = true;
+    }
+  }
+
+  const rawDiffMode = getParam("diffMode", "packDifficultyMode");
+  if (rawDiffMode && ["unified", "max_per_pack", "custom"].includes(rawDiffMode.trim().toLowerCase())) {
+    out.packDifficultyMode = rawDiffMode.trim().toLowerCase();
+    out.hasOptions = true;
+  }
+
+  const rawPackDiffs = getParam("packDiffs", "packDifficulties");
+  if (rawPackDiffs && rawPackDiffs.trim()) {
+    const pdMap = {};
+    rawPackDiffs.trim().split(/[;|]+/).forEach((entry) => {
+      const idx = entry.indexOf(":");
+      if (idx <= 0) return;
+      const pKey = entry.slice(0, idx).trim().toLowerCase();
+      const pid = URL_PACK_ALIASES[pKey] || pKey;
+      const df = URL_DIFFICULTY_ALIASES[entry.slice(idx + 1).trim().toLowerCase()];
+      if (pid && df) pdMap[pid] = df;
+    });
+    if (Object.keys(pdMap).length > 0) {
+      out.packDifficulties = pdMap;
       out.hasOptions = true;
     }
   }
@@ -5580,6 +5659,15 @@ function parseUrlGameOptions(searchStr = "", hashStr = "") {
     }
   }
 
+  const rawTowns = getParam("towns", "townIds");
+  if (rawTowns && rawTowns.trim()) {
+    const tids = rawTowns.split(/[,+]+/).map((s) => s.trim()).filter(Boolean);
+    if (tids.length > 0) {
+      out.townIds = tids;
+      out.hasOptions = true;
+    }
+  }
+
   const rawTopics = getParam("topics", "topic");
   if (rawTopics && rawTopics.trim()) {
     const tps = rawTopics.toLowerCase().split(/[\s,+]+/).map((s) => s.trim()).filter(Boolean);
@@ -5588,6 +5676,45 @@ function parseUrlGameOptions(searchStr = "", hashStr = "") {
       out.hasOptions = true;
     }
   }
+
+  const rawLines = getParam("lines", "stationLines", "quizStationLines");
+  if (rawLines && rawLines.trim()) {
+    const lns = rawLines.split(/[\s,+]+/).map((s) => s.trim()).filter(Boolean);
+    if (lns.length > 0) {
+      out.quizStationLines = lns;
+      out.hasOptions = true;
+    }
+  }
+
+  const terminusBool = _parseUrlBool(getParam("terminus", "showStationTerminusHints"));
+  if (terminusBool !== undefined) {
+    out.showStationTerminusHints = terminusBool;
+    out.hasOptions = true;
+  }
+
+  const filterStationsBool = _parseUrlBool(getParam("filterStations", "filterStationsByRegion"));
+  if (filterStationsBool !== undefined) {
+    out.filterStationsByRegion = filterStationsBool;
+    out.hasOptions = true;
+  }
+
+  const poiSubParams = [
+    ["airportSub", "airportSubTypes"],
+    ["portSub", "portSubTypes"],
+    ["reservoirSub", "reservoirSubTypes"],
+    ["lakeSub", "lakeSubTypes"],
+    ["settlementSub", "settlementSubTypes"]
+  ];
+  poiSubParams.forEach(([paramKey, stateKey]) => {
+    const rawSub = getParam(paramKey, stateKey);
+    if (rawSub && rawSub.trim()) {
+      const subs = rawSub.split(/[\s,+]+/).map((s) => s.trim()).filter(Boolean);
+      if (subs.length > 0) {
+        out[stateKey] = subs;
+        out.hasOptions = true;
+      }
+    }
+  });
 
   const rawLimit = getParam("limit", "questions", "n", "rounds");
   if (rawLimit != null && String(rawLimit).trim() !== "") {
@@ -5632,6 +5759,31 @@ function parseUrlGameOptions(searchStr = "", hashStr = "") {
     }
   }
 
+  const rawGrace = getParam("grace", "rushGraceSec");
+  if (rawGrace != null && String(rawGrace).trim() !== "") {
+    const g = parseInt(rawGrace, 10);
+    if (Number.isFinite(g) && g >= 2) {
+      out.rushGraceSec = Math.min(30, g);
+      out.hasOptions = true;
+    }
+  }
+
+  const rawTimer = getParam("timer", "countdownTotalSec");
+  if (rawTimer != null && String(rawTimer).trim() !== "") {
+    const ts = String(rawTimer).trim().toLowerCase();
+    if (ts === "up" || ts === "0") {
+      out.timerMode = "up";
+      out.hasOptions = true;
+    } else {
+      const sec = parseInt(ts, 10);
+      if (Number.isFinite(sec) && sec >= 10) {
+        out.timerMode = "down";
+        out.countdownTotalSec = Math.min(7200, sec);
+        out.hasOptions = true;
+      }
+    }
+  }
+
   const passBool = _parseUrlBool(getParam("pass", "allowPass"));
   if (passBool !== undefined) {
     out.allowPass = passBool;
@@ -5644,9 +5796,59 @@ function parseUrlGameOptions(searchStr = "", hashStr = "") {
     out.hasOptions = true;
   }
 
+  const hintsBool = _parseUrlBool(getParam("hints", "allowTargetHints"));
+  if (hintsBool !== undefined) {
+    out.allowTargetHints = hintsBool;
+    out.hasOptions = true;
+  }
+
+  // Pin-drop mode detail options
+  const rawPinLayer = getParam("pinLayer", "pinDropBaseLayer");
+  if (rawPinLayer && ["satellite", "terrain", "vector"].includes(rawPinLayer.trim().toLowerCase())) {
+    out.pinDropBaseLayer = rawPinLayer.trim().toLowerCase();
+    out.hasOptions = true;
+  }
+  const pinLockLayerBool = _parseUrlBool(getParam("pinLockLayer", "pinDropLockBaseLayer"));
+  if (pinLockLayerBool !== undefined) {
+    out.pinDropLockBaseLayer = pinLockLayerBool;
+    out.hasOptions = true;
+  }
+  const pinOutlineBool = _parseUrlBool(getParam("pinOutline", "pinDropShowTargetOutline"));
+  if (pinOutlineBool !== undefined) {
+    out.pinDropShowTargetOutline = pinOutlineBool;
+    out.hasOptions = true;
+  }
+  const pinBordersBool = _parseUrlBool(getParam("pinBorders", "pinDropShowBorders"));
+  if (pinBordersBool !== undefined) {
+    out.pinDropShowBorders = pinBordersBool;
+    out.hasOptions = true;
+  }
+  const pinHideGuessedBool = _parseUrlBool(getParam("pinHideGuessed", "pinDropHideGuessed"));
+  if (pinHideGuessedBool !== undefined) {
+    out.pinDropHideGuessed = pinHideGuessedBool;
+    out.hasOptions = true;
+  }
+  const pinHideCountyBool = _parseUrlBool(getParam("pinHideCounty", "pinDropHideCounty", "hideCounty"));
+  if (pinHideCountyBool !== undefined) {
+    out.pinDropHideCounty = pinHideCountyBool;
+    out.hasOptions = true;
+  }
+  const pinBonusBool = _parseUrlBool(getParam("pinBonus", "pinDropCountdownBonus"));
+  if (pinBonusBool !== undefined) {
+    out.pinDropCountdownBonus = pinBonusBool;
+    out.hasOptions = true;
+  }
+
+  // Satellite mode detail options
   const rawSatStyle = getParam("satStyle", "satelliteStyle");
   if (rawSatStyle && ["day", "night", "hybrid"].includes(rawSatStyle.trim().toLowerCase())) {
     out.satelliteStyle = rawSatStyle.trim().toLowerCase();
+    out.hasOptions = true;
+  }
+
+  const satLockViewBool = _parseUrlBool(getParam("satLockView", "satelliteLockViewport"));
+  if (satLockViewBool !== undefined) {
+    out.satelliteLockViewport = satLockViewBool;
     out.hasOptions = true;
   }
 
@@ -5727,6 +5929,40 @@ function parseUrlGameOptions(searchStr = "", hashStr = "") {
     out.hasOptions = true;
   }
 
+  const disputedBool = _parseUrlBool(getParam("disputed", "showDisputedBorders"));
+  if (disputedBool !== undefined) {
+    out.packOptions.showDisputedBorders = disputedBool;
+    out.hasOptions = true;
+  }
+
+  const disputedNoBorderBool = _parseUrlBool(getParam("disputedNoBorder", "showDisputedBordersInNoBorderMode"));
+  if (disputedNoBorderBool !== undefined) {
+    out.packOptions.showDisputedBordersInNoBorderMode = disputedNoBorderBool;
+    out.hasOptions = true;
+  }
+
+  // Room layer / rail / border restriction rules
+  const rawLayerRule = getParam("layerRule", "p2pLayerRule");
+  if (rawLayerRule && ["free", "locked"].includes(rawLayerRule.trim().toLowerCase())) {
+    out.p2pLayerRule = rawLayerRule.trim().toLowerCase();
+    out.hasOptions = true;
+  }
+  const rawForcedLayer = getParam("forcedLayer", "p2pForcedLayer");
+  if (rawForcedLayer && ["vector", "terrain", "satellite"].includes(rawForcedLayer.trim().toLowerCase())) {
+    out.p2pForcedLayer = rawForcedLayer.trim().toLowerCase();
+    out.hasOptions = true;
+  }
+  const rawRailRule = getParam("railRule", "p2pRailRule");
+  if (rawRailRule && ["free", "ban_roads_only", "ban_rail", "force_lines", "force_rail_only"].includes(rawRailRule.trim().toLowerCase())) {
+    out.p2pRailRule = rawRailRule.trim().toLowerCase();
+    out.hasOptions = true;
+  }
+  const rawBorderRule = getParam("borderRule", "p2pBorderRule");
+  if (rawBorderRule && ["free", "force_off"].includes(rawBorderRule.trim().toLowerCase())) {
+    out.p2pBorderRule = rawBorderRule.trim().toLowerCase();
+    out.hasOptions = true;
+  }
+
   const startBool = _parseUrlBool(getParam("start", "autostart"));
   if (startBool !== undefined) {
     out.autoStart = startBool;
@@ -5737,11 +5973,30 @@ function parseUrlGameOptions(searchStr = "", hashStr = "") {
   return out;
 }
 
-function _applyUrlRegionsToState(regions) {
-  if (!Array.isArray(regions) || regions.length === 0) return;
+function _applyUrlRegionsToState(regions, townIds = null) {
   const pack = _getActivePack();
   const eligibleItems = _getActivePackEligibleItems();
   const groups = _getActivePackGroups();
+  const eligMap = new Map(eligibleItems.map((it) => [it.id, it]));
+
+  if (Array.isArray(townIds) && townIds.length > 0) {
+    const matchedItemIds = new Set();
+    const matchedGroupNames = new Set();
+    townIds.forEach((tid) => {
+      const it = eligMap.get(tid);
+      if (it) {
+        matchedItemIds.add(it.id);
+        if (it.countyName) matchedGroupNames.add(it.countyName);
+      }
+    });
+    if (matchedItemIds.size > 0) {
+      state.selectedTownIds = matchedItemIds;
+      state.selectedCounties = matchedGroupNames;
+      return;
+    }
+  }
+
+  if (!Array.isArray(regions) || regions.length === 0) return;
   const norm = (s) => (typeof normalizeActiveInput === "function" ? normalizeActiveInput(s) : String(s || "").trim().toLowerCase());
   const lowerSet = new Set(regions.map((r) => r.toLowerCase()));
 
@@ -5755,16 +6010,27 @@ function _applyUrlRegionsToState(regions) {
   const matchedGroupNames = new Set();
 
   const filters = (pack && Array.isArray(pack.regionFilters)) ? pack.regionFilters : [];
-  const twSimplePresets = _uiIsTaiwanModernPack() && typeof TAIWAN_NORTH_COUNTY_SET !== "undefined" ? {
-    north: () => eligibleItems.filter((t) => TAIWAN_NORTH_COUNTY_SET.has(t.countyName)),
-    central: () => eligibleItems.filter((t) => TAIWAN_CENTRAL_COUNTY_SET.has(t.countyName)),
-    south: () => eligibleItems.filter((t) => TAIWAN_SOUTH_COUNTY_SET.has(t.countyName)),
-    east: () => eligibleItems.filter((t) => TAIWAN_EAST_COUNTY_SET.has(t.countyName)),
-    islands: () => eligibleItems.filter((t) => TAIWAN_ISLANDS_COUNTY_SET.has(t.countyName)),
-    west: () => eligibleItems.filter((t) => TAIWAN_WEST_COUNTY_SET.has(t.countyName)),
-    mainland: () => eligibleItems.filter((t) => !TAIWAN_ISLANDS_COUNTY_SET.has(t.countyName)),
-    six_cities: () => eligibleItems.filter((t) => ["臺北市", "新北市", "桃園市", "臺中市", "臺南市", "高雄市"].includes(t.countyName))
-  } : null;
+  const twIslands = new Set(["澎湖縣", "金門縣", "連江縣"]);
+  const twSimplePresets = _uiIsTaiwanModernPack()
+    ? {
+        ...(typeof SIMPLE_REGION_MAP !== "undefined"
+          ? Object.fromEntries(
+              Object.keys(SIMPLE_REGION_MAP)
+                .filter((k) => k !== "all")
+                .map((k) => [
+                  k,
+                  () => {
+                    const idSet = new Set(SIMPLE_REGION_MAP[k]());
+                    return eligibleItems.filter((t) => idSet.has(t.id));
+                  }
+                ])
+            )
+          : {}),
+        west: () => eligibleItems.filter((t) => !twIslands.has(t.countyName) && !["花蓮縣", "臺東縣", "宜蘭縣"].includes(t.countyName)),
+        mainland: () => eligibleItems.filter((t) => !twIslands.has(t.countyName)),
+        six_cities: () => eligibleItems.filter((t) => ["臺北市", "新北市", "桃園市", "臺中市", "臺南市", "高雄市"].includes(t.countyName))
+      }
+    : null;
 
   regions.forEach((rawToken) => {
     const low = rawToken.toLowerCase();
@@ -5779,7 +6045,6 @@ function _applyUrlRegionsToState(regions) {
     );
     if (f) {
       hit = true;
-      const eligMap = new Map(eligibleItems.map((it) => [it.id, it]));
       if (Array.isArray(f.itemIds)) {
         f.itemIds.forEach((id) => {
           const it = eligMap.get(id);
@@ -5836,20 +6101,45 @@ async function applyUrlGameOptions(parsed) {
   if (!parsed || !parsed.hasOptions) return false;
   if (state.roomCode) return false;
 
-  // 1. Pre-apply packOptions before pack switch if provided
+  // 1. Pre-apply packOptions, packLevels, and packDifficulties before pack switch
   if (parsed.packOptions && Object.keys(parsed.packOptions).length > 0) {
     state.packOptions = {
       ...(state.packOptions || {}),
       ...parsed.packOptions
     };
   }
+  if (parsed.packDifficultyMode) {
+    state.packDifficultyMode = parsed.packDifficultyMode;
+  }
+  if (parsed.packDifficulties && Object.keys(parsed.packDifficulties).length > 0) {
+    state.packDifficulties = {
+      ...(state.packDifficulties || {}),
+      ...parsed.packDifficulties
+    };
+  }
+  let levelsChanged = false;
+  if (parsed.packLevels && Object.keys(parsed.packLevels).length > 0) {
+    const prevJson = JSON.stringify(state.packLevels || {});
+    state.packLevels = { ...(state.packLevels || {}), ...parsed.packLevels };
+    if (JSON.stringify(state.packLevels) !== prevJson) {
+      levelsChanged = true;
+      if (typeof _leveledSinglePackCache !== "undefined" && _leveledSinglePackCache?.clear) _leveledSinglePackCache.clear();
+      if (typeof _compositePackCache !== "undefined" && _compositePackCache?.clear) _compositePackCache.clear();
+    }
+  }
 
-  // 2. Switch map pack if specified
-  if (parsed.packId && parsed.packId !== state.activeMapPackId && typeof switchActiveMapPack === "function") {
-    const res = await switchActiveMapPack(parsed.packId, {
+  // 2. Switch map pack if specified or if packLevels changed
+  const targetPackId = parsed.packId || state.activeMapPackId || "tw_modern";
+  const needsPackSwitch = Boolean(
+    typeof switchActiveMapPack === "function" &&
+      ((parsed.packId && parsed.packId !== state.activeMapPackId) || levelsChanged)
+  );
+  if (needsPackSwitch) {
+    const res = await switchActiveMapPack(targetPackId, {
       skipReset: true,
       skipScopeReset: false,
-      flyToFullView: true
+      flyToFullView: targetPackId !== state.activeMapPackId,
+      keepExplicitLevels: Boolean(parsed.packLevels)
     });
     if (!res || !res.ok) return false;
   }
@@ -5861,6 +6151,7 @@ async function applyUrlGameOptions(parsed) {
       ...parsed.packOptions
     };
     if (typeof syncScopeWithPackOptions === "function") syncScopeWithPackOptions(false);
+    if (typeof renderDisputedBordersLayer === "function") renderDisputedBordersLayer();
   }
 
   const features = _getActivePackFeatures();
@@ -5868,6 +6159,9 @@ async function applyUrlGameOptions(parsed) {
   // 3. Apply play mode
   if (parsed.playMode) {
     state.playMode = parsed.playMode;
+  }
+  if (parsed.hostRoom && (state.playMode === "pin_drop" || state.playMode === "study")) {
+    state.playMode = "free";
   }
 
   // 4. Apply difficulty (respecting pack supportedDifficulties)
@@ -5878,9 +6172,20 @@ async function applyUrlGameOptions(parsed) {
     }
   }
 
-  // 5. Apply satellite style / limit / countdown / pass / hideGuessed
+  // 5. Apply pin-drop, satellite, countdown, timer & general quiz detail options
+  if (parsed.pinDropBaseLayer) state.pinDropBaseLayer = parsed.pinDropBaseLayer;
+  if (parsed.pinDropLockBaseLayer !== undefined) state.pinDropLockBaseLayer = parsed.pinDropLockBaseLayer;
+  if (parsed.pinDropShowTargetOutline !== undefined) state.pinDropShowTargetOutline = parsed.pinDropShowTargetOutline;
+  if (parsed.pinDropShowBorders !== undefined) state.pinDropShowBorders = parsed.pinDropShowBorders;
+  if (parsed.pinDropHideGuessed !== undefined) state.pinDropHideGuessed = parsed.pinDropHideGuessed;
+  if (parsed.pinDropHideCounty !== undefined) state.pinDropHideCounty = parsed.pinDropHideCounty;
+  if (parsed.pinDropCountdownBonus !== undefined) state.pinDropCountdownBonus = parsed.pinDropCountdownBonus;
+
   if (parsed.satelliteStyle) {
     state.satelliteStyle = parsed.satelliteStyle;
+  }
+  if (parsed.satelliteLockViewport !== undefined) {
+    state.satelliteLockViewport = parsed.satelliteLockViewport;
   }
   if (parsed.satelliteWrongPenaltyEnabled !== undefined) {
     state.satelliteWrongPenaltyEnabled = parsed.satelliteWrongPenaltyEnabled;
@@ -5909,6 +6214,13 @@ async function applyUrlGameOptions(parsed) {
   }
   if (parsed.allowPass !== undefined) state.allowPass = parsed.allowPass;
   if (parsed.hideGuessedOthers !== undefined) state.hideGuessedOthers = parsed.hideGuessedOthers;
+  if (parsed.allowTargetHints !== undefined) {
+    state.allowTargetHints = parsed.allowTargetHints;
+    ["chk-allow-target-hints", "chk-room-allow-target-hints"].forEach((cid) => {
+      const el = document.getElementById(cid);
+      if (el) el.checked = state.allowTargetHints;
+    });
+  }
   if (parsed.questionCountdownEnabled !== undefined) {
     state.questionCountdownEnabled = parsed.questionCountdownEnabled;
   }
@@ -5918,8 +6230,41 @@ async function applyUrlGameOptions(parsed) {
   if (parsed.questionCountdownMode) {
     state.questionCountdownMode = parsed.questionCountdownMode;
   }
+  if (parsed.rushGraceSec !== undefined) {
+    state.rushGraceSec = parsed.rushGraceSec;
+  }
+  if (parsed.timerMode) {
+    state.timerMode = parsed.timerMode;
+  }
+  if (parsed.countdownTotalSec !== undefined) {
+    state.countdownTotalSec = parsed.countdownTotalSec;
+  }
+  const timerBtn = document.getElementById("btn-timer-mode");
+  if (timerBtn && (parsed.timerMode || parsed.countdownTotalSec !== undefined)) {
+    timerBtn.textContent = state.timerMode === "up" ? "正計時" : `倒數 ${Math.round(state.countdownTotalSec / 60)}m`;
+  }
 
-  // 6. Apply topics if explicitly provided
+  // 6. Apply topics, station lines, and POI subtypes
+  if (parsed.showStationTerminusHints !== undefined) {
+    state.showStationTerminusHints = parsed.showStationTerminusHints;
+    ["chk-station-terminus-hints", "chk-transport-terminus-hints"].forEach((cid) => {
+      const el = document.getElementById(cid);
+      if (el) el.checked = state.showStationTerminusHints;
+    });
+  }
+  if (parsed.filterStationsByRegion !== undefined) {
+    state.filterStationsByRegion = parsed.filterStationsByRegion;
+    ["chk-mixed-filter-station-region", "chk-simple-filter-station-region", "chk-adv-filter-station-region"].forEach((cid) => {
+      const el = document.getElementById(cid);
+      if (el) el.checked = state.filterStationsByRegion;
+    });
+  }
+  if (Array.isArray(parsed.airportSubTypes)) state.airportSubTypes = new Set(parsed.airportSubTypes);
+  if (Array.isArray(parsed.portSubTypes)) state.portSubTypes = new Set(parsed.portSubTypes);
+  if (Array.isArray(parsed.reservoirSubTypes)) state.reservoirSubTypes = new Set(parsed.reservoirSubTypes);
+  if (Array.isArray(parsed.lakeSubTypes)) state.lakeSubTypes = new Set(parsed.lakeSubTypes);
+  if (Array.isArray(parsed.settlementSubTypes)) state.settlementSubTypes = new Set(parsed.settlementSubTypes);
+
   if (Array.isArray(parsed.topics) && parsed.topics.length > 0) {
     const tSet = new Set(parsed.topics);
     state.regionQuizEnabled = tSet.has("region") || tSet.has("admin") || tSet.has("country");
@@ -5932,19 +6277,45 @@ async function applyUrlGameOptions(parsed) {
       state.lakeQuizEnabled = tSet.has("lake") || tSet.has("lakes");
       state.settlementQuizEnabled = tSet.has("settlement") || tSet.has("settlements");
     }
-    if (features.supportsTransportQuiz && (tSet.has("station") || tSet.has("rail"))) {
-      state.stationQuizEnabled = true;
-      if (!state.quizStationLines || state.quizStationLines.size === 0) {
-        const lines = typeof getActivePackRailLines === "function" ? getActivePackRailLines() : [];
-        state.quizStationLines = new Set(lines.filter((l) => !l.isHighway).map((l) => l.id));
+    if (features.supportsTransportQuiz) {
+      if (tSet.has("station") || tSet.has("rail")) {
+        state.stationQuizEnabled = true;
+      } else {
+        state.stationQuizEnabled = false;
+        state.quizStationLines.clear();
       }
     }
   }
-
-  // 7. Apply regions if provided
-  if (Array.isArray(parsed.regions) && parsed.regions.length > 0) {
-    _applyUrlRegionsToState(parsed.regions);
+  if (features.supportsTransportQuiz && Array.isArray(parsed.quizStationLines) && parsed.quizStationLines.length > 0) {
+    const validLines = new Set((typeof getActivePackRailLines === "function" ? getActivePackRailLines() : []).map((l) => l.id));
+    const filtered = validLines.size > 0 ? parsed.quizStationLines.filter((id) => validLines.has(id)) : parsed.quizStationLines;
+    if (filtered.length > 0) {
+      state.stationQuizEnabled = true;
+      state.quizStationLines = new Set(filtered);
+    }
+  } else if (features.supportsTransportQuiz && state.stationQuizEnabled && (!state.quizStationLines || state.quizStationLines.size === 0)) {
+    const lines = typeof getActivePackRailLines === "function" ? getActivePackRailLines() : [];
+    state.quizStationLines = new Set(lines.filter((l) => !l.isHighway).map((l) => l.id));
   }
+
+  // 7. Apply regions / explicit towns if provided
+  if ((Array.isArray(parsed.townIds) && parsed.townIds.length > 0) || (Array.isArray(parsed.regions) && parsed.regions.length > 0)) {
+    _applyUrlRegionsToState(parsed.regions || [], parsed.townIds || null);
+  }
+
+  // 8. Apply room restriction rules to state & room DOM selects
+  if (parsed.p2pLayerRule) state.p2pLayerRule = parsed.p2pLayerRule;
+  if (parsed.p2pForcedLayer) state.p2pForcedLayer = parsed.p2pForcedLayer;
+  if (parsed.p2pRailRule) state.p2pRailRule = parsed.p2pRailRule;
+  if (parsed.p2pBorderRule) state.p2pBorderRule = parsed.p2pBorderRule;
+  const lruleEl = document.getElementById("p2p-layer-rule-select");
+  const flayerEl = document.getElementById("p2p-forced-layer-select");
+  const rruleEl = document.getElementById("p2p-rail-rule-select");
+  const bruleEl = document.getElementById("p2p-border-rule-select");
+  if (lruleEl && parsed.p2pLayerRule) lruleEl.value = parsed.p2pLayerRule;
+  if (flayerEl && parsed.p2pForcedLayer) flayerEl.value = parsed.p2pForcedLayer;
+  if (rruleEl && parsed.p2pRailRule) rruleEl.value = parsed.p2pRailRule;
+  if (bruleEl && parsed.p2pBorderRule) bruleEl.value = parsed.p2pBorderRule;
 
   if (typeof syncLegacyQuizTargetMode === "function") syncLegacyQuizTargetMode();
   if (typeof rebuildActivePackLookupSets === "function") rebuildActivePackLookupSets();
@@ -5955,14 +6326,41 @@ async function applyUrlGameOptions(parsed) {
   updatePrefixDropdownUI();
   syncConfigButtonsUI();
 
+  const pack = _getActivePack();
+  const sumEl = document.getElementById("scope-summary-label");
+  if (sumEl && pack) {
+    sumEl.textContent = pack.shortLabel || pack.displayName || "地理挑戰";
+  }
+
+  // Sync transport overlay when station quiz is active
+  if (features.supportsTransportQuiz && state.stationQuizEnabled && state.quizStationLines.size > 0) {
+    state.selectedTransportLines = new Set(state.quizStationLines);
+    if (
+      (state.transportMode === "off" || state.transportMode === "lines_and_stations") &&
+      state.p2pRailRule !== "ban_rail" &&
+      state.p2pRailRule !== "force_lines"
+    ) {
+      state.transportMode = "rail_only";
+    }
+  }
+
+  if (parsed.hostRoom) {
+    const modal = document.getElementById("modal-scope");
+    if (modal) modal.classList.add("hidden");
+    resetGame();
+    if (typeof hostP2PRoom === "function") {
+      hostP2PRoom();
+    }
+    if (typeof renderRoomConciseSettingsSummary === "function") renderRoomConciseSettingsSummary();
+    if (typeof openRoomModal === "function") openRoomModal();
+    if (typeof syncModalBodyScrollLock === "function") syncModalBodyScrollLock();
+    setFeedback(`👑 已依設定連結自動建立房間 ${state.roomCode || ""} 並套用完整設定！`, "tier");
+    return true;
+  }
+
   if (parsed.autoStart !== false) {
     const modal = document.getElementById("modal-scope");
     if (modal) modal.classList.add("hidden");
-    const pack = _getActivePack();
-    const sumEl = document.getElementById("scope-summary-label");
-    if (sumEl && pack) {
-      sumEl.textContent = pack.shortLabel || pack.displayName || "地理挑戰";
-    }
     resetGame();
     if (typeof renderRoomConciseSettingsSummary === "function") renderRoomConciseSettingsSummary();
     if (typeof syncModalBodyScrollLock === "function") syncModalBodyScrollLock();
@@ -5986,28 +6384,64 @@ async function applyUrlGameOptions(parsed) {
     setFeedback(`🔗 已套用網址設定：${msgParts.join(" · ")}`, "tier");
   } else if (typeof openModeSettingsModal === "function") {
     openModeSettingsModal("simple");
+    setFeedback("🔗 已載入連結設定！可自行細調後點擊「🚀 確認套用設定」開始", "info");
   }
 
   return true;
 }
 
-function buildCurrentGameOptionsUrl() {
+function buildCurrentGameOptionsUrl(options = {}) {
+  const hostRoom = Boolean(options && options.hostRoom);
+  const autoStart = options && options.autoStart !== undefined ? Boolean(options.autoStart) : true;
   const baseHref = String(window.location.href || "").split(/[?#]/)[0] || "index.html";
   const params = new URLSearchParams();
+  if (hostRoom) params.set("hostRoom", "1");
+
   const ids =
     typeof parseMapPackIds === "function"
       ? parseMapPackIds(state.activeMapPackId || "tw_modern")
       : [state.activeMapPackId || "tw_modern"];
   const shortPack = ids.map((id) => URL_PACK_SHORT_NAME[id] || id).join(",");
   params.set("pack", shortPack);
-  params.set("mode", state.playMode || "free");
+
+  // Non-default pack administrative levels
+  if (state.packLevels && typeof DEFAULT_PACK_LEVELS !== "undefined") {
+    const lvlEntries = [];
+    ids.forEach((pid) => {
+      const cur = Array.isArray(state.packLevels[pid]) ? state.packLevels[pid] : (DEFAULT_PACK_LEVELS[pid] || []);
+      const def = DEFAULT_PACK_LEVELS[pid] || [];
+      if (cur.length > 0 && cur.join(",") !== def.join(",")) {
+        lvlEntries.push(`${URL_PACK_SHORT_NAME[pid] || pid}:${cur.join(".")}`);
+      }
+    });
+    if (lvlEntries.length > 0) params.set("levels", lvlEntries.join(";"));
+  }
+
+  const effectivePlayMode =
+    hostRoom && (state.playMode === "pin_drop" || state.playMode === "study")
+      ? "free"
+      : (state.playMode || "free");
+  params.set("mode", effectivePlayMode);
 
   if (state.difficulty && state.difficulty !== "casual") {
     params.set("difficulty", state.difficulty);
   }
-  if (state.playMode === "satellite_quiz") {
+  if (state.packDifficultyMode && state.packDifficultyMode !== "unified") {
+    params.set("diffMode", state.packDifficultyMode);
+    if (state.packDifficultyMode === "custom" && state.packDifficulties) {
+      const pdEntries = ids
+        .filter((pid) => state.packDifficulties[pid])
+        .map((pid) => `${URL_PACK_SHORT_NAME[pid] || pid}:${state.packDifficulties[pid]}`);
+      if (pdEntries.length > 0) params.set("packDiffs", pdEntries.join(";"));
+    }
+  }
+
+  if (effectivePlayMode === "satellite_quiz") {
     if (state.satelliteStyle && state.satelliteStyle !== "day") {
       params.set("satStyle", state.satelliteStyle);
+    }
+    if (state.satelliteLockViewport === false) {
+      params.set("satLockView", "0");
     }
     if (state.satelliteWrongPenaltyEnabled) {
       const penPts = Math.max(10, Math.min(1000, parseInt(state.satelliteWrongPenaltyPoints, 10) || 100));
@@ -6023,20 +6457,41 @@ function buildCurrentGameOptionsUrl() {
       params.set("satNoAuto", "0");
     }
   }
-  if (state.playMode === "pin_drop") {
+
+  if (effectivePlayMode === "pin_drop") {
     if (state.pinDropRounds !== 10) params.set("limit", String(state.pinDropRounds));
-  } else if (state.targetQuestionLimit > 0) {
-    params.set("limit", String(state.targetQuestionLimit));
+    if (state.pinDropBaseLayer && state.pinDropBaseLayer !== "satellite") params.set("pinLayer", state.pinDropBaseLayer);
+    if (state.pinDropLockBaseLayer) params.set("pinLockLayer", "1");
+    if (state.pinDropShowTargetOutline) params.set("pinOutline", "1");
+    if (state.pinDropShowBorders) params.set("pinBorders", "1");
+    if (state.pinDropHideGuessed === false) params.set("pinHideGuessed", "0");
+    if (state.pinDropHideCounty) params.set("pinHideCounty", "1");
+    if (state.pinDropCountdownBonus === false) params.set("pinBonus", "0");
+  } else {
+    if (state.targetQuestionLimit > 0) {
+      params.set("limit", String(state.targetQuestionLimit));
+      if (!state.hideGuessedOthers) params.set("hideGuessed", "0");
+    } else if (state.hideGuessedOthers) {
+      params.set("hideGuessed", "1");
+    }
   }
+
   if (state.questionCountdownEnabled) {
     params.set("countdown", String(state.questionCountdownSec || 15));
     if (state.questionCountdownMode && state.questionCountdownMode !== "rush") {
       params.set("countdownMode", state.questionCountdownMode);
     }
+    if (hostRoom && Number(state.rushGraceSec) && Number(state.rushGraceSec) !== 5) {
+      params.set("grace", String(state.rushGraceSec));
+    }
   }
   if (state.allowPass === false) params.set("pass", "0");
+  if (state.allowTargetHints) params.set("hints", "1");
+  if (state.timerMode === "down" && Number(state.countdownTotalSec) >= 10) {
+    params.set("timer", String(Math.round(Number(state.countdownTotalSec))));
+  }
 
-  // World pack options
+  // Pack options
   const hasPack = (id) => (typeof hasActiveMapPack === "function" ? hasActiveMapPack(id) : state.activeMapPackId === id);
   if (hasPack("world_countries") && state.packOptions) {
     if (state.packOptions.worldIncludeMicrostates === false) params.set("microstates", "0");
@@ -6051,6 +6506,8 @@ function buildCurrentGameOptionsUrl() {
   if (hasPack("roc_1949") && state.packOptions) {
     if (state.packOptions.rocTerritoryVariant === "no_mongolia") params.set("mongolia", "0");
     if (state.packOptions.includeMunicipalities === false) params.set("municipalities", "0");
+    if (state.packOptions.showDisputedBorders === false) params.set("disputed", "0");
+    if (state.packOptions.showDisputedBordersInNoBorderMode) params.set("disputedNoBorder", "1");
   }
 
   // Partial region scope (if not full pack)
@@ -6069,14 +6526,41 @@ function buildCurrentGameOptionsUrl() {
         eligInFilter.forEach((id) => coveredIds.add(id));
       }
     });
+    let regionEncoded = false;
     if (matchedFilterIds.length > 0 && coveredIds.size === scopeCount) {
       params.set("region", matchedFilterIds.join(","));
-    } else if (state.selectedCounties && state.selectedCounties.size > 0 && state.selectedCounties.size <= 6) {
+      regionEncoded = true;
+    }
+    // Check Taiwan simple region presets (north, central, south, east, islands, mountain, west_plain, east_plain, west_coast, east_coast)
+    if (!regionEncoded && _uiIsTaiwanModernPack() && typeof SIMPLE_REGION_MAP !== "undefined") {
+      const twKeys = Object.keys(SIMPLE_REGION_MAP).filter((k) => k !== "all");
+      for (let i = 0; i < twKeys.length; i++) {
+        const k = twKeys[i];
+        const presetIds = SIMPLE_REGION_MAP[k]().filter((id) => eligible.some((it) => it.id === id));
+        if (presetIds.length === scopeCount && presetIds.every((id) => state.selectedTownIds.has(id))) {
+          params.set("region", k);
+          regionEncoded = true;
+          break;
+        }
+      }
+    }
+    // Check if selection is an exact set of whole counties/groups
+    if (!regionEncoded && state.selectedCounties && state.selectedCounties.size > 0) {
+      const wholeGroupItems = eligible.filter((it) => state.selectedCounties.has(it.countyName));
+      if (wholeGroupItems.length === scopeCount && wholeGroupItems.every((it) => state.selectedTownIds.has(it.id))) {
+        params.set("region", Array.from(state.selectedCounties).join(","));
+        regionEncoded = true;
+      }
+    }
+    // Fallback: explicit item IDs (capped to keep URL practical)
+    if (!regionEncoded && scopeCount <= 120) {
+      params.set("towns", Array.from(state.selectedTownIds).join(","));
+    } else if (!regionEncoded && state.selectedCounties && state.selectedCounties.size > 0) {
       params.set("region", Array.from(state.selectedCounties).join(","));
     }
   }
 
-  // Non-default topics
+  // Non-default topics & detailed station / POI subtypes
   const activeTopics = [];
   if (state.regionQuizEnabled) activeTopics.push("region");
   if (state.capitalQuizEnabled) activeTopics.push("capital");
@@ -6089,6 +6573,53 @@ function buildCurrentGameOptionsUrl() {
   if (state.settlementQuizEnabled) activeTopics.push("settlement");
   if (!(activeTopics.length === 1 && activeTopics[0] === "region") && activeTopics.length > 0) {
     params.set("topics", activeTopics.join(","));
+  }
+
+  if (state.stationQuizEnabled && state.quizStationLines && state.quizStationLines.size > 0) {
+    const allLines = (typeof getActivePackRailLines === "function" ? getActivePackRailLines() : []).filter((l) => !l.isHighway);
+    if (allLines.length === 0 || state.quizStationLines.size < allLines.length) {
+      params.set("lines", Array.from(state.quizStationLines).join(","));
+    }
+    if (state.showStationTerminusHints) params.set("terminus", "1");
+    if (state.filterStationsByRegion) params.set("filterStations", "1");
+  }
+
+  const sameSet = (setObj, defArr) => {
+    if (!setObj || setObj.size !== defArr.length) return false;
+    return defArr.every((v) => setObj.has(v));
+  };
+  if (state.airportQuizEnabled && state.airportSubTypes && !sameSet(state.airportSubTypes, ["intl", "domestic", "military"])) {
+    params.set("airportSub", Array.from(state.airportSubTypes).join(","));
+  }
+  if (state.portQuizEnabled && state.portSubTypes && !sameSet(state.portSubTypes, ["intl_commercial", "intl_aux", "fishery_cat1"])) {
+    params.set("portSub", Array.from(state.portSubTypes).join(","));
+  }
+  if (state.reservoirQuizEnabled && state.reservoirSubTypes && !sameSet(state.reservoirSubTypes, ["res_major"])) {
+    params.set("reservoirSub", Array.from(state.reservoirSubTypes).join(","));
+  }
+  if (state.lakeQuizEnabled && state.lakeSubTypes && !sameSet(state.lakeSubTypes, ["lake_scenic"])) {
+    params.set("lakeSub", Array.from(state.lakeSubTypes).join(","));
+  }
+  if (state.settlementQuizEnabled && state.settlementSubTypes && !sameSet(state.settlementSubTypes, ["signage_major"])) {
+    params.set("settlementSub", Array.from(state.settlementSubTypes).join(","));
+  }
+
+  // Room layer / rail / border restriction rules (always checked from DOM or state when hosting/room preset)
+  const lrule = document.getElementById("p2p-layer-rule-select")?.value || state.p2pLayerRule || "free";
+  const flayer = document.getElementById("p2p-forced-layer-select")?.value || state.p2pForcedLayer || "vector";
+  const rrule = document.getElementById("p2p-rail-rule-select")?.value || state.p2pRailRule || "free";
+  const brule = document.getElementById("p2p-border-rule-select")?.value || state.p2pBorderRule || "free";
+  if (hostRoom || lrule !== "free" || rrule !== "free" || brule !== "free") {
+    if (lrule !== "free") {
+      params.set("layerRule", lrule);
+      if (flayer) params.set("forcedLayer", flayer);
+    }
+    if (rrule !== "free") params.set("railRule", rrule);
+    if (brule !== "free") params.set("borderRule", brule);
+  }
+
+  if (!hostRoom) {
+    params.set("start", autoStart ? "1" : "0");
   }
 
   return `${baseHref}?${params.toString()}`;

@@ -260,10 +260,10 @@
         <div id="target-quiz-banner" class="hidden absolute bottom-2 left-2 right-2 sm:bottom-auto sm:top-[4.25rem] sm:left-3 sm:right-auto z-[445] apple-glass-pill rounded-2xl px-3 py-2 sm:px-3.5 sm:py-2.5 border border-amber-400/50 shadow-xl sm:w-auto sm:max-w-[calc(100%-14rem)]">
           <div class="flex flex-col gap-1.5">
             <div class="flex items-start gap-2 min-w-0">
-              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0 mt-1"></span>
+              <span id="target-banner-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0 mt-1"></span>
               <div id="pindrop-target-outline-preview" class="hidden shrink-0 w-12 h-12 rounded-xl bg-slate-950/85 border border-amber-400/45 flex items-center justify-center p-1 shadow-inner" title="目前題目形狀輪廓（不含座標位置）"></div>
               <div class="min-w-0 flex-1">
-                <div class="text-xs font-bold text-amber-300 uppercase tracking-wider flex flex-wrap items-center gap-1.5">
+                <div id="target-banner-header-row" class="text-xs font-bold text-amber-300 uppercase tracking-wider flex flex-wrap items-center gap-1.5">
                   <span id="target-banner-title" class="whitespace-nowrap">指定區塊挑戰</span>
                   <span id="target-hint-badge" class="text-[11px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 whitespace-nowrap">請看地圖閃爍區塊</span>
                   <span id="target-attempts-pill" class="hidden font-mono-num text-[11px] font-black px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-200 border border-sky-400/40 whitespace-nowrap">🎯 剩 5/5 次</span>
@@ -278,7 +278,7 @@
                 </div>
               </div>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5 pl-4">
+            <div id="target-banner-actions" class="flex flex-wrap items-center gap-1.5 pl-4">
               <div id="target-dir-group" class="flex items-center bg-slate-900/90 rounded-lg p-0.5 border border-slate-700" data-tip="指定模式下點擊按鈕移動至相鄰未解鎖區塊或車站">
                 <button id="btn-dir-w" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-700 text-xs font-bold text-slate-200" title="往西移至相鄰目標 (←)">←</button>
                 <button id="btn-dir-n" type="button" class="px-1.5 py-0.5 rounded hover:bg-slate-700 text-xs font-bold text-slate-200" title="往北移至相鄰目標 (↑)">↑</button>
@@ -847,14 +847,19 @@
 
           <!-- 3. Concise Active Settings Summary Bullet List (Only shows selected items!) -->
           <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-sky-500/30 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs sm:text-sm font-extrabold text-sky-300 flex items-center gap-1.5">
                 <span>📋</span>
                 <span>本局題目與限制設定</span>
               </span>
-              <span id="guest-readonly-banner" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 font-semibold">
-                🔒 僅房主可變更
-              </span>
+              <div class="flex items-center gap-1.5">
+                <button id="btn-copy-room-preset-url" type="button" class="px-2.5 py-1 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/35 text-[11px] font-bold text-indigo-200 border border-indigo-400/40 transition whitespace-nowrap" data-tip="複製此房間的完整設定連結；點開連結會自動建立新房間並套用相同題庫與圖層限制">
+                  🔗 複製開房設定
+                </button>
+                <span id="guest-readonly-banner" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 font-semibold">
+                  🔒 僅房主可變更
+                </span>
+              </div>
               <span id="guest-readonly-summary" class="hidden"></span>
             </div>
 
@@ -1074,8 +1079,8 @@
                     <input id="chk-pindrop-lock-layer" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
                     <span class="font-bold text-slate-200">🔒 鎖定底圖</span>
                   </label>
-                  <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="預設開啟：只顯示目前要猜目標的形狀輪廓（不含地圖座標位置）">
-                    <input id="chk-pindrop-show-target-outline" type="checkbox" checked class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+                  <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="預設關閉：勾選後於題目旁顯示目前目標的形狀輪廓（不含地圖座標位置）">
+                    <input id="chk-pindrop-show-target-outline" type="checkbox" class="w-4 h-4 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
                     <span class="font-bold text-slate-200">🧭 顯示目標輪廓</span>
                   </label>
                   <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer select-none" data-tip="預設關閉：勾選後顯示所有行政區區塊邊界">
@@ -1944,11 +1949,18 @@
         <div id="scope-modal-counter" class="text-xs sm:text-sm font-bold text-slate-200">
           已選擇 22 縣市 · 共 368 鄉鎮市區
         </div>
-        <div class="flex items-center gap-2">
-          <button id="btn-copy-preset-url" type="button" class="px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs shadow transition" data-tip="複製目前國家／模式／選項的專屬網址，打開連結即可直接套用相同設定">
+        <div class="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+          <label class="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-[11px] font-bold text-slate-200 cursor-pointer select-none whitespace-nowrap" data-tip="勾選：對方點開設定連結會直接開始遊戲；未勾選：對方點開連結會先開啟設定視窗，方便自行細調後再按開始">
+            <input id="chk-copy-preset-autostart" type="checkbox" class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-600 text-sky-500 accent-sky-400 cursor-pointer" />
+            <span>直接開始</span>
+          </label>
+          <button id="btn-copy-preset-url" type="button" class="px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs shadow transition whitespace-nowrap" data-tip="複製目前完整細節設定的專屬連結（未勾選「直接開始」時，對方點開可先細調再開始）">
             🔗 複製設定連結
           </button>
-          <button id="btn-apply-scope" type="button" class="px-5 sm:px-6 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-black text-xs sm:text-sm shadow-lg transition">
+          <button id="btn-copy-room-preset-scope" type="button" class="px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/35 text-indigo-200 border border-indigo-500/40 font-bold text-xs shadow transition whitespace-nowrap" data-tip="複製多人房間開房設定連結；對方點開後會自動建立新房間並套用目前所有設定">
+            👑 複製開房連結
+          </button>
+          <button id="btn-apply-scope" type="button" class="px-4 sm:px-6 py-2 sm:py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-black text-xs sm:text-sm shadow-lg transition whitespace-nowrap">
             🚀 確認套用設定
           </button>
         </div>

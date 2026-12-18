@@ -408,6 +408,48 @@ function formatPinDropTownPrompt(countyName, townName, isSingle, hideCounty, dup
   return typeof translateUiString === "function" ? translateUiString(raw) : raw;
 }
 
+function getPinDropTargetPlaceName(target) {
+  if (!target) return "";
+  if (target.kind === "town") {
+    const isSubLayer = Boolean(target.ref && target.ref._isSubLayerItem);
+    const isSingle = isSubLayer ? false : (typeof isActivePackSingleLayer === "function" && isActivePackSingleLayer());
+    const hideCounty = typeof state !== "undefined" && Boolean(state.pinDropHideCounty);
+    const dispName =
+      target.ref && typeof getPackItemDisplayName === "function"
+        ? getPackItemDisplayName(target.ref, typeof state !== "undefined" ? state : null)
+        : target.townName;
+    const dispCounty =
+      target.countyName && typeof getLocalizedGroupName === "function"
+        ? getLocalizedGroupName(target.countyName)
+        : target.countyName;
+    if (isSingle || !dispCounty) return dispName || "";
+    if (hideCounty) {
+      const dups = target._isDuplicateTownName ? new Set([dispName]) : getDuplicateTownNameSet();
+      const isDup = dups instanceof Set && (dups.has(dispName) || dups.has(target.townName));
+      return isDup ? `${dispCounty} ${dispName}` : dispName;
+    }
+    return `${dispCounty} ${dispName}`;
+  }
+  if (target.kind === "county" && target.countyName) {
+    return typeof getLocalizedGroupName === "function"
+      ? getLocalizedGroupName(target.countyName)
+      : target.countyName;
+  }
+  if (target.kind === "station" && target.ref) {
+    const disp = String(target.ref.displayName || "");
+    const stWithSuffix = disp.endsWith("站") ? disp : `${disp}站`;
+    return `${target.ref.lineName ? target.ref.lineName + " " : ""}${stWithSuffix}`;
+  }
+  if (target.kind === "poi" && target.ref) {
+    const rawTitle = String(target.promptTitle || "");
+    const idx = rawTitle.indexOf("：");
+    return idx >= 0 ? rawTitle.slice(idx + 1).trim() : (target.shortLabel || target.ref.name || "");
+  }
+  const rawTitle = String(target.promptTitle || target.shortLabel || "");
+  const idx = rawTitle.indexOf("：");
+  return idx >= 0 ? rawTitle.slice(idx + 1).trim() : rawTitle;
+}
+
 function getPinDropDisplayPromptTitle(target) {
   if (!target) return typeof translateUiString === "function" ? translateUiString("📍 給地名標座標挑戰") : "📍 給地名標座標挑戰";
   if (target.kind === "town") {
@@ -775,7 +817,7 @@ function renderPinDropTargetOutlinePreview(target) {
   const shouldShow = Boolean(
     typeof state !== "undefined" &&
       state.playMode === "pin_drop" &&
-      state.pinDropShowTargetOutline !== false &&
+      Boolean(state.pinDropShowTargetOutline) &&
       target &&
       (target.kind === "town" || target.kind === "county") &&
       target.ref &&
@@ -1828,12 +1870,34 @@ function updatePinDropBannerAndDockUI() {
   const footerEl = document.getElementById("input-occludable-footer");
   const pinBar = document.getElementById("pindrop-dock-bar");
 
+  const banner = document.getElementById("target-quiz-banner");
+  const bannerDot = document.getElementById("target-banner-dot");
+  const headerRow = document.getElementById("target-banner-header-row");
+  const titleEl = document.getElementById("target-banner-title");
+  const badgeEl = document.getElementById("target-hint-badge");
+  const descEl = document.getElementById("target-banner-desc");
+  const actionsEl = document.getElementById("target-banner-actions");
+
   if (!isPin) {
     if (pinBar) pinBar.classList.add("hidden");
     if (state.playMode !== "study") {
       if (ansForm) ansForm.classList.remove("hidden");
       if (footerEl) footerEl.classList.remove("hidden");
     }
+    if (banner) {
+      banner.classList.add("right-2", "px-3", "py-2", "sm:px-3.5", "sm:py-2.5");
+      banner.classList.remove("right-auto", "w-fit", "max-w-[calc(100%-1rem)]", "px-3.5", "py-1.5", "sm:px-4", "sm:py-2");
+    }
+    if (bannerDot) bannerDot.classList.remove("hidden");
+    if (headerRow) {
+      headerRow.className = "text-xs font-bold text-amber-300 uppercase tracking-wider flex flex-wrap items-center gap-1.5";
+    }
+    if (titleEl) {
+      titleEl.className = "whitespace-nowrap";
+    }
+    if (badgeEl) badgeEl.classList.remove("hidden");
+    if (descEl) descEl.classList.remove("hidden");
+    if (actionsEl) actionsEl.classList.remove("hidden");
     renderPinDropTargetOutlinePreview(null);
     return;
   }
@@ -1844,62 +1908,35 @@ function updatePinDropBannerAndDockUI() {
 
   const pd = state.pinDrop || {};
   const target = pd.currentTarget;
-  const roundLabel =
-    pd.totalRounds > 0
-      ? `第 ${pd.currentRound} / ${pd.totalRounds} 題`
-      : `第 ${pd.currentRound} 題 (無盡模式)`;
 
-  // Update top target banner (#target-quiz-banner)
-  const banner = document.getElementById("target-quiz-banner");
-  const titleEl = document.getElementById("target-banner-title");
-  const badgeEl = document.getElementById("target-hint-badge");
-  const descEl = document.getElementById("target-banner-desc");
-
+  // Update compact target banner (#target-quiz-banner) — focus solely on place name
   if (banner) {
-    banner.classList.remove("hidden");
-    document.getElementById("target-dir-group")?.classList.add("hidden");
-    document.getElementById("btn-target-pass")?.classList.add("hidden");
-    document.getElementById("btn-target-next")?.classList.add("hidden");
-    document.getElementById("btn-target-hint")?.classList.add("hidden");
-    document.getElementById("btn-target-reveal-outline")?.classList.add("hidden");
-    const exitBtn = document.getElementById("btn-target-exit");
-    if (exitBtn) {
-      const isFinished = pd.phase === "finished";
-      exitBtn.classList.toggle("hidden", isFinished);
-      exitBtn.textContent = "🏁 結束結算";
-      exitBtn.title = "結束本局標座標挑戰並計算得分";
-      if (typeof exitBtn.setAttribute === "function") {
-        exitBtn.setAttribute("data-tip", "結束本局標座標挑戰並計算得分（不會切回一般模式）");
+    const isFinished = pd.phase === "finished";
+    if (isFinished || !target) {
+      banner.classList.add("hidden");
+      renderPinDropTargetOutlinePreview(null);
+    } else {
+      banner.classList.remove("hidden", "right-2", "px-3", "py-2", "sm:px-3.5", "sm:py-2.5");
+      banner.classList.add("right-auto", "w-fit", "max-w-[calc(100%-1rem)]", "px-3.5", "py-1.5", "sm:px-4", "sm:py-2");
+      if (bannerDot) bannerDot.classList.add("hidden");
+      if (badgeEl) badgeEl.classList.add("hidden");
+      if (descEl) descEl.classList.add("hidden");
+      if (actionsEl) actionsEl.classList.add("hidden");
+      if (headerRow) {
+        headerRow.className = "flex flex-wrap items-center gap-2";
       }
-    }
-
-    renderPinDropTargetOutlinePreview(target);
-    if (titleEl) {
-      titleEl.textContent = target ? getPinDropDisplayPromptTitle(target) : "📍 給地名標座標挑戰";
-    }
-    if (badgeEl) {
-      badgeEl.textContent = `${roundLabel} · 總分 ${(pd.totalScore || 0).toLocaleString()}`;
-    }
-    if (descEl) {
-      if (pd.phase === "placing") {
-        descEl.textContent = pd.guessLatLng
-          ? `已標記預覽位置 (${pd.guessLatLng.lat.toFixed(3)}°N, ${pd.guessLatLng.lng.toFixed(3)}°E)，確認無誤請點下方「📍 確認標記」或按空白鍵 / Enter 送出`
-          : "請在地圖上點擊目標所在位置放置藍色預覽圖釘（手機可點擊多次微調位置，不會直接送出）";
-      } else if (pd.phase === "revealed" && pd.lastReveal) {
-        const r = pd.lastReveal;
-        const isPolyReveal = r.kind === "town" || r.kind === "county";
-        const bonusTxt = Number(r.speedBonus) > 0 ? ` (含⚡+${r.speedBonus.toLocaleString()})` : "";
-        descEl.textContent = r.distanceKm === null && r.timedOut
-          ? `⌛ 搶答時間到！未標記【${r.title}】· +0 分`
-          : r.inside
-          ? isPolyReveal
-            ? `🎯 命中【${r.title}】境內！距離 0.0 km · 本題獲得 +${r.score.toLocaleString()} 分${bonusTxt}`
-            : `🎯 精準命中【${r.title}】！距離 ${r.distanceKm.toFixed(2)} km · 本題獲得 +${r.score.toLocaleString()} 分${bonusTxt}`
-          : isPolyReveal
-          ? `📏 距離【${r.title}】最近邊界 ${r.distanceKm.toFixed(1)} km · 本題獲得 +${r.score.toLocaleString()} 分${bonusTxt}`
-          : `📏 距離【${r.title}】${r.distanceKm.toFixed(1)} km · 本題獲得 +${r.score.toLocaleString()} 分${bonusTxt}`;
-      } else {
-        descEl.textContent = "本局標座標挑戰已結束，可查看結算明細或再玩一局！";
+      renderPinDropTargetOutlinePreview(target);
+      if (titleEl) {
+        titleEl.className = "flex items-baseline gap-1.5 leading-tight";
+        const prefixText = typeof translateUiString === "function" ? translateUiString("標出：") : "標出：";
+        const placeName = getPinDropTargetPlaceName(target);
+        const prefixSpan = document.createElement("span");
+        prefixSpan.className = "text-sm sm:text-base font-extrabold text-amber-300 shrink-0";
+        prefixSpan.textContent = prefixText;
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "text-lg sm:text-2xl font-black text-white tracking-tight break-words";
+        nameSpan.textContent = placeName;
+        titleEl.replaceChildren(prefixSpan, nameSpan);
       }
     }
   }
