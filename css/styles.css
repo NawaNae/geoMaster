@@ -155,9 +155,29 @@ body.perf-lite .apple-glass-pill {
   pointer-events: none;
 }
 .leaflet-tooltip.tw-st-tip-unlocked::before,
+.leaflet-tooltip.tw-st-tip-signboard::before,
 .leaflet-tooltip.tw-st-tip-missed::before,
 .leaflet-tooltip.tw-st-tip-hover::before {
   display: none !important;
+}
+.leaflet-tooltip.tw-st-tip-signboard {
+  background: transparent;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+.tw-st-sign {
+  display: inline-block;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  font-size: var(--map-label-size, 8.5px);
+  font-weight: 700;
+  line-height: 1.2;
+  padding: var(--st-tip-pad-y, 0.5px) var(--st-tip-pad-x, 4.5px);
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.78);
+  white-space: nowrap;
+  letter-spacing: 0.01em;
 }
 .leaflet-tooltip.tw-st-tip-missed {
   background: rgba(76, 5, 25, 0.88);

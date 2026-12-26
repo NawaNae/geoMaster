@@ -876,6 +876,51 @@ function tryMatchAndUnlockStation(core, combined, isAutoCheck) {
   return false;
 }
 
+function isLightHexColor(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
+  if (!m) return false;
+  const v = parseInt(m[1], 16);
+  const r = (v >> 16) & 255;
+  const g = (v >> 8) & 255;
+  const b = v & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6;
+}
+
+function getStationSignboardStyle(st) {
+  const lineColor =
+    st.stKind === "thsr"
+      ? "#ea580c"
+      : st.color || (st.stKind === "tra" ? "#003b73" : "#38bdf8");
+  const isLight = isLightHexColor(lineColor);
+  const dotStroke = isLight ? "#0f172a" : "#ffffff";
+  const lid = String(st.lineId || "");
+  if (st.stKind === "thsr") {
+    return { bg: "#1c1917", border: "#f97316", fg: "#ffffff", dotFill: "#ea580c", dotStroke: "#ffffff" };
+  }
+  if (st.stKind === "tra") {
+    return {
+      bg: lineColor,
+      border: isLight ? "rgba(15, 23, 42, 0.72)" : "rgba(191, 219, 254, 0.82)",
+      fg: isLight ? "#0f172a" : "#ffffff",
+      dotFill: lineColor,
+      dotStroke
+    };
+  }
+  if (lid.startsWith("for_")) {
+    return { bg: "#14532d", border: lineColor, fg: "#fefce8", dotFill: lineColor, dotStroke };
+  }
+  if (lid.startsWith("sug_")) {
+    return { bg: "#4a1d24", border: lineColor, fg: "#fff1f2", dotFill: lineColor, dotStroke };
+  }
+  return {
+    bg: lineColor,
+    border: isLight ? "rgba(15, 23, 42, 0.72)" : "rgba(255, 255, 255, 0.75)",
+    fg: isLight ? "#0f172a" : "#ffffff",
+    dotFill: lineColor,
+    dotStroke
+  };
+}
+
 function updateRoadAndRailwayTileOverlays() {
   railTileLayers.forEach((tl) => {
     try {
@@ -1091,6 +1136,7 @@ function updateRoadAndRailwayTileOverlays() {
     let strokeColor = st.color || (st.stKind === "tra" ? "#003b73" : "#38bdf8");
     let fillColor = "#f8fafc";
     let strokeWeight = 2.0;
+    const signStyle = isUnlocked ? getStationSignboardStyle(st) : null;
 
     if (isTarget) {
       radius = 7.0;
@@ -1098,10 +1144,11 @@ function updateRoadAndRailwayTileOverlays() {
       fillColor = "#fde047";
       strokeWeight = 2.6;
     } else if (isUnlocked) {
-      radius = 5.2;
-      strokeColor = "#ffffff";
-      fillColor = "#10b981";
-      strokeWeight = 2.0;
+      // 反色填滿：未答為白底＋路線色框，答對改為路線色實心＋高對比框，與軌道色完全融合
+      radius = st.stKind === "thsr" ? 5.2 : 4.4;
+      fillColor = signStyle.dotFill;
+      strokeColor = signStyle.dotStroke;
+      strokeWeight = 1.8;
     } else if (isMissed) {
       radius = 4.6;
       strokeColor = "#fecdd3";
@@ -1190,12 +1237,20 @@ function updateRoadAndRailwayTileOverlays() {
     });
 
     if (isUnlocked) {
-      circleMarker.bindTooltip(st.displayName, {
-        permanent: true,
-        direction: "right",
-        offset: [6, 0],
-        className: "tw-st-tip-unlocked"
-      });
+      const safeName = String(st.displayName || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+      circleMarker.bindTooltip(
+        `<span class="tw-st-sign" style="background:${signStyle.bg};border-color:${signStyle.border};color:${signStyle.fg};">${safeName}</span>`,
+        {
+          permanent: true,
+          direction: "right",
+          offset: [6, 0],
+          className: "tw-st-tip-signboard"
+        }
+      );
     } else if (isMissed) {
       circleMarker.bindTooltip(st.displayName, {
         permanent: true,
