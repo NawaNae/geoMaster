@@ -25,7 +25,17 @@ function computeFloatingLabelGapPx(zoom, baseZoom = 8, gapScale = 1.0) {
   return Math.round(baseGap * scale * 10) / 10;
 }
 
-function estimateFloatingLabelBox(text, fontSizePx, padXPx = 0, padYPx = 0) {
+function normalizeLabelDedupName(str) {
+  let s = String(str || "").trim().replace(/臺/g, "台");
+  if (!s) return "";
+  const noSt = s.replace(/(車站|火車站|站)$/, "").trim();
+  if (noSt.length >= 2) s = noSt;
+  const noAdmin = s.replace(/(市|縣|區|鄉|鎮)$/, "").trim();
+  if (noAdmin.length >= 2) s = noAdmin;
+  return s;
+}
+
+function estimateFloatingLabelBox(text, fontSizePx, padXPx = 0, padYPx = 0, isSignboard = false) {
   const str = String(text || "");
   let width = 0;
   for (let i = 0; i < str.length; i++) {
@@ -33,9 +43,11 @@ function estimateFloatingLabelBox(text, fontSizePx, padXPx = 0, padYPx = 0) {
     // ASCII / half-width vs CJK / full-width
     width += code < 128 ? fontSizePx * 0.62 : fontSizePx * 1.02;
   }
+  const extraBorder = isSignboard ? 2 : 0;
+  const extraOptPad = isSignboard ? 1 : 0;
   return {
-    w: Math.max(fontSizePx * 1.4, width + padXPx * 2 + 2),
-    h: Math.max(fontSizePx * 1.25 + padYPx * 2, 10)
+    w: Math.max(fontSizePx * 1.4, width + padXPx * 2 + extraBorder + 2),
+    h: Math.max(fontSizePx * 1.08 + padYPx * 2 + extraBorder + extraOptPad, 10)
   };
 }
 
@@ -48,6 +60,12 @@ function boxesOverlap(a, b, margin = 1.5) {
   );
 }
 
+function minDistPointToBox(px, py, box) {
+  const closestX = Math.max(box.left, Math.min(px, box.right));
+  const closestY = Math.max(box.top, Math.min(py, box.bottom));
+  return Math.hypot(px - closestX, py - closestY);
+}
+
 function circleIntersectsBox(cx, cy, r, box, margin = 1.0) {
   const rr = r + margin;
   const closestX = Math.max(box.left, Math.min(cx, box.right));
@@ -57,23 +75,39 @@ function circleIntersectsBox(cx, cy, r, box, margin = 1.0) {
   return dx * dx + dy * dy < rr * rr;
 }
 
-function buildFloatingLabelCandidates(ptX, ptY, anchorR, gapPx, boxW, boxH) {
-  const d = anchorR + gapPx;
-  const diagX = Math.max(anchorR * 0.72 + gapPx * 0.75, d * 0.76);
-  const diagY = Math.max(anchorR * 0.62 + gapPx * 0.65, d * 0.62);
+function segmentIntersectsCircle(x1, y1, x2, y2, cx, cy, r) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  let t = 0;
+  if (lenSq > 1e-6) {
+    t = Math.max(0, Math.min(1, ((cx - x1) * dx + (cy - y1) * dy) / lenSq));
+  }
+  const px = x1 + t * dx;
+  const py = y1 + t * dy;
+  const ex = cx - px;
+  const ey = cy - py;
+  return ex * ex + ey * ey < r * r;
+}
+
+function buildFloatingLabelCandidates(ptX, ptY, anchorR, gapPx, boxW, boxH, extraGap = 0) {
+  const d = anchorR + gapPx + extraGap;
+  const diagX = Math.max(anchorR * 0.72 + (gapPx + extraGap) * 0.75, d * 0.76);
+  const diagY = Math.max(anchorR * 0.62 + (gapPx + extraGap) * 0.65, d * 0.62);
+  // Consistent preferred orientation: Right (E) & Top (N) first, then NE, S, SE, W, NW, SW
   return [
     // E (Right)
     { dir: "e", left: ptX + d, top: ptY - boxH / 2, right: ptX + d + boxW, bottom: ptY + boxH / 2 },
-    // W (Left)
-    { dir: "w", left: ptX - d - boxW, top: ptY - boxH / 2, right: ptX - d, bottom: ptY + boxH / 2 },
     // N (Top)
     { dir: "n", left: ptX - boxW / 2, top: ptY - d - boxH, right: ptX + boxW / 2, bottom: ptY - d },
-    // S (Bottom)
-    { dir: "s", left: ptX - boxW / 2, top: ptY + d, right: ptX + boxW / 2, bottom: ptY + d + boxH },
     // NE (Top-Right)
     { dir: "ne", left: ptX + diagX, top: ptY - diagY - boxH, right: ptX + diagX + boxW, bottom: ptY - diagY },
+    // S (Bottom)
+    { dir: "s", left: ptX - boxW / 2, top: ptY + d, right: ptX + boxW / 2, bottom: ptY + d + boxH },
     // SE (Bottom-Right)
     { dir: "se", left: ptX + diagX, top: ptY + diagY, right: ptX + diagX + boxW, bottom: ptY + diagY + boxH },
+    // W (Left)
+    { dir: "w", left: ptX - d - boxW, top: ptY - boxH / 2, right: ptX - d, bottom: ptY + boxH / 2 },
     // NW (Top-Left)
     { dir: "nw", left: ptX - diagX - boxW, top: ptY - diagY - boxH, right: ptX - diagX, bottom: ptY - diagY },
     // SW (Bottom-Left)
@@ -81,11 +115,28 @@ function buildFloatingLabelCandidates(ptX, ptY, anchorR, gapPx, boxW, boxH) {
   ];
 }
 
+function computeLeaderSegmentForBox(ptX, ptY, anchorR, box) {
+  const x2 = Math.max(box.left + 2, Math.min(ptX, box.right - 2));
+  const y2 = Math.max(box.top + 2, Math.min(ptY, box.bottom - 2));
+  const dx = x2 - ptX;
+  const dy = y2 - ptY;
+  const dist = Math.hypot(dx, dy);
+  if (dist <= anchorR + 1.5) return null;
+  const startOffset = anchorR + 0.8;
+  return {
+    x1: ptX + (dx / dist) * startOffset,
+    y1: ptY + (dy / dist) * startOffset,
+    x2,
+    y2
+  };
+}
+
 function layoutFloatingPointLabels(items, pointObstacles, occupiedBoxes, viewport, options = {}) {
   if (!Array.isArray(items) || items.length === 0) return [];
   const mode = options.overlapMode || "auto";
   const baseFontPx = Number.isFinite(options.fontSizePx) ? options.fontSizePx : 9;
   const baseGapPx = Number.isFinite(options.gapPx) ? options.gapPx : 1.5;
+  const allowLeaderFallback = options.allowLeaderFallback !== false;
   const vpLeft = Number.isFinite(viewport.left) ? viewport.left : 6;
   const vpTop = Number.isFinite(viewport.top) ? viewport.top : 42;
   const vpRight = Number.isFinite(viewport.right) ? viewport.right : 950;
@@ -109,11 +160,11 @@ function layoutFloatingPointLabels(items, pointObstacles, occupiedBoxes, viewpor
     }
   }
 
-  const hitsAnyObstacle = (box, selfKey) => {
-    const minCx = Math.floor((box.left - 12) / cellSize);
-    const maxCx = Math.floor((box.right + 12) / cellSize);
-    const minCy = Math.floor((box.top - 12) / cellSize);
-    const maxCy = Math.floor((box.bottom + 12) / cellSize);
+  const hitsAnyObstacle = (box, selfKey, margin = 2.4) => {
+    const minCx = Math.floor((box.left - 14) / cellSize);
+    const maxCx = Math.floor((box.right + 14) / cellSize);
+    const minCy = Math.floor((box.top - 14) / cellSize);
+    const maxCy = Math.floor((box.bottom + 14) / cellSize);
     for (let cx = minCx; cx <= maxCx; cx++) {
       for (let cy = minCy; cy <= maxCy; cy++) {
         const bucket = obstacleGrid.get(`${cx},${cy}`);
@@ -121,7 +172,56 @@ function layoutFloatingPointLabels(items, pointObstacles, occupiedBoxes, viewpor
         for (let i = 0; i < bucket.length; i++) {
           const ob = bucket[i];
           if (ob.id === selfKey) continue;
-          if (circleIntersectsBox(ob.x, ob.y, ob.r, box, 1.0)) return true;
+          if (circleIntersectsBox(ob.x, ob.y, ob.r, box, margin)) return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  // Reject placements where another dot is nearly as close to the label as its own dot (prevents misattribution)
+  const isAmbiguousWithOtherDot = (box, selfKey, coLocatedIds, ownClearance) => {
+    const threshold = ownClearance + 4.5;
+    const pad = threshold + 12;
+    const minCx = Math.floor((box.left - pad) / cellSize);
+    const maxCx = Math.floor((box.right + pad) / cellSize);
+    const minCy = Math.floor((box.top - pad) / cellSize);
+    const maxCy = Math.floor((box.bottom + pad) / cellSize);
+    for (let cx = minCx; cx <= maxCx; cx++) {
+      for (let cy = minCy; cy <= maxCy; cy++) {
+        const bucket = obstacleGrid.get(`${cx},${cy}`);
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i++) {
+          const ob = bucket[i];
+          if (ob.id === selfKey) continue;
+          if (coLocatedIds && coLocatedIds.has(ob.id)) continue;
+          const otherClearance = minDistPointToBox(ob.x, ob.y, box) - ob.r;
+          if (otherClearance <= threshold) return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  const leaderHitsAnyObstacle = (seg, selfKey, coLocatedIds) => {
+    if (!seg) return false;
+    const minX = Math.min(seg.x1, seg.x2) - 10;
+    const maxX = Math.max(seg.x1, seg.x2) + 10;
+    const minY = Math.min(seg.y1, seg.y2) - 10;
+    const maxY = Math.max(seg.y1, seg.y2) + 10;
+    const minCx = Math.floor(minX / cellSize);
+    const maxCx = Math.floor(maxX / cellSize);
+    const minCy = Math.floor(minY / cellSize);
+    const maxCy = Math.floor(maxY / cellSize);
+    for (let cx = minCx; cx <= maxCx; cx++) {
+      for (let cy = minCy; cy <= maxCy; cy++) {
+        const bucket = obstacleGrid.get(`${cx},${cy}`);
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i++) {
+          const ob = bucket[i];
+          if (ob.id === selfKey) continue;
+          if (coLocatedIds && coLocatedIds.has(ob.id)) continue;
+          if (segmentIntersectsCircle(seg.x1, seg.y1, seg.x2, seg.y2, ob.x, ob.y, ob.r + 1.5)) return true;
         }
       }
     }
@@ -130,7 +230,7 @@ function layoutFloatingPointLabels(items, pointObstacles, occupiedBoxes, viewpor
 
   const hitsAnyLabel = (box) => {
     for (let i = 0; i < occupiedBoxes.length; i++) {
-      if (boxesOverlap(box, occupiedBoxes[i], 1.5)) return true;
+      if (boxesOverlap(box, occupiedBoxes[i], 1.8)) return true;
     }
     return false;
   };
@@ -148,7 +248,7 @@ function layoutFloatingPointLabels(items, pointObstacles, occupiedBoxes, viewpor
   const placed = [];
   const scalePasses =
     mode === "auto" || mode === "shrink_only"
-      ? [1.0, 0.84, 0.74]
+      ? [1.0, 0.84, 0.76]
       : [1.0];
 
   for (let idx = 0; idx < sorted.length; idx++) {
@@ -156,9 +256,11 @@ function layoutFloatingPointLabels(items, pointObstacles, occupiedBoxes, viewpor
     const anchorR = Number.isFinite(item.anchorR) ? item.anchorR : 4.5;
     const basePadX = Number.isFinite(item.padX) ? item.padX : 0;
     const basePadY = Number.isFinite(item.padY) ? item.padY : 0;
+    const isSign = item.kind === "station";
+    const selfObsId = item.obstacleId || item.id;
 
     if (mode === "show_all") {
-      const dims = estimateFloatingLabelBox(item.label, baseFontPx, basePadX, basePadY);
+      const dims = estimateFloatingLabelBox(item.label, baseFontPx, basePadX, basePadY, isSign);
       const cand = buildFloatingLabelCandidates(item.pt.x, item.pt.y, anchorR, baseGapPx, dims.w, dims.h)[0];
       occupiedBoxes.push(cand);
       placed.push({
@@ -169,11 +271,13 @@ function layoutFloatingPointLabels(items, pointObstacles, occupiedBoxes, viewpor
         padXPx: basePadX,
         padYPx: basePadY,
         scale: 1.0,
-        dir: cand.dir
+        dir: cand.dir,
+        leader: null
       });
       continue;
     }
 
+    // Pass 1: Clean direct placement (no leader line), preferring consistent E / N, strictly unambiguous
     let chosen = null;
     for (let p = 0; p < scalePasses.length && !chosen; p++) {
       const sc = scalePasses[p];
@@ -181,33 +285,57 @@ function layoutFloatingPointLabels(items, pointObstacles, occupiedBoxes, viewpor
       if (p > 0 && fPx >= baseFontPx - 0.3) continue;
       const pX = Math.round(basePadX * sc * 10) / 10;
       const pY = Math.round(basePadY * sc * 10) / 10;
-      const gPx = p === 0 ? baseGapPx : Math.round(baseGapPx * 0.75 * 10) / 10;
-      const dims = estimateFloatingLabelBox(item.label, fPx, pX, pY);
-      const cands = buildFloatingLabelCandidates(item.pt.x, item.pt.y, anchorR, gPx, dims.w, dims.h);
+      const gPx = p === 0 ? baseGapPx : Math.round(baseGapPx * 0.8 * 10) / 10;
+      const dims = estimateFloatingLabelBox(item.label, fPx, pX, pY, isSign);
+      const cands = buildFloatingLabelCandidates(item.pt.x, item.pt.y, anchorR, gPx, dims.w, dims.h, 0);
 
       for (let c = 0; c < cands.length; c++) {
         const box = cands[c];
         if (!insideViewport(box)) continue;
         if (hitsAnyLabel(box)) continue;
-        if (hitsAnyObstacle(box, item.obstacleId || item.id)) continue;
-        chosen = { item, left: box.left, top: box.top, right: box.right, bottom: box.bottom, fontSizePx: fPx, padXPx: pX, padYPx: pY, scale: sc, dir: box.dir };
+        if (hitsAnyObstacle(box, selfObsId, 2.4)) continue;
+        if (isAmbiguousWithOtherDot(box, selfObsId, item.coLocatedIds, gPx)) continue;
+        chosen = { item, left: box.left, top: box.top, right: box.right, bottom: box.bottom, fontSizePx: fPx, padXPx: pX, padYPx: pY, scale: sc, dir: box.dir, leader: null };
         break;
       }
     }
 
-    // In 'shrink_only' mode, if still blocked by dots, allow touching dots as long as it doesn't overlap another label
+    // Pass 2: Short crisp leader stem fallback (for sandwiched stations when zoomed in enough)
+    if (!chosen && allowLeaderFallback && (mode === "auto" || mode === "shrink_only")) {
+      const leaderScales = [1.0, 0.84];
+      for (let p = 0; p < leaderScales.length && !chosen; p++) {
+        const sc = leaderScales[p];
+        const fPx = Math.max(6.8, Math.round(baseFontPx * sc * 10) / 10);
+        const pX = Math.round(basePadX * sc * 10) / 10;
+        const pY = Math.round(basePadY * sc * 10) / 10;
+        const dims = estimateFloatingLabelBox(item.label, fPx, pX, pY, isSign);
+        const cands = buildFloatingLabelCandidates(item.pt.x, item.pt.y, anchorR, baseGapPx, dims.w, dims.h, 7.5);
+        for (let c = 0; c < cands.length; c++) {
+          const box = cands[c];
+          if (!insideViewport(box)) continue;
+          if (hitsAnyLabel(box)) continue;
+          if (hitsAnyObstacle(box, selfObsId, 2.4)) continue;
+          const seg = computeLeaderSegmentForBox(item.pt.x, item.pt.y, anchorR, box);
+          if (!seg || leaderHitsAnyObstacle(seg, selfObsId, item.coLocatedIds)) continue;
+          chosen = { item, left: box.left, top: box.top, right: box.right, bottom: box.bottom, fontSizePx: fPx, padXPx: pX, padYPx: pY, scale: sc, dir: box.dir, leader: seg };
+          break;
+        }
+      }
+    }
+
+    // Pass 3: In 'shrink_only' mode, if still blocked by dots, allow touching dots as long as it doesn't overlap another label
     if (!chosen && mode === "shrink_only") {
-      const sc = 0.74;
+      const sc = 0.76;
       const fPx = Math.max(6.5, Math.round(baseFontPx * sc * 10) / 10);
       const pX = Math.round(basePadX * sc * 10) / 10;
       const pY = Math.round(basePadY * sc * 10) / 10;
-      const dims = estimateFloatingLabelBox(item.label, fPx, pX, pY);
-      const cands = buildFloatingLabelCandidates(item.pt.x, item.pt.y, anchorR, baseGapPx * 0.6, dims.w, dims.h);
+      const dims = estimateFloatingLabelBox(item.label, fPx, pX, pY, isSign);
+      const cands = buildFloatingLabelCandidates(item.pt.x, item.pt.y, anchorR, baseGapPx * 0.6, dims.w, dims.h, 0);
       for (let c = 0; c < cands.length; c++) {
         const box = cands[c];
         if (!insideViewport(box)) continue;
         if (hitsAnyLabel(box)) continue;
-        chosen = { item, left: box.left, top: box.top, right: box.right, bottom: box.bottom, fontSizePx: fPx, padXPx: pX, padYPx: pY, scale: sc, dir: box.dir };
+        chosen = { item, left: box.left, top: box.top, right: box.right, bottom: box.bottom, fontSizePx: fPx, padXPx: pX, padYPx: pY, scale: sc, dir: box.dir, leader: null };
         break;
       }
     }
@@ -378,6 +506,7 @@ function renderSmartLabelsAndLeaderLines() {
   const calloutQueue = [];
   const docFrag = document.createDocumentFragment();
   const occupiedLabelBoxes = [];
+  const placedRegionLabels = [];
 
   itemsToLabel.forEach((item) => {
     const requiredWidth = item.label.length * charPx + 4;
@@ -405,6 +534,8 @@ function renderSmartLabelsAndLeaderLines() {
         right: cx + est.w / 2,
         bottom: cy + est.h / 2
       });
+      const rNorm = normalizeLabelDedupName(item.label);
+      if (rNorm) placedRegionLabels.push({ norm: rNorm, x: cx, y: cy });
     } else if (state.leaderLineMode !== "inline_only") {
       calloutQueue.push(item);
     }
@@ -443,6 +574,8 @@ function renderSmartLabelsAndLeaderLines() {
       right: targetX + estCallout.w / 2,
       bottom: targetY + estCallout.h / 2
     });
+    const cNorm = normalizeLabelDedupName(item.label);
+    if (cNorm) placedRegionLabels.push({ norm: cNorm, x: item.pt.x, y: item.pt.y });
 
     const elbowX = Math.round(item.pt.x + dirX * 12);
     const strokeColor = item.isMissed ? "rgba(251, 113, 133, 0.72)" : "rgba(56, 189, 248, 0.72)";
@@ -572,22 +705,82 @@ function renderSmartLabelsAndLeaderLines() {
   }
 
   if (pointLabelItems.length > 0) {
+    // Deduplicate same-name labels when zoomed out or co-located (e.g. 松山 TRA+MRT, 南港, 台北; region block has priority when zoomed out)
+    const overlapMode = state.floatingLabelOverlapMode || "auto";
+    let dedupedItems = pointLabelItems;
+    if (overlapMode !== "show_all") {
+      const regionDedupRadius = zoom <= baseZoom + 1 ? 84 : zoom <= baseZoom + 3 ? 60 : 0;
+      const sameNamePointRadius = zoom <= baseZoom + 2 ? 68 : 52;
+      const byPriority = [...pointLabelItems].sort((a, b) => (b.priority || 0) - (a.priority || 0));
+      const kept = [];
+      for (let i = 0; i < byPriority.length; i++) {
+        const it = byPriority[i];
+        const norm = normalizeLabelDedupName(it.label);
+        if (norm && regionDedupRadius > 0 && placedRegionLabels.length > 0) {
+          const hitRegion = placedRegionLabels.some(
+            (r) => r.norm === norm && Math.hypot(r.x - it.pt.x, r.y - it.pt.y) <= regionDedupRadius
+          );
+          if (hitRegion) continue;
+        }
+        if (norm) {
+          const twin = kept.find(
+            (k) => k._dedupNorm === norm && Math.hypot(k.pt.x - it.pt.x, k.pt.y - it.pt.y) <= sameNamePointRadius
+          );
+          if (twin) {
+            if (!twin.coLocatedIds) twin.coLocatedIds = new Set();
+            twin.coLocatedIds.add(it.obstacleId || it.id);
+            continue;
+          }
+        }
+        it._dedupNorm = norm;
+        kept.push(it);
+      }
+      dedupedItems = kept;
+    }
+
     const gapPx = computeFloatingLabelGapPx(zoom, baseZoom, state.floatingLabelGapScale);
     const placedPointLabels = layoutFloatingPointLabels(
-      pointLabelItems,
+      dedupedItems,
       pointObstacles,
       occupiedLabelBoxes,
       { left: 6, top: 40, right: mapSize.x - 6, bottom: mapSize.y - 44 },
       {
-        overlapMode: state.floatingLabelOverlapMode || "auto",
+        overlapMode,
         fontSizePx,
-        gapPx
+        gapPx,
+        allowLeaderFallback: zoom >= baseZoom + 2
       }
     );
 
     for (let i = 0; i < placedPointLabels.length; i++) {
       const p = placedPointLabels[i];
       const it = p.item;
+
+      if (p.leader) {
+        const halo = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        halo.setAttribute("x1", p.leader.x1.toFixed(1));
+        halo.setAttribute("y1", p.leader.y1.toFixed(1));
+        halo.setAttribute("x2", p.leader.x2.toFixed(1));
+        halo.setAttribute("y2", p.leader.y2.toFixed(1));
+        halo.setAttribute("stroke", "rgba(2, 6, 23, 0.85)");
+        halo.setAttribute("stroke-width", "2.6");
+        halo.setAttribute("stroke-linecap", "round");
+        svgEl.appendChild(halo);
+
+        const stem = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        stem.setAttribute("x1", p.leader.x1.toFixed(1));
+        stem.setAttribute("y1", p.leader.y1.toFixed(1));
+        stem.setAttribute("x2", p.leader.x2.toFixed(1));
+        stem.setAttribute("y2", p.leader.y2.toFixed(1));
+        stem.setAttribute(
+          "stroke",
+          it.isMissed ? "rgba(251, 113, 133, 0.9)" : it.kind === "poi" ? "rgba(167, 243, 208, 0.9)" : "rgba(255, 255, 255, 0.88)"
+        );
+        stem.setAttribute("stroke-width", "1.2");
+        stem.setAttribute("stroke-linecap", "round");
+        svgEl.appendChild(stem);
+      }
+
       const el = document.createElement("div");
       el.style.left = `${Math.round(p.left * 10) / 10}px`;
       el.style.top = `${Math.round(p.top * 10) / 10}px`;
@@ -605,7 +798,10 @@ function renderSmartLabelsAndLeaderLines() {
             el.style.color = it.signStyle.fg;
           }
         }
-        el.style.padding = `${p.padYPx}px ${p.padXPx}px`;
+        // Optical vertical centering for CJK signboards (compensates font descender space)
+        const padTop = Math.round((p.padYPx + 1.0) * 10) / 10;
+        const padBot = Math.round(Math.max(0.5, p.padYPx) * 10) / 10;
+        el.style.padding = `${padTop}px ${p.padXPx}px ${padBot}px ${p.padXPx}px`;
       } else {
         el.className = `map-point-label map-poi-tag${it.isMissed ? " missed" : ""}`;
       }

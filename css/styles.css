@@ -432,13 +432,17 @@ body.perf-lite .apple-glass-pill {
   position: absolute;
   white-space: nowrap;
   pointer-events: none;
+  font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', 'Inter', sans-serif;
   font-weight: 700;
-  line-height: 1.18;
+  line-height: 1;
   letter-spacing: 0.01em;
   user-select: none;
 }
 
 .map-station-sign {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid rgba(255, 255, 255, 0.78);
   border-radius: 4px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.78);
