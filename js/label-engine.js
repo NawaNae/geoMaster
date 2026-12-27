@@ -798,9 +798,9 @@ function renderSmartLabelsAndLeaderLines() {
             el.style.color = it.signStyle.fg;
           }
         }
-        // Optical vertical centering for CJK signboards (compensates font descender space)
-        const padTop = Math.round((p.padYPx + 1.0) * 10) / 10;
-        const padBot = Math.round(Math.max(0.5, p.padYPx) * 10) / 10;
+        // Optical vertical centering for CJK signboards with Noto Sans TC at line-height: 1
+        const padTop = Math.round(Math.max(1, p.padYPx) * 10) / 10;
+        const padBot = Math.round(Math.max(1.5, p.padYPx + 0.5) * 10) / 10;
         el.style.padding = `${padTop}px ${p.padXPx}px ${padBot}px ${p.padXPx}px`;
       } else {
         el.className = `map-point-label map-poi-tag${it.isMissed ? " missed" : ""}`;
