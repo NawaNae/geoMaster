@@ -996,7 +996,10 @@ function updateRoadAndRailwayTileOverlays() {
         : "px-2 py-1 rounded-lg text-[11px] sm:text-xs font-medium text-slate-300 hover:bg-slate-800 transition flex items-center gap-1 whitespace-nowrap";
   }
 
-  if (mode === "off") return;
+  if (mode === "off") {
+    if (typeof renderSmartLabelsAndLeaderLines === "function") renderSmartLabelsAndLeaderLines();
+    return;
+  }
 
   // Dedicated Leaflet Canvas Renderer inside roadRailVectorPane (z-index 415, above administrative polygons!)
   // Both vector tracks (L.polyline) and station dots (L.circleMarker) are rendered on this exact same Canvas,
@@ -1236,27 +1239,13 @@ function updateRoadAndRailwayTileOverlays() {
       if (inp) inp.focus({ preventScroll: true });
     });
 
-    if (isUnlocked) {
-      const safeName = String(st.displayName || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-      circleMarker.bindTooltip(
-        `<span class="tw-st-sign" style="background:${signStyle.bg};border-color:${signStyle.border};color:${signStyle.fg};">${safeName}</span>`,
-        {
-          permanent: true,
-          direction: "right",
-          offset: [6, 0],
-          className: "tw-st-tip-signboard"
-        }
-      );
-    } else if (isMissed) {
-      circleMarker.bindTooltip(st.displayName, {
-        permanent: true,
-        direction: "right",
-        offset: [6, 0],
-        className: "tw-st-tip-missed"
+    if (isUnlocked || isMissed) {
+      // Floating answer labels are rendered by renderSmartLabelsAndLeaderLines() with
+      // zoom-adaptive distance, offset, shrink & hide; keep a hover tooltip so hidden labels remain inspectable on hover.
+      circleMarker.bindTooltip(`${st.displayName}（${st.lineName}）`, {
+        direction: "top",
+        offset: [0, -6],
+        className: "tw-st-tip-hover"
       });
     } else if (state.showStationNames) {
       circleMarker.bindTooltip(`${st.lineName} · ${st.displayName}`, {
@@ -1274,6 +1263,10 @@ function updateRoadAndRailwayTileOverlays() {
 
     circleMarker.addTo(customGroup);
   });
+
+  if (typeof renderSmartLabelsAndLeaderLines === "function") {
+    renderSmartLabelsAndLeaderLines();
+  }
 }
 
 

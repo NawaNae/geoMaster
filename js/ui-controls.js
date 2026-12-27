@@ -4252,6 +4252,13 @@ function bindAllUIEvents() {
     });
     const dragSel = document.getElementById("perf-drag-mode-select");
     if (dragSel) dragSel.value = state.dragSyncMode || "realtime_raf";
+    const gapPct = Math.round((Number.isFinite(Number(state.floatingLabelGapScale)) ? Number(state.floatingLabelGapScale) : 1.0) * 100);
+    const gapRange = document.getElementById("perf-floating-gap-range");
+    const gapVal = document.getElementById("perf-floating-gap-val");
+    if (gapRange) gapRange.value = String(gapPct);
+    if (gapVal) gapVal.textContent = gapPct === 0 ? "緊貼 0%" : `${gapPct}%`;
+    const overlapSel = document.getElementById("perf-floating-overlap-select");
+    if (overlapSel) overlapSel.value = state.floatingLabelOverlapMode || "auto";
     const maxLblRange = document.getElementById("perf-max-labels-range");
     const maxLblVal = document.getElementById("perf-max-labels-val");
     if (maxLblRange) maxLblRange.value = String(state.maxVisibleCallouts);
@@ -4331,6 +4338,8 @@ function bindAllUIEvents() {
   });
   document.getElementById("btn-reset-perf")?.addEventListener("click", () => {
     state.mapFontScale = 1.0;
+    state.floatingLabelGapScale = 1.0;
+    state.floatingLabelOverlapMode = "auto";
     state.dragSyncMode = "realtime_raf";
     state.maxVisibleCallouts = 30;
     state.minPolygonPixelSize = 22;
@@ -4351,6 +4360,20 @@ function bindAllUIEvents() {
     btn.addEventListener("click", () => {
       applyMapFontScalePct(btn.getAttribute("data-font-scale"));
     });
+  });
+  document.getElementById("perf-floating-gap-range")?.addEventListener("input", (e) => {
+    const pct = Math.max(0, Math.min(200, parseInt(e.target.value, 10) || 0));
+    state.floatingLabelGapScale = typeof clampFloatingLabelGapScale === "function" ? clampFloatingLabelGapScale(pct / 100) : pct / 100;
+    const gapVal = document.getElementById("perf-floating-gap-val");
+    if (gapVal) gapVal.textContent = pct === 0 ? "緊貼 0%" : `${pct}%`;
+    if (typeof saveDeviceDisplayPrefs === "function") saveDeviceDisplayPrefs();
+    renderSmartLabelsAndLeaderLines();
+  });
+  document.getElementById("perf-floating-overlap-select")?.addEventListener("change", (e) => {
+    const val = e.target.value;
+    state.floatingLabelOverlapMode = ["auto", "offset_hide", "shrink_only", "show_all"].includes(val) ? val : "auto";
+    if (typeof saveDeviceDisplayPrefs === "function") saveDeviceDisplayPrefs();
+    renderSmartLabelsAndLeaderLines();
   });
   document.getElementById("perf-drag-mode-select").addEventListener("change", (e) => {
     state.dragSyncMode = e.target.value;

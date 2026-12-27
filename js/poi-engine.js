@@ -619,13 +619,12 @@ function createPoiPinElement(poi, status) {
   }
 
   if (status === "unlocked" || status === "missed") {
-    const lbl = document.createElement("span");
-    lbl.className = "tw-poi-tag";
     const dispPoi = typeof getLocalizedPoiName === "function" && typeof getUiLocale === "function" && getUiLocale() !== "zh-TW"
       ? getLocalizedPoiName(poi)
       : poi.shortName;
-    lbl.textContent = dispPoi || poi.shortName;
-    wrap.appendChild(lbl);
+    // Floating POI labels are rendered by renderSmartLabelsAndLeaderLines() with zoom-adaptive gap & collision avoidance;
+    // keep native title tooltip so dots with hidden labels remain inspectable on hover.
+    wrap.title = dispPoi || poi.shortName || poi.name || "";
   }
   return wrap;
 }
@@ -758,6 +757,9 @@ function refreshPoiMapLayer() {
   if (!poiLayerGroup || typeof L === "undefined") return;
   activePoiListCache = getActiveQuizPois();
   syncPoiViewportMarkers(false);
+  if (typeof renderSmartLabelsAndLeaderLines === "function") {
+    renderSmartLabelsAndLeaderLines();
+  }
 }
 
 function handlePoiMarkerClick(poi) {

@@ -2024,6 +2024,26 @@
           </div>
         </div>
 
+        <div class="p-3 rounded-2xl bg-slate-900/90 border border-emerald-500/35 space-y-2.5">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="perf-floating-gap-range" class="font-bold text-emerald-300">📍 漂浮名稱與點位間距（車站／地標）</label>
+              <span id="perf-floating-gap-val" class="font-mono-num font-bold text-white px-2 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/30">100%</span>
+            </div>
+            <input id="perf-floating-gap-range" type="range" min="0" max="200" step="10" value="100" class="w-full accent-emerald-400 cursor-pointer h-2" />
+            <p class="text-[11px] text-slate-400">縮小地圖時會自動拉近與點位距離，可依習慣微調貼近程度（0% 緊貼點位）</p>
+          </div>
+          <div class="space-y-1">
+            <label for="perf-floating-overlap-select" class="font-bold text-emerald-300 block">🧩 縮小重疊時的漂浮名稱策略</label>
+            <select id="perf-floating-overlap-select" class="w-full bg-slate-950 text-white font-semibold rounded-xl px-3 py-2 border border-slate-700">
+              <option value="auto" selected>✨ 智慧偏移 → 縮小字體 → 擠不下隱藏（留點）</option>
+              <option value="offset_hide">🧭 僅偏移避讓，擠不下直接隱藏（留點）</option>
+              <option value="shrink_only">🔎 優先縮小字體，盡量顯示</option>
+              <option value="show_all">📌 強制全部顯示（不隱藏）</option>
+            </select>
+          </div>
+        </div>
+
         <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
           <label for="perf-drag-mode-select" class="font-bold text-sky-300 block">1. 拖曳與縮放地圖時的文字跟隨策略</label>
           <select id="perf-drag-mode-select" class="w-full bg-slate-950 text-white font-semibold rounded-xl px-3 py-2 border border-slate-700">

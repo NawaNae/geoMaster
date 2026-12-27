@@ -210,6 +210,8 @@ const state = {
   minPolygonPixelSize: 22,    // Hide labels for polygons smaller than this when zoomed out
   perfLiteMode: true,         // Disable heavy CSS blurs by default for 60FPS
   mapFontScale: 1.0,          // Global map label font scale multiplier (0.7 - 2.0)
+  floatingLabelGapScale: 1.0, // Zoom-adaptive distance multiplier between dot and floating label (0.0 - 2.0)
+  floatingLabelOverlapMode: "auto", // 'auto' | 'offset_hide' | 'shrink_only' | 'show_all'
   pinDropDoubleClickSubmit: false, // Personal pref: default OFF (double-click zooms instead of submitting in pin_drop)
   isImeComposing: false,      // Tracks Windows Bopomofo / IME dotted-underline state!
   selectedCounties: new Set((typeof getActiveGroups === "function" ? getActiveGroups() : TAIWAN_ADMIN_DATA).map((c) => c.name)),
@@ -325,11 +327,21 @@ function clampMapFontScale(val) {
   return Math.round(Math.max(0.7, Math.min(2.0, n)) * 10) / 10;
 }
 
+function clampFloatingLabelGapScale(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return 1.0;
+  return Math.round(Math.max(0.0, Math.min(2.0, n)) * 10) / 10;
+}
+
 function saveDeviceDisplayPrefs() {
   try {
     if (typeof localStorage === "undefined" || !localStorage || typeof localStorage.setItem !== "function") return;
     const payload = {
       mapFontScale: clampMapFontScale(state.mapFontScale),
+      floatingLabelGapScale: clampFloatingLabelGapScale(state.floatingLabelGapScale),
+      floatingLabelOverlapMode: ["auto", "offset_hide", "shrink_only", "show_all"].includes(state.floatingLabelOverlapMode)
+        ? state.floatingLabelOverlapMode
+        : "auto",
       dragSyncMode: state.dragSyncMode === "hide_on_move" ? "hide_on_move" : "realtime_raf",
       maxVisibleCallouts: Math.max(0, Math.min(100, parseInt(state.maxVisibleCallouts, 10) || 0)),
       minPolygonPixelSize: Math.max(8, Math.min(48, parseInt(state.minPolygonPixelSize, 10) || 22)),
@@ -354,6 +366,12 @@ function loadDeviceDisplayPrefs() {
     const saved = JSON.parse(raw);
     if (!saved || typeof saved !== "object") return false;
     if (saved.mapFontScale !== undefined) state.mapFontScale = clampMapFontScale(saved.mapFontScale);
+    if (saved.floatingLabelGapScale !== undefined) {
+      state.floatingLabelGapScale = clampFloatingLabelGapScale(saved.floatingLabelGapScale);
+    }
+    if (["auto", "offset_hide", "shrink_only", "show_all"].includes(saved.floatingLabelOverlapMode)) {
+      state.floatingLabelOverlapMode = saved.floatingLabelOverlapMode;
+    }
     if (saved.dragSyncMode === "hide_on_move" || saved.dragSyncMode === "realtime_raf") {
       state.dragSyncMode = saved.dragSyncMode;
     }

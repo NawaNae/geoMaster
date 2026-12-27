@@ -427,6 +427,41 @@ body.perf-lite .apple-glass-pill {
   background: rgba(76, 5, 25, 0.92);
 }
 
+/* Unified Smart Floating Point Labels (Stations & POIs) */
+.map-point-label {
+  position: absolute;
+  white-space: nowrap;
+  pointer-events: none;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: 0.01em;
+  user-select: none;
+}
+
+.map-station-sign {
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.78);
+  background: rgba(6, 78, 59, 0.92);
+  color: #ffffff;
+}
+
+.map-station-sign.missed {
+  background: rgba(76, 5, 25, 0.9);
+  border-color: rgba(251, 113, 133, 0.82);
+  color: #fecdd3;
+  border-radius: 999px;
+}
+
+.map-poi-tag {
+  color: #d1fae5;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.96), 0 0 3px rgba(2, 6, 23, 0.82);
+}
+
+.map-poi-tag.missed {
+  color: #fda4af;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
