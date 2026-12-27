@@ -179,14 +179,16 @@ function layoutFloatingPointLabels(items, pointObstacles, occupiedBoxes, viewpor
     return false;
   };
 
-  // Reject placements where another dot is nearly as close to the label as its own dot (prevents misattribution)
-  const isAmbiguousWithOtherDot = (box, selfKey, coLocatedIds, ownClearance) => {
-    const threshold = ownClearance + 4.5;
-    const pad = threshold + 12;
-    const minCx = Math.floor((box.left - pad) / cellSize);
-    const maxCx = Math.floor((box.right + pad) / cellSize);
-    const minCy = Math.floor((box.top - pad) / cellSize);
-    const maxCy = Math.floor((box.bottom + pad) / cellSize);
+  // Reject placements where another dot is closer (or nearly as close) to the label's visual center than its own dot
+  const isAmbiguousWithOtherDot = (box, selfKey, coLocatedIds, ptX, ptY) => {
+    const boxCx = (box.left + box.right) / 2;
+    const boxCy = (box.top + box.bottom) / 2;
+    const ownCenterDist = Math.hypot(ptX - boxCx, ptY - boxCy);
+    const maxAmbigDist = ownCenterDist * 1.15 + 2;
+    const minCx = Math.floor((boxCx - maxAmbigDist - 12) / cellSize);
+    const maxCx = Math.floor((boxCx + maxAmbigDist + 12) / cellSize);
+    const minCy = Math.floor((boxCy - maxAmbigDist - 12) / cellSize);
+    const maxCy = Math.floor((boxCy + maxAmbigDist + 12) / cellSize);
     for (let cx = minCx; cx <= maxCx; cx++) {
       for (let cy = minCy; cy <= maxCy; cy++) {
         const bucket = obstacleGrid.get(`${cx},${cy}`);
@@ -195,8 +197,8 @@ function layoutFloatingPointLabels(items, pointObstacles, occupiedBoxes, viewpor
           const ob = bucket[i];
           if (ob.id === selfKey) continue;
           if (coLocatedIds && coLocatedIds.has(ob.id)) continue;
-          const otherClearance = minDistPointToBox(ob.x, ob.y, box) - ob.r;
-          if (otherClearance <= threshold) return true;
+          const otherCenterDist = Math.hypot(ob.x - boxCx, ob.y - boxCy);
+          if (otherCenterDist <= maxAmbigDist) return true;
         }
       }
     }
@@ -294,7 +296,7 @@ function layoutFloatingPointLabels(items, pointObstacles, occupiedBoxes, viewpor
         if (!insideViewport(box)) continue;
         if (hitsAnyLabel(box)) continue;
         if (hitsAnyObstacle(box, selfObsId, 2.4)) continue;
-        if (isAmbiguousWithOtherDot(box, selfObsId, item.coLocatedIds, gPx)) continue;
+        if (isAmbiguousWithOtherDot(box, selfObsId, item.coLocatedIds, item.pt.x, item.pt.y)) continue;
         chosen = { item, left: box.left, top: box.top, right: box.right, bottom: box.bottom, fontSizePx: fPx, padXPx: pX, padYPx: pY, scale: sc, dir: box.dir, leader: null };
         break;
       }
