@@ -1,0 +1,131 @@
+Nawa 原始碼公開非商業授權條款
+Nawa Source-Available Non-Commercial License
+
+Copyright (c) Nawa (NawaNae) (https://nawanae.github.io/)
+All Rights Reserved.
+
+================================================================================
+繁體中文條款（正式基準版本）
+================================================================================
+
+歡迎使用本專案。下載、檢視、複製、編譯或使用本專案之原始碼、文件或任何隨附資源
+（以下合稱「本專案」），即表示您同意遵守下列授權條款：
+
+1. 允許檢視與個人非商業使用（Source-Available Viewing & Personal Non-Commercial Use）
+   本專案為原始碼公開（Source-Available）作品，非開放原始碼（Open Source）授權。
+   作者授予您非專屬、不可轉讓、可撤銷之授權，允許您基於下列個人非商業目的使用本專案：
+   - 檢視與閱讀原始碼以供學習、研究與技術交流；
+   - 下載、本機編譯或於個人裝置上執行本專案供個人非商業使用；
+   - 於未經修改之前提下，透過官方連結分享或推薦本專案予他人。
+
+2. 禁止改作競爭作品與未經授權之再散佈（No Competing Derivatives & No Unauthorized Redistribution）
+   除前條明示許可外，未經作者（Nawa / NawaNae）事前書面授權，您不得從事下列行為：
+   - 修改、改作、反編譯重製、重新包裝、再散佈、鏡像轉載或對外公開架設本專案或其任何部分；
+   - 以本專案之程式碼、架構、設計、介面或內容為基礎，建立相同、實質近似或具競爭性質之
+     軟體、網頁、應用程式、外掛、衍生作品或商業服務；
+   - 將本專案或其任何部分用於商業用途、營利服務、付費產品、廣告變現或企業內部部署；
+   - 移除、隱藏、模糊或篡改本專案中之作者署名、著作權聲明、來源連結或本授權條款。
+
+3. 第三方引用資料、API 與資源授權照舊（Third-Party Data, APIs & Assets Separate）
+   本專案中引用、嵌入或串接之任何第三方內容，包括但不限於外部開放資料、政府公開資料、
+   氣象資料、股市與金融資訊源、地圖圖資、衛星影像、字型、圖示、圖片、音訊及開源函式庫，
+   其著作權、商標權與授權條款均各自歸屬原權利人，並完全依原權利人之條款與規範辦理，
+   不受本授權條款涵蓋或變更。
+   - 若您另行使用、存取、部署、重製或基於上述第三方資料與服務進行二次開發，須自行確認
+     並完全遵守各原權利人之授權條款、來源標示義務及使用限制。
+   - 凡需申請 API 金鑰（API Key）、存取權杖（Token）、資料存取權限、帳號註冊或額外／商業
+     授權者，均須由使用者自行向原提供單位申請取得。本專案與作者不代為轉授權（Sublicense），
+     亦不對任何第三方 API 或資料源之配額、正確性、即時性或持續可用性提供任何保證。
+
+4. 明確禁止用於 Anthropic Claude AI 訓練（Prohibition on Anthropic Claude AI Training）
+   明確禁止任何人、組織或自動化系統，將本專案之任何原始碼、文件、文字、介面設計、靜態資源
+   或資料集（無論全部或部分），用於訓練、預訓練（pre-training）、微調（fine-tuning）、
+   強化學習、蒸餾（distillation）、模型權重最佳化、評測基準建置，或任何與 Anthropic
+   （Anthropic, PBC 及其關係企業）旗下之 **Claude** 系列人工智慧模型及相關 AI 訓練流程
+   有關之用途。
+
+5. 免責聲明與責任限制（Disclaimer of Warranty & Limitation of Liability）
+   本專案係依「現狀（AS IS）」提供，不附帶任何明示或默示之擔保，包括但不限於適售性、
+   特定目的適用性、資料正確性或不侵權之保證。在適用法律允許之最大範圍內，作者對於因使用
+   或無法使用本專案所生之任何直接、間接、附帶、衍生或懲罰性損害，概不負任何賠償責任。
+
+6. 授權洽詢與語言解釋（Licensing Inquiries & Governing Language）
+   如您有商業合作、授權申請或其他超出本條款範圍之使用需求，請透過以下管道聯繫作者：
+   - Nawa 主頁：https://nawanae.github.io/
+   - Discord 社群：https://discord.gg/jpDpu6gUme
+   - GitHub Issues：請至對應專案之 GitHub Repository Issues 頁面聯繫
+
+   本授權條款同時提供繁體中文與英文版本；如中英文版本之間有任何文義解釋差異，
+   概以繁體中文版本為準。
+
+================================================================================
+English Version (Reference Translation)
+================================================================================
+
+By viewing, downloading, copying, compiling, or using the source code,
+documentation, or any accompanying assets of this project (collectively, the
+"Project"), you agree to be bound by the following terms:
+
+1. Source-Available Viewing & Personal Non-Commercial Use
+   This Project is source-available, not open source. The Author — Nawa (NawaNae) —
+   grants you a non-exclusive, non-transferable, revocable permission to:
+   - View and study the source code for learning, research, and personal review;
+   - Download, compile locally, and run the Project solely for personal,
+     non-commercial use;
+   - Share links to the official Project repositories or hosted pages without
+     modification.
+
+2. No Competing Derivatives & No Unauthorized Redistribution
+   Except as expressly permitted in Section 1, without prior written permission
+   from the Author — Nawa (NawaNae) — you may NOT:
+   - Modify, adapt, create derivative works from, repackage, redistribute,
+     mirror, or publicly host the Project or any portion thereof;
+   - Build identical, substantially similar, or competing software, websites,
+     applications, plugins, or commercial services based on the Project's code,
+     design, architecture, or content;
+   - Use the Project for any commercial, revenue-generating, ad-monetized, or
+     organizational/enterprise deployment purpose;
+   - Remove, obscure, or alter any copyright notice, attribution, source link,
+     or this License file.
+
+3. Third-Party Data, APIs & Assets Separate
+   Any third-party content referenced, embedded, or connected by this Project—
+   including but not limited to external open data, government datasets,
+   weather and stock market data feeds, map tiles, satellite imagery, fonts,
+   icons, images, audio, and open-source libraries—remains the property of its
+   respective rights holders and is governed solely by its original licenses
+   and terms of use. Nothing in this License alters or supersedes those third-
+   party terms.
+   - If you separately use, access, deploy, copy, or build upon such third-party
+     data or services, you are solely responsible for complying with the
+     respective rights holders' terms and attribution requirements.
+   - Where an API key, access token, data access approval, account registration,
+     or separate/commercial license is required, you MUST apply directly to the
+     original provider yourself. Neither this Project nor the Author sublicenses
+     third-party data/APIs or guarantees their quotas, accuracy, or availability.
+
+4. Prohibition on Anthropic Claude AI Training
+   You are expressly prohibited from using any source code, documentation, text,
+   UI design, static assets, or datasets from this Project—in whole or in part—
+   for training, pre-training, fine-tuning, reinforcement learning, distillation,
+   model weight optimization, benchmark construction, or any AI training
+   pipeline for or related to **Claude** series artificial intelligence models
+   developed or operated by Anthropic (Anthropic, PBC and its affiliates).
+
+5. Disclaimer of Warranty & Limitation of Liability
+   THE PROJECT IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, DATA ACCURACY, AND NONINFRINGEMENT. IN NO
+   EVENT SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY
+   ARISING FROM, OUT OF, OR IN CONNECTION WITH THE PROJECT OR ITS USE.
+
+6. Licensing Inquiries & Governing Language
+   For commercial licensing, permissions, or inquiries beyond this License,
+   please contact the Author — Nawa (NawaNae) — via:
+   - Portfolio: https://nawanae.github.io/
+   - Discord: https://discord.gg/jpDpu6gUme
+   - GitHub Issues: on the corresponding project repository
+
+   In the event of any discrepancy or conflict in interpretation between the
+   Traditional Chinese text and this English translation, the Traditional
+   Chinese version shall prevail.

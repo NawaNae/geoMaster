@@ -83,7 +83,7 @@
       </div>
 
       <!-- Right: Room Create / Room Lobby / Leave Room & Mode Settings Buttons -->
-      <div class="flex items-center gap-1 sm:gap-1.5">
+      <div class="flex flex-wrap items-center gap-1 sm:gap-1.5 max-w-full">
         <!-- Visible ONLY when NOT in a room -->
         <button id="btn-top-create-room" type="button" class="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/35 text-[11px] sm:text-xs font-extrabold text-indigo-200 border border-indigo-500/40 flex items-center gap-1 transition shadow-sm whitespace-nowrap" data-tip="建立新房間或輸入房號加入多人連線對戰">
           <span>🏠</span>
@@ -137,6 +137,8 @@
         <button id="btn-open-help" type="button" class="px-2 py-1 sm:py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 flex items-center justify-center transition" data-tip="規則與說明">
           <span>❓</span>
         </button>
+
+        <span id="nawa-hub-slot" class="inline-flex items-center shrink-0"></span>
       </div>
     </div>
 
@@ -2262,6 +2264,17 @@
             <h4 class="font-bold text-amber-300 mb-1">📚 資料與圖資來源</h4>
             <p>台灣行政區界採用內政部開放資料 1:10,000 TopoJSON (<a href="https://github.com/dkaoster/taiwan-atlas" target="_blank" rel="noopener" class="text-sky-400 underline">taiwan-atlas</a> / <a href="https://taiwan.md/taiwan-shape/" target="_blank" rel="noopener" class="text-sky-400 underline">Taiwan.md</a>)；世界與各國圖資採用 Natural Earth 與公開地理資料集。</p>
           </div>
+          <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
+            <h4 class="font-bold text-amber-300">☕ 回饋、社群與支持作者</h4>
+            <p class="text-slate-300">GeoMaster 是 Nawa 靠著 AI 進步、下班透過 Vibe Coding 做的免費小作品。遇到問題可以直接進 Discord 找我協助，也歡迎回報地圖／題庫問題、免費去 GitHub 按星，或請作者喝杯咖啡（順便補貼 AI Token 費用）！</p>
+            <div class="flex flex-wrap gap-2 pt-0.5">
+              <a href="https://nawanae.github.io/coffee.html" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 text-xs font-bold transition">☕ Buy Me a Coffee</a>
+              <a href="https://github.com/NawaNae/geoMaster/issues" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition">🐛 回報 Issue</a>
+              <a href="https://github.com/NawaNae/geoMaster" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition">⭐ GitHub 按星</a>
+              <a href="https://discord.gg/jpDpu6gUme" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition">💬 Discord 求助／交流</a>
+              <a href="https://nawanae.github.io/" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition">🏠 Nawa 主頁</a>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -2763,5 +2776,14 @@
 
   <!-- 5. UI Event Listeners, Windows IME Guards & App Bootstrap -->
   <script src="js/ui-controls.js"></script>
+
+  <!-- 6. Shared NawaNae Studio Hub Widget (Synced from NawaNae.github.io/shared/nawa-hub.js) -->
+  <script defer src="js/nawa-hub.js"
+    data-repo="geoMaster"
+    data-app-name="GeoMaster TW"
+    data-theme="dark"
+    data-mode="inline"
+    data-mount="#nawa-hub-slot"
+    data-compact="true"></script>
 </body>
 </html>
